@@ -207,6 +207,17 @@ public sealed partial class MainWindow : Window
     }
 
     [ExcludeFromCodeCoverage]
+    private async void OnAddDanglingAccessoryClick(object? sender, RoutedEventArgs e)
+    {
+        if (_viewModel is null) return;
+        var path = await PickSingleMouthImageAsync(_viewModel.Loc["Dangling.AddBtn"]);
+        if (!string.IsNullOrWhiteSpace(path))
+        {
+            _viewModel.AddDanglingAccessoryFile(path);
+        }
+    }
+
+    [ExcludeFromCodeCoverage]
     private async void OnLoadBlinkImageClick(object? sender, RoutedEventArgs e)
     {
         if (_viewModel is null) return;

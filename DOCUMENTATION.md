@@ -27,6 +27,16 @@ La solución `TalkativeToon.sln` se compone de los siguientes proyectos:
 
 ### 4. Registro de Cambios (Changelog Técnico)
 
+#### [1.1.0-feat] - 2026-12-17 — Rama `feature/dangling-physics-and-mouth-clear`: Colgantes con Físicas 2D (Sólido/Tela) y Limpieza de Boca Base
+- **Botón rápido para quitar boca Base (`ClearBaseMouthCommand`):** Permite eliminar con un clic (`✕`) la imagen Base asignada a un fonema, volviendo a la boca vectorial por defecto.
+- **Accesorios colgantes con físicas 2D (`DanglingAccessory`, `DanglingPhysicsSolver`, `DanglingMeshRenderer`):**
+  - **Modo Sólido:** Péndulo con resorte y amortiguación que gira rígidamente desde el punto de anclaje (ideal para aretes, dijes y accesorios rígidos).
+  - **Modo Tela:** Cadena Verlet multi-nodo renderizada en tiempo real con malla de triángulos `SKCanvas.DrawVertices` (ideal para cabello largo, bufandas y cintas).
+  - **Capas Padre-Hijo:** Soporta ubicación **Detrás del cuerpo** y **Delante del cuerpo**, heredando escala, volteo, encuadre y rebote del avatar completo.
+  - **UI enfocada en novatos:** Pestaña dedicada **Colgantes (Físicas)** con 4 presets de 1 clic (*Arete / Joyería*, *Cabello largo*, *Ropa / Bufanda*, *Accesorio rígido*), botón **Probar Sacudida**, explicaciones claras y controles avanzados colapsados por defecto en un `Expander`.
+  - **Empaquetado `.ttoon`:** Exportación e importación automática de los colgantes y sus imágenes.
+- **Calidad y pruebas:** 79/79 pruebas en verde (68 unitarias + 11 de integración), 0 advertencias, cobertura combinada del **90.2%** (`TalkativeToon.Core`: **97.0%**, `TalkativeToon.Audio`: **96.9%**, `TalkativeToon.Media`: **89.8%**, `TalkativeToon.Platform`: **97.8%**, `TalkativeToon.App`: **85.9%**).
+
 #### [1.0.0] - 2026-12-17 — Fases 4 y 5: Hotkeys Globales, Bounce, Parpadeo, Paquetes `.ttoon`, Video WebM/MP4 y Empaquetado Multiplataforma
 - **Nuevo módulo `TalkativeToon.Platform`:** Parser de combinaciones (`HotkeyGestureParser`), coordinador de modos **Toggle** y **Hold** (`HotkeyPoseCoordinator`) y escucha global no intrusiva (`CrossPlatformGlobalHotkeyService`) para Windows (Win32) y Linux (X11/XWayland).
 - **Efectos de reacción (`TalkativeToon.Media.Effects`):** Rebote elástico configurable al hablar (`SpeechBounceController`, aplicado al contenedor padre Cuerpo+Boca) y parpadeo aleatorio automático (`RandomBlinkController`, compatible con PNG personalizado de ojos cerrados y con los ojos del avatar integrado).
@@ -102,6 +112,16 @@ The `TalkativeToon.sln` solution consists of:
   - Linux x64: `dotnet publish src/TalkativeToon.App -c Release -r linux-x64 --self-contained false -o out/linux-x64`
 
 ### 4. Technical Changelog
+
+#### [1.1.0-feat] - 2026-12-17 — Branch `feature/dangling-physics-and-mouth-clear`: 2D Dangling Physics (Solid/Cloth) & Clear Base Mouth
+- **One-Click Clear Base Mouth (`ClearBaseMouthCommand`):** Added quick `✕` button to remove an assigned Base mouth sprite from any phoneme, reverting to the built-in vector mouth.
+- **2D Dangling Accessories (`DanglingAccessory`, `DanglingPhysicsSolver`, `DanglingMeshRenderer`):**
+  - **Solid Mode:** Damped spring pendulum rotating rigidly from the top anchor (ideal for earrings, charms, and rigid props).
+  - **Cloth Mode:** Multi-node Verlet chain rendered live with `SKCanvas.DrawVertices` triangle strips (ideal for long hair, scarves, and ribbons).
+  - **Parent-Child Z-Order:** Supports **Behind body** and **In front of body** layers, inheriting full avatar scale, flip, framing, and speech bounce.
+  - **Beginner-First UI:** Dedicated **Dangling (Physics)** tab with 4 one-click presets (*Earring / Jewelry*, *Long Hair*, *Cloth / Scarf*, *Rigid Accessory*), **Test Shake** button, plain-language guidance, and advanced physics sliders tucked inside a collapsed-by-default `Expander`.
+  - **`.ttoon` Packaging:** Automatically bundles and extracts dangling accessory textures and physics parameters.
+- **Quality & Testing:** 79/79 tests passing (68 unit + 11 integration), 0 warnings, **90.2%** combined line coverage (`TalkativeToon.Core`: **97.0%**, `TalkativeToon.Audio`: **96.9%**, `TalkativeToon.Media`: **89.8%**, `TalkativeToon.Platform`: **97.8%**, `TalkativeToon.App`: **85.9%**).
 
 #### [1.0.0] - 2026-12-17 — Phases 4 & 5: Global Hotkeys, Bounce, Blink, `.ttoon` Packages, WebM/MP4 Video & Cross-Platform Packaging
 - **New `TalkativeToon.Platform` module:** Gesture parser (`HotkeyGestureParser`), **Toggle** & **Hold** coordinator (`HotkeyPoseCoordinator`), and non-intrusive global hotkey service (`CrossPlatformGlobalHotkeyService`) for Windows (Win32) and Linux (X11/XWayland).

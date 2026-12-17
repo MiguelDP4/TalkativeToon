@@ -74,14 +74,21 @@ En la pestaña **Poses y Capas**:
    - Usa **Exportar .ttoon** para guardar todo tu avatar (poses, imágenes, secuencias, bocas, offsets y hotkeys) en un solo archivo portable entre Windows y Linux, e **Importar .ttoon** para cargarlo en cualquier equipo.
 6. **Posición y Escala de la Boca (por Pose):**
    - Ajusta `Posición X`, `Posición Y`, `Escala X`, `Escala Y` y `Rotación (°)` independientemente para cada pose, o **arrastra la boca directamente con el ratón** sobre la vista previa en la pestaña *Escenario (Stage)*.
-4. **Bocas por Fonema (Herencia Base → Pose):**
-   - Presiona **Base** junto a cualquier fonema para asignar su PNG/WebP global (heredado automáticamente por todas las poses).
+7. **Bocas por Fonema (Herencia Base → Pose y Limpieza):**
+   - Presiona **Base** junto a cualquier fonema para asignar su PNG/WebP global (heredado automáticamente por todas las poses), o presiona **`✕`** para quitar la boca Base y volver a la boca vectorial integrada.
    - Presiona **Pose** si deseas sobrescribir ese fonema solo en la pose activa, o **Heredar** para eliminar la sobrescritura.
-   - Si un fonema no tiene imagen personalizada, se muestra automáticamente la boca vectorial integrada.
 
 ---
 
-### 5. Configuración: Tema, Idioma y Persistencia
+### 5. Accesorios Colgantes con Físicas 2D (Pelo, Aretes, Ropa)
+En la pestaña **Colgantes (Físicas)** (pensada para empezar en 3 pasos sencillos):
+1. **Agrega tu pieza:** Haz clic en **Agregar Colgante (PNG / WebP)** y selecciona un PNG transparente (por ejemplo, un arete, mechón de cabello o bufanda).
+2. **Elige un estilo rápido (1 clic):** Selecciona **Arete / Joyería** *(Sólido)*, **Cabello largo** *(Tela flexible)*, **Ropa / Bufanda** *(Tela)* o **Accesorio rígido** *(Sólido)*. Puedes presionar **Probar Sacudida** para ver inmediatamente cómo se mueve en el Stage.
+3. **Coloca el ancla y la capa:** Elige si va **Detrás del cuerpo** (cabello trasero, capa) o **Delante del cuerpo** (aretes, flequillo, collar), y ajusta **Ancla X / Y** y **Tamaño**. Si quieres ajustar física a detalle, abre el panel opcional **Ajustes avanzados de física**.
+
+---
+
+### 6. Configuración: Tema, Idioma y Persistencia
 En la pestaña **Configuración**:
 - **Tema visual (Kroma Lab):** Cambia al instante entre **Oscuro (Cyber-Industrial)**, **Claro (Corporativo)** o **Seguir tema del sistema**.
 - **Idioma:** Por defecto está en **Automático (Idioma del sistema)** (si tu Windows/Linux está en español, inicia en español; en otro caso, en inglés). Puedes cambiar manualmente entre **Español** e **English** en cualquier momento sin reiniciar.
@@ -168,14 +175,21 @@ In the **Poses & Layers** tab:
    - Click **Export .ttoon** to bundle all poses, bodies, mouths, transforms, and hotkeys into a single portable file for Windows and Linux, and **Import .ttoon** to load it anywhere.
 6. **Mouth Position & Scale (Per Pose):**
    - Tune `Offset X`, `Offset Y`, `Scale X`, `Scale Y`, and `Rotation (°)` independently per pose, or **drag the mouth directly with your mouse** on the preview canvas in the *Stage Window* tab.
-4. **Phoneme Mouths (Base → Pose Inheritance):**
-   - Click **Base** next to any phoneme to assign a default PNG/WebP sprite inherited by all poses.
-   - Click **Pose** to override that phoneme only for the active pose, or **Inherit** to revert to the Base sprite.
-   - Unassigned phonemes automatically display the built-in vector mouth.
+7. **Phoneme Mouths (Base → Pose Inheritance & Clear):**
+   - Click **Base** next to any phoneme to assign a default PNG/WebP sprite inherited by all poses, or click **`✕`** to clear the Base mouth and revert to the built-in vector mouth.
+   - Click **Pose** to override that phoneme only for the active pose, or **Inherit** to remove the override.
 
 ---
 
-### 5. Settings: Theme, Language & Persistence
+### 5. Dangling Accessories with 2D Physics (Hair, Earrings, Clothes)
+In the **Dangling (Physics)** tab (designed as a 3-step beginner workflow):
+1. **Add your piece:** Click **Add Dangling Piece (PNG / WebP)** and pick a transparent PNG (e.g., an earring, hair strand, or scarf).
+2. **Pick a 1-click preset:** Choose **Earring / Jewelry** *(Solid)*, **Long Hair** *(Flexible Cloth)*, **Cloth / Scarf** *(Cloth)*, or **Rigid Accessory** *(Solid)*. Click **Test Shake** anytime to preview the motion live on Stage.
+3. **Set anchor & layer:** Choose **Behind body** (back hair, cape) or **In front of body** (earrings, bangs, necklace), then tune **Anchor X / Y** and **Size**. Expand the optional **Advanced physics tuning** panel only if you want fine-grained control.
+
+---
+
+### 6. Settings: Theme, Language & Persistence
 In the **Settings** tab:
 - **Visual Theme (Kroma Lab):** Switch live between **Dark (Cyber-Industrial)**, **Light (Clean Corporate)**, or **Follow System Theme**.
 - **Language:** Defaults to **Automatic (System Language)** (uses Spanish on Spanish OS installations and English otherwise). You can switch manually between **Español** and **English** live without restarting.

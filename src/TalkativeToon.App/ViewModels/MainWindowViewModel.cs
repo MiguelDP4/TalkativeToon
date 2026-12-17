@@ -56,6 +56,10 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     public ObservableCollection<PhonemeCalibrationItemViewModel> PhonemeItems { get; } = new();
     public ObservableCollection<PoseItemViewModel> Poses { get; } = new();
     public ObservableCollection<MouthSlotViewModel> MouthSlots { get; } = new();
+    public ObservableCollection<DanglingAccessoryItemViewModel> DanglingAccessories { get; } = new();
+
+    private double _previousBounceOffsetY;
+    private bool _previousSpeakingForDangling;
 
     public IReadOnlyList<string> SamplePhonemes { get; } = new[]
     {
@@ -216,7 +220,13 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     private double _bounceScaleY = 1.0;
 
     [ObservableProperty]
+    private DanglingAccessoryItemViewModel? _selectedDanglingAccessory;
+
+    [ObservableProperty]
     private string _statusMessage = string.Empty;
+
+    public bool HasSelectedDanglingAccessory => SelectedDanglingAccessory is not null;
+    public bool HasNoDanglingAccessories => DanglingAccessories.Count == 0;
 
     public bool HasCustomBody => CurrentBodyBitmap is not null;
     public bool HasCustomMouth => CurrentMouthBitmap is not null;
@@ -391,6 +401,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         }
 
         RebuildPoseItems();
+        RebuildDanglingAccessories();
         ActivatePose(_activePose, persistSelection: false);
         SyncPoseHotkeys();
 
@@ -578,8 +589,12 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         RebuildMouthSlots();
         ResolveActiveMouthBitmap();
 
+        // Subtle inertia impulse on dangling accessories when switching poses
         if (persistSelection)
         {
+            foreach (var item in DanglingAccessories)
+                item.ApplyImpulse(140.0, -40.0);
+
             _avatarProfile.DefaultPoseId = pose.Id;
             SaveAvatarProfile();
         }
@@ -683,6 +698,29 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             if (_bodyFrameBitmaps.Count > 0 && _blinkEyesClosedBitmap is not null)
             {
                 CurrentBodyBitmap = IsBlinking ? _blinkEyesClosedBitmap : _bodyFrameBitmaps[0];
+            }
+        }
+
+        // 4. Dangling Accessories 2D Physics (Solid Pendulum & Cloth Verlet)
+        if (DanglingAccessories.Count > 0)
+        {
+            double bounceDelta = BounceOffsetY - _previousBounceOffsetY;
+            _previousBounceOffsetY = BounceOffsetY;
+
+            double speechImpulseX = 0.0;
+            if (IsAboveNoiseGate && !_previousSpeakingForDangling)
+            {
+                speechImpulseX = 110.0;
+            }
+
+            _previousSpeakingForDangling = IsAboveNoiseGate;
+
+            double accelX = speechImpulseX + (IsAboveNoiseGate ? Math.Clamp((CurrentVolumePercent - 15.0) * 1.8, -60.0, 90.0) : 0.0);
+            double accelY = bounceDelta * 18.0;
+
+            foreach (var item in DanglingAccessories)
+            {
+                item.StepPhysics(deltaMs, accelX, accelY);
             }
         }
     }
@@ -1221,6 +1259,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
                              ?? _avatarProfile.Poses[0];
 
             RebuildPoseItems();
+            RebuildDanglingAccessories();
             ActivatePose(targetPose, persistSelection: true);
             SyncPoseHotkeys();
             StatusMessage = Loc["Poses.ImportSuccessToast"];
@@ -1301,6 +1340,126 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         var slot = MouthSlots.FirstOrDefault(s => string.Equals(s.PhonemeId, phonemeId, StringComparison.OrdinalIgnoreCase));
         if (slot is not null)
             slot.OverridePath = filePath;
+
+        ResolveActiveMouthBitmap();
+        SaveAvatarProfile();
+    }
+
+    partial void OnSelectedDanglingAccessoryChanged(DanglingAccessoryItemViewModel? value)
+    {
+        OnPropertyChanged(nameof(HasSelectedDanglingAccessory));
+    }
+
+    private void RebuildDanglingAccessories()
+    {
+        foreach (var existing in DanglingAccessories)
+        {
+            existing.PropertyChanged -= OnDanglingItemPropertyChanged;
+            existing.Dispose();
+        }
+
+        DanglingAccessories.Clear();
+        foreach (var acc in _avatarProfile.DanglingAccessories)
+        {
+            var vm = new DanglingAccessoryItemViewModel(acc);
+            vm.PropertyChanged += OnDanglingItemPropertyChanged;
+            DanglingAccessories.Add(vm);
+        }
+
+        SelectedDanglingAccessory = DanglingAccessories.FirstOrDefault();
+        OnPropertyChanged(nameof(HasNoDanglingAccessories));
+    }
+
+    private void OnDanglingItemPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is nameof(DanglingAccessoryItemViewModel.CurrentAngleDegrees)
+            or nameof(DanglingAccessoryItemViewModel.ClothBitmap)
+            or nameof(DanglingAccessoryItemViewModel.SolidBitmap))
+        {
+            return;
+        }
+
+        SaveAvatarProfile();
+    }
+
+    public bool AddDanglingAccessoryFile(string filePath)
+    {
+        if (string.IsNullOrWhiteSpace(filePath) || !File.Exists(filePath))
+            return false;
+
+        var model = new DanglingAccessory
+        {
+            Name = Path.GetFileNameWithoutExtension(filePath),
+            ImagePath = filePath
+        };
+        model.ApplyPreset(DanglingPreset.EarringJewelry);
+
+        _avatarProfile.DanglingAccessories.Add(model);
+        var vm = new DanglingAccessoryItemViewModel(model);
+        vm.PropertyChanged += OnDanglingItemPropertyChanged;
+        DanglingAccessories.Add(vm);
+        SelectedDanglingAccessory = vm;
+        OnPropertyChanged(nameof(HasNoDanglingAccessories));
+        SaveAvatarProfile();
+        StatusMessage = Loc["Dangling.AddedToast"];
+        return true;
+    }
+
+    [RelayCommand]
+    private void SelectDanglingAccessory(string id)
+    {
+        var found = DanglingAccessories.FirstOrDefault(d => string.Equals(d.Id, id, StringComparison.OrdinalIgnoreCase));
+        if (found is not null)
+            SelectedDanglingAccessory = found;
+    }
+
+    [RelayCommand]
+    private void DeleteSelectedDanglingAccessory()
+    {
+        if (SelectedDanglingAccessory is null)
+            return;
+
+        var target = SelectedDanglingAccessory;
+        target.PropertyChanged -= OnDanglingItemPropertyChanged;
+        _avatarProfile.DanglingAccessories.Remove(target.Model);
+        DanglingAccessories.Remove(target);
+        target.Dispose();
+
+        SelectedDanglingAccessory = DanglingAccessories.FirstOrDefault();
+        OnPropertyChanged(nameof(HasNoDanglingAccessories));
+        SaveAvatarProfile();
+    }
+
+    [RelayCommand]
+    private void ApplyDanglingPreset(string presetName)
+    {
+        if (SelectedDanglingAccessory is null || !Enum.TryParse<DanglingPreset>(presetName, ignoreCase: true, out var preset))
+            return;
+
+        SelectedDanglingAccessory.ApplyPreset(preset);
+        SelectedDanglingAccessory.ApplyImpulse(180.0, -50.0);
+        SaveAvatarProfile();
+    }
+
+    [RelayCommand]
+    private void TestShakeDangling()
+    {
+        foreach (var item in DanglingAccessories)
+        {
+            item.ApplyImpulse(260.0, -80.0);
+        }
+    }
+
+    [RelayCommand]
+    private void ClearBaseMouth(string phonemeId)
+    {
+        if (string.IsNullOrWhiteSpace(phonemeId))
+            return;
+
+        _avatarProfile.DefaultMouthPaths.Remove(phonemeId);
+        var slot = MouthSlots.FirstOrDefault(s => string.Equals(s.PhonemeId, phonemeId, StringComparison.OrdinalIgnoreCase));
+        if (slot is not null)
+            slot.BasePath = null;
 
         ResolveActiveMouthBitmap();
         SaveAvatarProfile();
@@ -1526,6 +1685,13 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         _blinkEyesClosedBitmap?.Dispose();
         _blinkEyesClosedBitmap = null;
         _hotkeyCoordinator?.Dispose();
+        foreach (var item in DanglingAccessories)
+        {
+            item.PropertyChanged -= OnDanglingItemPropertyChanged;
+            item.Dispose();
+        }
+
+        DanglingAccessories.Clear();
         foreach (var bmp in _mouthBitmapCache.Values)
         {
             bmp.Dispose();

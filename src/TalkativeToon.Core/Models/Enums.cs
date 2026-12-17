@@ -39,3 +39,23 @@ public enum HotkeyTriggerMode
     Toggle = 0,
     Hold = 1
 }
+
+public enum DanglingPhysicsMode
+{
+    Solid = 0,
+    Cloth = 1
+}
+
+public enum DanglingLayerOrder
+{
+    BehindBody = 0,
+    InFrontOfBody = 1
+}
+
+public enum DanglingPreset
+{
+    EarringJewelry = 0,
+    LongHair = 1,
+    ClothScarf = 2,
+    RigidAccessory = 3
+}

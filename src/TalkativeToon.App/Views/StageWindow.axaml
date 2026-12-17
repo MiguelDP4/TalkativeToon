@@ -34,6 +34,50 @@
         </TransformGroup>
       </Grid.RenderTransform>
 
+      <!-- LAYER 0: Dangling Accessories BEHIND Body (Back hair, cape, tail) -->
+      <ItemsControl ItemsSource="{Binding DanglingAccessories}">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate>
+            <Grid />
+          </ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:DanglingAccessoryItemViewModel">
+            <Grid IsVisible="{Binding IsBehindBody}"
+                  HorizontalAlignment="Center"
+                  VerticalAlignment="Center">
+              <Grid IsVisible="{Binding Enabled}"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center">
+                <Grid.RenderTransform>
+                  <TransformGroup>
+                    <ScaleTransform ScaleX="{Binding Scale}" ScaleY="{Binding Scale}" />
+                    <TranslateTransform X="{Binding AnchorX}" Y="{Binding AnchorY}" />
+                  </TransformGroup>
+                </Grid.RenderTransform>
+
+                <!-- Solid Mode: rigid pendulum rotation around top-center anchor -->
+                <Image Source="{Binding SolidBitmap}"
+                       Width="{Binding SolidDisplayWidth}"
+                       Height="{Binding SolidDisplayHeight}"
+                       Stretch="Uniform"
+                       IsVisible="{Binding IsSolidMode}"
+                       RenderTransformOrigin="50%,0%">
+                  <Image.RenderTransform>
+                    <RotateTransform Angle="{Binding CurrentAngleDegrees}" />
+                  </Image.RenderTransform>
+                </Image>
+
+                <!-- Cloth Mode: Verlet chain SkiaSharp mesh -->
+                <Image Source="{Binding ClothBitmap}"
+                       Stretch="None"
+                       IsVisible="{Binding IsClothMode}" />
+              </Grid>
+            </Grid>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+
       <!-- LAYER 1: Custom Animated/Static Body -->
       <Image Source="{Binding CurrentBodyBitmap}"
              Stretch="Uniform"
@@ -105,6 +149,48 @@
         <controls:DefaultMouthView Phoneme="{Binding ActivePreviewPhoneme}"
                                    IsVisible="{Binding !HasCustomMouth}" />
       </Grid>
+
+      <!-- LAYER 3: Dangling Accessories IN FRONT OF Body (Earrings, bangs, scarf, necklace) -->
+      <ItemsControl ItemsSource="{Binding DanglingAccessories}">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate>
+            <Grid />
+          </ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:DanglingAccessoryItemViewModel">
+            <Grid IsVisible="{Binding IsInFrontOfBody}"
+                  HorizontalAlignment="Center"
+                  VerticalAlignment="Center">
+              <Grid IsVisible="{Binding Enabled}"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center">
+                <Grid.RenderTransform>
+                  <TransformGroup>
+                    <ScaleTransform ScaleX="{Binding Scale}" ScaleY="{Binding Scale}" />
+                    <TranslateTransform X="{Binding AnchorX}" Y="{Binding AnchorY}" />
+                  </TransformGroup>
+                </Grid.RenderTransform>
+
+                <Image Source="{Binding SolidBitmap}"
+                       Width="{Binding SolidDisplayWidth}"
+                       Height="{Binding SolidDisplayHeight}"
+                       Stretch="Uniform"
+                       IsVisible="{Binding IsSolidMode}"
+                       RenderTransformOrigin="50%,0%">
+                  <Image.RenderTransform>
+                    <RotateTransform Angle="{Binding CurrentAngleDegrees}" />
+                  </Image.RenderTransform>
+                </Image>
+
+                <Image Source="{Binding ClothBitmap}"
+                       Stretch="None"
+                       IsVisible="{Binding IsClothMode}" />
+              </Grid>
+            </Grid>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
     </Grid>
   </Grid>
 </Window>
