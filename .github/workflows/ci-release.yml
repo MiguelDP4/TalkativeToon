@@ -1,0 +1,23 @@
+name: CI & Cross-Platform Build
+
+on:
+  push:
+    branches: [development, main]
+  pull_request:
+    branches: [development, main]
+
+jobs:
+  test:
+    strategy:
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Restore
+        run: dotnet restore TalkativeToon.sln
+      - name: Build & Test
+        run: dotnet test TalkativeToon.sln --configuration Release --no-restore

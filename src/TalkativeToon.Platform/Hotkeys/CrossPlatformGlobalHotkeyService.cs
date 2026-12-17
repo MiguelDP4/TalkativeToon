@@ -5,25 +5,42 @@ using TalkativeToon.Core.Models;
 namespace TalkativeToon.Platform.Hotkeys;
 
 /// <summary>
-/// Cross-platform global hotkey watcher supporting both KeyDown and KeyUp (for Toggle &amp; Hold modes):
-/// - Windows: Win32 GetAsyncKeyState polling (non-intrusive; never steals keys from games or OBS).
+/// Cross-platform global hotkey service using official OS APIs:
+/// - Windows: official Win32 RegisterHotKey / UnregisterHotKey on a dedicated message thread
+///   (zero keylogger-style GetAsyncKeyState polling, avoiding Defender heuristics).
 /// - Linux X11 / XWayland: XQueryKeymap via libX11.so.6 when DISPLAY is present.
 /// - Linux pure Wayland without X11: degrades safely without crashing.
 /// </summary>
 [ExcludeFromCodeCoverage]
 public sealed class CrossPlatformGlobalHotkeyService : IGlobalHotkeyService
 {
+    private const uint WmHotkey = 0x0312;
+    private const uint WmAppSync = 0x8001;
+    private const uint WmQuit = 0x0012;
+
+    private const uint ModAlt = 0x0001;
+    private const uint ModControl = 0x0002;
+    private const uint ModShift = 0x0004;
+    private const uint ModNoRepeat = 0x4000;
+
     private sealed class RegisteredBinding
     {
+        public required int RegistrationId { get; init; }
         public required string PoseId { get; init; }
         public required HotkeyTriggerMode Mode { get; init; }
         public required ParsedHotkey Hotkey { get; init; }
         public bool IsDown { get; set; }
+        public DateTime LastRepeatUtc { get; set; }
     }
 
     private readonly object _sync = new();
     private readonly List<RegisteredBinding> _bindings = new();
-    private readonly Timer _pollTimer;
+    private readonly Timer? _watchdogOrX11Timer;
+    private readonly Thread? _winMessageThread;
+    private readonly ManualResetEventSlim? _winThreadReady;
+
+    private uint _winThreadId;
+    private int _nextRegistrationId = 1;
     private IntPtr _x11Display;
     private bool _disposed;
 
@@ -36,6 +53,17 @@ public sealed class CrossPlatformGlobalHotkeyService : IGlobalHotkeyService
         if (OperatingSystem.IsWindows())
         {
             IsSupportedOnCurrentPlatform = true;
+            _winThreadReady = new ManualResetEventSlim(false);
+            _winMessageThread = new Thread(RunWindowsMessageLoop)
+            {
+                IsBackground = true,
+                Name = "TalkativeToon.Win32Hotkeys"
+            };
+            _winMessageThread.Start();
+            _winThreadReady.Wait(1000);
+
+            // Watchdog for releasing Hold-mode hotkeys once WM_HOTKEY repeats stop
+            _watchdogOrX11Timer = new Timer(CheckWindowsHoldReleases, null, 80, 80);
         }
         else if (OperatingSystem.IsLinux())
         {
@@ -51,12 +79,11 @@ public sealed class CrossPlatformGlobalHotkeyService : IGlobalHotkeyService
             {
                 IsSupportedOnCurrentPlatform = false;
             }
-        }
 
-        _pollTimer = new Timer(PollKeys, null, Timeout.Infinite, Timeout.Infinite);
-        if (IsSupportedOnCurrentPlatform)
-        {
-            _pollTimer.Change(30, 30);
+            if (IsSupportedOnCurrentPlatform)
+            {
+                _watchdogOrX11Timer = new Timer(PollX11Keys, null, 30, 30);
+            }
         }
     }
 
@@ -70,12 +97,14 @@ public sealed class CrossPlatformGlobalHotkeyService : IGlobalHotkeyService
             _bindings.RemoveAll(b => string.Equals(b.PoseId, poseId, StringComparison.OrdinalIgnoreCase));
             _bindings.Add(new RegisteredBinding
             {
+                RegistrationId = _nextRegistrationId++,
                 PoseId = poseId,
                 Mode = mode,
                 Hotkey = parsed
             });
         }
 
+        SignalWindowsResync();
         return true;
     }
 
@@ -85,11 +114,128 @@ public sealed class CrossPlatformGlobalHotkeyService : IGlobalHotkeyService
         {
             _bindings.Clear();
         }
+
+        SignalWindowsResync();
     }
 
-    private void PollKeys(object? state)
+    private void SignalWindowsResync()
     {
-        if (_disposed || !IsSupportedOnCurrentPlatform)
+        if (OperatingSystem.IsWindows() && _winThreadId != 0 && !_disposed)
+        {
+            PostThreadMessageW(_winThreadId, WmAppSync, IntPtr.Zero, IntPtr.Zero);
+        }
+    }
+
+    private void RunWindowsMessageLoop()
+    {
+        _winThreadId = GetCurrentThreadId();
+        var activeWinIds = new List<int>();
+
+        // Force creation of the thread message queue before signaling ready
+        PeekMessageW(out _, IntPtr.Zero, 0, 0, 0);
+        _winThreadReady?.Set();
+
+        while (GetMessageW(out var msg, IntPtr.Zero, 0, 0) > 0)
+        {
+            if (msg.Message == WmAppSync)
+            {
+                foreach (var id in activeWinIds)
+                    UnregisterHotKey(IntPtr.Zero, id);
+                activeWinIds.Clear();
+
+                List<RegisteredBinding> snapshot;
+                lock (_sync)
+                {
+                    snapshot = _bindings.ToList();
+                }
+
+                foreach (var binding in snapshot)
+                {
+                    uint mods = 0;
+                    if (binding.Hotkey.Modifiers.HasFlag(HotkeyModifiers.Alt)) mods |= ModAlt;
+                    if (binding.Hotkey.Modifiers.HasFlag(HotkeyModifiers.Control)) mods |= ModControl;
+                    if (binding.Hotkey.Modifiers.HasFlag(HotkeyModifiers.Shift)) mods |= ModShift;
+                    if (binding.Mode == HotkeyTriggerMode.Toggle) mods |= ModNoRepeat;
+
+                    if (RegisterHotKey(IntPtr.Zero, binding.RegistrationId, mods, (uint)binding.Hotkey.VirtualKeyCode))
+                    {
+                        activeWinIds.Add(binding.RegistrationId);
+                    }
+                }
+            }
+            else if (msg.Message == WmHotkey)
+            {
+                int id = msg.WParam.ToInt32();
+                RegisteredBinding? matched;
+                bool shouldFirePressed = false;
+
+                lock (_sync)
+                {
+                    matched = _bindings.FirstOrDefault(b => b.RegistrationId == id);
+                    if (matched is not null)
+                    {
+                        if (matched.Mode == HotkeyTriggerMode.Toggle)
+                        {
+                            shouldFirePressed = true;
+                        }
+                        else
+                        {
+                            matched.LastRepeatUtc = DateTime.UtcNow;
+                            if (!matched.IsDown)
+                            {
+                                matched.IsDown = true;
+                                shouldFirePressed = true;
+                            }
+                        }
+                    }
+                }
+
+                if (matched is not null && shouldFirePressed)
+                {
+                    HotkeyPressed?.Invoke(this, new HotkeyEventArgs(matched.PoseId, matched.Mode, matched.Hotkey.NormalizedGesture));
+                }
+            }
+        }
+
+        foreach (var id in activeWinIds)
+            UnregisterHotKey(IntPtr.Zero, id);
+    }
+
+    private void CheckWindowsHoldReleases(object? state)
+    {
+        if (_disposed)
+            return;
+
+        List<RegisteredBinding>? released = null;
+        var now = DateTime.UtcNow;
+
+        lock (_sync)
+        {
+            foreach (var binding in _bindings)
+            {
+                if (binding.Mode == HotkeyTriggerMode.Hold &&
+                    binding.IsDown &&
+                    (now - binding.LastRepeatUtc).TotalMilliseconds >= 560)
+                {
+                    binding.IsDown = false;
+                    released ??= new List<RegisteredBinding>();
+                    released.Add(binding);
+                }
+            }
+        }
+
+        if (released is not null)
+        {
+            foreach (var binding in released)
+            {
+                HotkeyReleased?.Invoke(this, new HotkeyEventArgs(binding.PoseId, binding.Mode, binding.Hotkey.NormalizedGesture));
+            }
+        }
+    }
+
+    private void PollX11Keys(object? state)
+    {
+        if (_disposed || _x11Display == IntPtr.Zero)
             return;
 
         List<(RegisteredBinding Binding, bool Pressed)>? events = null;
@@ -101,7 +247,7 @@ public sealed class CrossPlatformGlobalHotkeyService : IGlobalHotkeyService
 
             foreach (var binding in _bindings)
             {
-                bool nowDown = IsHotkeyDown(binding.Hotkey);
+                bool nowDown = IsX11HotkeyDown(binding.Hotkey);
                 if (nowDown && !binding.IsDown)
                 {
                     binding.IsDown = true;
@@ -128,30 +274,6 @@ public sealed class CrossPlatformGlobalHotkeyService : IGlobalHotkeyService
                     HotkeyReleased?.Invoke(this, args);
             }
         }
-    }
-
-    private bool IsHotkeyDown(ParsedHotkey hotkey)
-    {
-        if (OperatingSystem.IsWindows())
-            return IsWindowsHotkeyDown(hotkey);
-
-        if (OperatingSystem.IsLinux() && _x11Display != IntPtr.Zero)
-            return IsX11HotkeyDown(hotkey);
-
-        return false;
-    }
-
-    private static bool IsWindowsHotkeyDown(ParsedHotkey hotkey)
-    {
-        bool ctrl = (GetAsyncKeyState(0x11) & 0x8000) != 0;
-        bool alt = (GetAsyncKeyState(0x12) & 0x8000) != 0;
-        bool shift = (GetAsyncKeyState(0x10) & 0x8000) != 0;
-
-        if (hotkey.Modifiers.HasFlag(HotkeyModifiers.Control) != ctrl) return false;
-        if (hotkey.Modifiers.HasFlag(HotkeyModifiers.Alt) != alt) return false;
-        if (hotkey.Modifiers.HasFlag(HotkeyModifiers.Shift) != shift) return false;
-
-        return (GetAsyncKeyState(hotkey.VirtualKeyCode) & 0x8000) != 0;
     }
 
     private bool IsX11HotkeyDown(ParsedHotkey hotkey)
@@ -191,8 +313,35 @@ public sealed class CrossPlatformGlobalHotkeyService : IGlobalHotkeyService
         return 0;
     }
 
+    [StructLayout(LayoutKind.Sequential)]
+    private struct WinMsg
+    {
+        public IntPtr Hwnd;
+        public uint Message;
+        public IntPtr WParam;
+        public IntPtr LParam;
+        public uint Time;
+        public int PtX;
+        public int PtY;
+    }
+
+    [DllImport("user32.dll", SetLastError = true)]
+    private static extern bool RegisterHotKey(IntPtr hWnd, int id, uint fsModifiers, uint vk);
+
+    [DllImport("user32.dll", SetLastError = true)]
+    private static extern bool UnregisterHotKey(IntPtr hWnd, int id);
+
     [DllImport("user32.dll")]
-    private static extern short GetAsyncKeyState(int vKey);
+    private static extern int GetMessageW(out WinMsg lpMsg, IntPtr hWnd, uint wMsgFilterMin, uint wMsgFilterMax);
+
+    [DllImport("user32.dll")]
+    private static extern bool PeekMessageW(out WinMsg lpMsg, IntPtr hWnd, uint wMsgFilterMin, uint wMsgFilterMax, uint wRemoveMsg);
+
+    [DllImport("user32.dll")]
+    private static extern bool PostThreadMessageW(uint idThread, uint msg, IntPtr wParam, IntPtr lParam);
+
+    [DllImport("kernel32.dll")]
+    private static extern uint GetCurrentThreadId();
 
     [DllImport("libX11.so.6")]
     private static extern IntPtr XOpenDisplay(IntPtr display);
@@ -212,8 +361,20 @@ public sealed class CrossPlatformGlobalHotkeyService : IGlobalHotkeyService
             return;
 
         _disposed = true;
-        _pollTimer.Dispose();
-        UnregisterAll();
+        _watchdogOrX11Timer?.Dispose();
+
+        lock (_sync)
+        {
+            _bindings.Clear();
+        }
+
+        if (OperatingSystem.IsWindows() && _winThreadId != 0)
+        {
+            PostThreadMessageW(_winThreadId, WmQuit, IntPtr.Zero, IntPtr.Zero);
+            _winMessageThread?.Join(500);
+        }
+
+        _winThreadReady?.Dispose();
 
         if (_x11Display != IntPtr.Zero)
         {
