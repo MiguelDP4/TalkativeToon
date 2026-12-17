@@ -27,6 +27,10 @@ La solución `TalkativeToon.sln` se compone de los siguientes proyectos:
 
 ### 4. Registro de Cambios (Changelog Técnico)
 
+#### [1.1.1] - 2026-12-17 — Merge de Colgantes 2D a `development` y Sitio Web para GitHub Pages (`docs/index.html`)
+- **Integración en `development`:** Merge `--no-ff` de `feature/dangling-physics-and-mouth-clear` a `development`.
+- **Sitio web en `docs/index.html` (GitHub Pages):** Landing page *Mobile-First* con paleta **Kroma Lab** (Modo Oscuro por defecto + Modo Claro), bilingüe ES/EN con autodetección del navegador, resumen de features, tutorial de 4 pasos, tabla de historial de versiones/descargas y sección de apoyo vinculada a `https://ko-fi.com/magnusforce`.
+
 #### [1.1.0-feat] - 2026-12-17 — Rama `feature/dangling-physics-and-mouth-clear`: Colgantes con Físicas 2D (Sólido/Tela) y Limpieza de Boca Base
 - **Botón rápido para quitar boca Base (`ClearBaseMouthCommand`):** Permite eliminar con un clic (`✕`) la imagen Base asignada a un fonema, volviendo a la boca vectorial por defecto.
 - **Accesorios colgantes con físicas 2D (`DanglingAccessory`, `DanglingPhysicsSolver`, `DanglingMeshRenderer`):**
@@ -112,6 +116,10 @@ The `TalkativeToon.sln` solution consists of:
   - Linux x64: `dotnet publish src/TalkativeToon.App -c Release -r linux-x64 --self-contained false -o out/linux-x64`
 
 ### 4. Technical Changelog
+
+#### [1.1.1] - 2026-12-17 — Merged 2D Dangling Physics into `development` & Added GitHub Pages Site (`docs/index.html`)
+- **Merged into `development`:** `--no-ff` merge of `feature/dangling-physics-and-mouth-clear` into `development`.
+- **GitHub Pages Site (`docs/index.html`):** Mobile-First landing page styled with the **Kroma Lab** palette (Dark default + Light toggle), auto-detected ES/EN bilingual switcher, feature overview, 4-step beginner tutorial, version downloads table, and Ko-fi tip jar (`https://ko-fi.com/magnusforce`).
 
 #### [1.1.0-feat] - 2026-12-17 — Branch `feature/dangling-physics-and-mouth-clear`: 2D Dangling Physics (Solid/Cloth) & Clear Base Mouth
 - **One-Click Clear Base Mouth (`ClearBaseMouthCommand`):** Added quick `✕` button to remove an assigned Base mouth sprite from any phoneme, reverting to the built-in vector mouth.

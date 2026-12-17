@@ -9,6 +9,9 @@
 ### Bienvenido a TalkativeToon
 **TalkativeToon** es una aplicación ligera para *PNGTubers* en **Windows y Linux** que mueve la boca de tu personaje en tiempo real según los sonidos del micrófono, manteniendo el cuerpo (estático o animado en bucle) completamente independiente.
 
+- **Sitio web y descargas:** https://migueldp4.github.io/TalkativeToon/
+- **Apoyar el proyecto (Ko-fi):** https://ko-fi.com/magnusforce
+
 ---
 
 ### 1. Cómo Ejecutar TalkativeToon (Versión de Desarrollo — Fase 1)
@@ -109,6 +112,9 @@ En la pestaña **Configuración**:
 
 ### Welcome to TalkativeToon
 **TalkativeToon** is a lightweight *PNGTuber* desktop application for **Windows and Linux** that animates your character's mouth in real time based on microphone sounds, while keeping the body (static or looping animation) completely independent.
+
+- **Website & Downloads:** https://migueldp4.github.io/TalkativeToon/
+- **Support the project (Ko-fi):** https://ko-fi.com/magnusforce
 
 ---
 
