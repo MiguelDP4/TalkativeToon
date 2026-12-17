@@ -1,0 +1,46 @@
+## .NET / C#
+bin/
+obj/
+out/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+*.nupkg
+*.snupkg
+*.dbmdl
+*.jfm
+[Dd]ebug/
+[Rr]elease/
+x64/
+x86/
+[Aa][Rr][Mm]/
+[Aa][Rr][Mm]64/
+bld/
+[Bb]in/
+[Oo]bj/
+[Ll]og/
+[Ll]ogs/
+
+## Test Results
+TestResults/
+coverage*.xml
+coverage*.json
+*.trx
+*.coverage
+*.coveragexml
+
+## IDEs & Editors
+.vs/
+.vscode/
+.idea/
+*.swp
+*~
+
+## OS Files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+## Local Runtime / User Exports
+*.ttoon
