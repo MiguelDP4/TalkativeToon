@@ -154,6 +154,56 @@
 
                 <Separator Background="{DynamicResource BorderBrushSubtle}" />
 
+                <!-- Whole Avatar Scale & Framing on Stage (Body + Child Mouth move together) -->
+                <StackPanel Spacing="8">
+                  <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Text="{Binding Loc[Stage.AvatarTransformTitle]}"
+                               Foreground="{DynamicResource TextPrimaryBrush}"
+                               FontWeight="SemiBold"
+                               FontSize="13"
+                               VerticalAlignment="Center" />
+                    <Button Grid.Column="1"
+                            Classes="kroma-secondary"
+                            Padding="10,5"
+                            FontSize="11"
+                            Content="{Binding Loc[Stage.ResetAvatarTransformBtn]}"
+                            Command="{Binding ResetStageAvatarTransformCommand}" />
+                  </Grid>
+
+                  <StackPanel Spacing="2">
+                    <Grid ColumnDefinitions="*,Auto">
+                      <TextBlock Text="{Binding Loc[Stage.AvatarScale]}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
+                      <TextBlock Grid.Column="1" Text="{Binding StageAvatarScale, StringFormat='{}{0:F2}x'}" FontSize="12" Foreground="{DynamicResource TextPrimaryBrush}" />
+                    </Grid>
+                    <Slider Minimum="0.25" Maximum="4.0" Value="{Binding StageAvatarScale}" />
+                  </StackPanel>
+
+                  <Grid ColumnDefinitions="*,12,*">
+                    <StackPanel Grid.Column="0" Spacing="2">
+                      <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Text="{Binding Loc[Stage.AvatarOffsetX]}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
+                        <TextBlock Grid.Column="1" Text="{Binding StageAvatarOffsetX, StringFormat='{}{0:F0} px'}" FontSize="12" Foreground="{DynamicResource TextPrimaryBrush}" />
+                      </Grid>
+                      <Slider Minimum="-600" Maximum="600" Value="{Binding StageAvatarOffsetX}" />
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="2" Spacing="2">
+                      <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Text="{Binding Loc[Stage.AvatarOffsetY]}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
+                        <TextBlock Grid.Column="1" Text="{Binding StageAvatarOffsetY, StringFormat='{}{0:F0} px'}" FontSize="12" Foreground="{DynamicResource TextPrimaryBrush}" />
+                      </Grid>
+                      <Slider Minimum="-600" Maximum="600" Value="{Binding StageAvatarOffsetY}" />
+                    </StackPanel>
+                  </Grid>
+
+                  <TextBlock Text="{Binding Loc[Stage.StageInteractHint]}"
+                             Foreground="{DynamicResource TextMutedBrush}"
+                             FontSize="11"
+                             TextWrapping="Wrap" />
+                </StackPanel>
+
+                <Separator Background="{DynamicResource BorderBrushSubtle}" />
+
                 <StackPanel Spacing="8">
                   <TextBlock Text="{Binding Loc[Stage.TestPhonemeLabel]}"
                              Foreground="{DynamicResource TextPrimaryBrush}"
@@ -205,7 +255,10 @@
                             Height="380"
                             RenderTransformOrigin="50%,50%">
                         <Grid.RenderTransform>
-                          <ScaleTransform ScaleX="{Binding StageCharacterScaleX}" ScaleY="1" />
+                          <TransformGroup>
+                            <ScaleTransform ScaleX="{Binding StageAvatarScaleX}" ScaleY="{Binding StageAvatarScale}" />
+                            <TranslateTransform X="{Binding StageAvatarOffsetX}" Y="{Binding StageAvatarOffsetY}" />
+                          </TransformGroup>
                         </Grid.RenderTransform>
 
                         <Image Source="{Binding CurrentBodyBitmap}"

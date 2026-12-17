@@ -5,8 +5,8 @@
         x:Class="TalkativeToon.App.Views.StageWindow"
         x:DataType="vm:MainWindowViewModel"
         Title="{Binding Loc[Stage.Title]}"
-        Width="560"
-        Height="560"
+        Width="640"
+        Height="640"
         MinWidth="240"
         MinHeight="240"
         Topmost="{Binding StageAlwaysOnTop}"
@@ -14,15 +14,24 @@
         TransparencyLevelHint="Transparent"
         WindowStartupLocation="CenterScreen">
 
-  <Grid HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
-    <!-- Character Container (Independent Body Layer + Independent Mouth Layer) -->
+  <Grid HorizontalAlignment="Stretch"
+        VerticalAlignment="Stretch"
+        Background="Transparent"
+        PointerPressed="OnStagePointerPressed"
+        PointerMoved="OnStagePointerMoved"
+        PointerReleased="OnStagePointerReleased"
+        PointerWheelChanged="OnStagePointerWheelChanged">
+    <!-- Parent Avatar Container: scales & moves Body + child Mouth Layer together -->
     <Grid HorizontalAlignment="Center"
           VerticalAlignment="Center"
           Width="360"
           Height="380"
           RenderTransformOrigin="50%,50%">
       <Grid.RenderTransform>
-        <ScaleTransform ScaleX="{Binding StageCharacterScaleX}" ScaleY="1" />
+        <TransformGroup>
+          <ScaleTransform ScaleX="{Binding StageAvatarScaleX}" ScaleY="{Binding StageAvatarScale}" />
+          <TranslateTransform X="{Binding StageAvatarOffsetX}" Y="{Binding StageAvatarOffsetY}" />
+        </TransformGroup>
       </Grid.RenderTransform>
 
       <!-- LAYER 1: Custom Animated/Static Body -->
@@ -62,7 +71,7 @@
         </Grid>
       </Border>
 
-      <!-- LAYER 2: Independent Mouth Layer with per-pose Transform -->
+      <!-- LAYER 2: Child Mouth Layer (inherits parent avatar scale/position + applies local per-pose transform) -->
       <Grid HorizontalAlignment="Center"
             VerticalAlignment="Center"
             RenderTransformOrigin="50%,50%">

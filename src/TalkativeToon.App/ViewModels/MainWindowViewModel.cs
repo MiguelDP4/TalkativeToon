@@ -86,6 +86,15 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     private bool _stageFlipHorizontal;
 
     [ObservableProperty]
+    private double _stageAvatarScale = 1.0;
+
+    [ObservableProperty]
+    private double _stageAvatarOffsetX;
+
+    [ObservableProperty]
+    private double _stageAvatarOffsetY;
+
+    [ObservableProperty]
     private double _noiseGateThresholdDb = -45.0;
 
     [ObservableProperty]
@@ -165,6 +174,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     public bool IsCustomStageColor => SelectedStageBackgroundMode == StageBackgroundMode.Custom;
     public bool IsStageTransparent => SelectedStageBackgroundMode == StageBackgroundMode.Transparent;
     public double StageCharacterScaleX => StageFlipHorizontal ? -1.0 : 1.0;
+    public double StageAvatarScaleX => StageAvatarScale * StageCharacterScaleX;
 
     public int SelectedThemeIndex
     {
@@ -314,6 +324,9 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             StageAlwaysOnTop = settings.StageAlwaysOnTop;
             StageBorderless = settings.StageBorderless;
             StageFlipHorizontal = settings.StageFlipHorizontal;
+            StageAvatarScale = settings.StageAvatarScale;
+            StageAvatarOffsetX = settings.StageAvatarOffsetX;
+            StageAvatarOffsetY = settings.StageAvatarOffsetY;
             NoiseGateThresholdDb = settings.NoiseGateThresholdDb;
             PhonemeHoldTimeMs = settings.PhonemeHoldTimeMs;
             SilenceReleaseTimeMs = settings.SilenceReleaseTimeMs;
@@ -597,6 +610,9 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             s.StageAlwaysOnTop = StageAlwaysOnTop;
             s.StageBorderless = StageBorderless;
             s.StageFlipHorizontal = StageFlipHorizontal;
+            s.StageAvatarScale = StageAvatarScale;
+            s.StageAvatarOffsetX = StageAvatarOffsetX;
+            s.StageAvatarOffsetY = StageAvatarOffsetY;
             s.NoiseGateThresholdDb = NoiseGateThresholdDb;
             s.PhonemeHoldTimeMs = PhonemeHoldTimeMs;
             s.SilenceReleaseTimeMs = SilenceReleaseTimeMs;
@@ -640,6 +656,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(IsStageTransparent));
         OnPropertyChanged(nameof(StageBackgroundBrush));
         OnPropertyChanged(nameof(StageCharacterScaleX));
+        OnPropertyChanged(nameof(StageAvatarScaleX));
     }
 
     partial void OnSelectedThemeChanged(AppThemePreference value)
@@ -677,7 +694,36 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     partial void OnStageFlipHorizontalChanged(bool value)
     {
         OnPropertyChanged(nameof(StageCharacterScaleX));
+        OnPropertyChanged(nameof(StageAvatarScaleX));
         PersistCurrentSettings();
+    }
+
+    partial void OnStageAvatarScaleChanged(double value)
+    {
+        OnPropertyChanged(nameof(StageAvatarScaleX));
+        PersistCurrentSettings();
+    }
+
+    partial void OnStageAvatarOffsetXChanged(double value) => PersistCurrentSettings();
+    partial void OnStageAvatarOffsetYChanged(double value) => PersistCurrentSettings();
+
+    public void AdjustStageAvatarScale(double delta)
+    {
+        StageAvatarScale = Math.Clamp(Math.Round(StageAvatarScale + delta, 2), 0.25, 4.0);
+    }
+
+    public void NudgeStageAvatarPosition(double deltaX, double deltaY)
+    {
+        StageAvatarOffsetX = Math.Clamp(Math.Round(StageAvatarOffsetX + deltaX, 1), -800, 800);
+        StageAvatarOffsetY = Math.Clamp(Math.Round(StageAvatarOffsetY + deltaY, 1), -800, 800);
+    }
+
+    [RelayCommand]
+    private void ResetStageAvatarTransform()
+    {
+        StageAvatarScale = 1.0;
+        StageAvatarOffsetX = 0.0;
+        StageAvatarOffsetY = 0.0;
     }
 
     partial void OnNoiseGateThresholdDbChanged(double value)

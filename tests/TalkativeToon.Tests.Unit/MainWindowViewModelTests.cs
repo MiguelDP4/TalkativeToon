@@ -85,6 +85,21 @@ public sealed class MainWindowViewModelTests
         vm.StageBorderless = true;
         vm.StageFlipHorizontal = true;
         vm.StageCharacterScaleX.Should().Be(-1.0);
+        vm.AdjustStageAvatarScale(0.75);
+        vm.StageAvatarScale.Should().Be(1.75);
+        vm.StageAvatarScaleX.Should().Be(-1.75);
+        vm.NudgeStageAvatarPosition(40, -25);
+        vm.StageAvatarOffsetX.Should().Be(40);
+        vm.StageAvatarOffsetY.Should().Be(-25);
+
+        settings.Current.StageAvatarScale.Should().Be(1.75);
+        settings.Current.StageAvatarOffsetX.Should().Be(40);
+        settings.Current.StageAvatarOffsetY.Should().Be(-25);
+
+        vm.ResetStageAvatarTransformCommand.Execute(null);
+        vm.StageAvatarScale.Should().Be(1.0);
+        vm.StageAvatarOffsetX.Should().Be(0.0);
+        vm.StageAvatarOffsetY.Should().Be(0.0);
 
         vm.NoiseGateThresholdDb = -35.0;
         vm.PhonemeHoldTimeMs = 70;

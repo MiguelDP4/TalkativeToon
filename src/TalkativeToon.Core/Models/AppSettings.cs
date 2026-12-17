@@ -21,6 +21,9 @@ public sealed partial class AppSettings
     public bool StageAlwaysOnTop { get; set; }
     public bool StageBorderless { get; set; }
     public bool StageFlipHorizontal { get; set; }
+    public double StageAvatarScale { get; set; } = 1.0;
+    public double StageAvatarOffsetX { get; set; }
+    public double StageAvatarOffsetY { get; set; }
 
     public double MainWindowWidth { get; set; } = 1080;
     public double MainWindowHeight { get; set; } = 720;
@@ -47,6 +50,9 @@ public sealed partial class AppSettings
         MainWindowHeight = Math.Clamp(MainWindowHeight, 520, 2160);
         StageWindowWidth = Math.Clamp(StageWindowWidth, 240, 3840);
         StageWindowHeight = Math.Clamp(StageWindowHeight, 240, 2160);
+        StageAvatarScale = Math.Clamp(StageAvatarScale, 0.25, 4.0);
+        StageAvatarOffsetX = Math.Clamp(StageAvatarOffsetX, -800.0, 800.0);
+        StageAvatarOffsetY = Math.Clamp(StageAvatarOffsetY, -800.0, 800.0);
 
         if (string.IsNullOrWhiteSpace(StageCustomBackgroundHex) || !HexColorRegex().IsMatch(StageCustomBackgroundHex))
         {
@@ -74,6 +80,9 @@ public sealed partial class AppSettings
         StageAlwaysOnTop = StageAlwaysOnTop,
         StageBorderless = StageBorderless,
         StageFlipHorizontal = StageFlipHorizontal,
+        StageAvatarScale = StageAvatarScale,
+        StageAvatarOffsetX = StageAvatarOffsetX,
+        StageAvatarOffsetY = StageAvatarOffsetY,
         MainWindowWidth = MainWindowWidth,
         MainWindowHeight = MainWindowHeight,
         StageWindowWidth = StageWindowWidth,

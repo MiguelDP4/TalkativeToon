@@ -26,6 +26,11 @@ La solución `TalkativeToon.sln` se compone de los siguientes proyectos:
 
 ### 4. Registro de Cambios (Changelog Técnico)
 
+#### [0.3.1] - 2026-12-16 — Escala y Encuadre del Avatar Completo en Stage (Jerarquía Padre-Hijo)
+- **Jerarquía Padre-Hijo (Cuerpo → Boca):** El contenedor raíz del avatar aplica escala uniforme (`0.25x` a `4.0x`, ideal hasta pantalla completa), volteo horizontal y posición (`Offset X/Y`), moviendo y escalando la boca proporcionalmente junto con el cuerpo mientras preserva las transformaciones locales de boca por pose.
+- **Interacción directa y persistencia:** Controles de escala/encuadre en la pestaña *Stage*, zoom con rueda del ratón y arrastre directo dentro de `StageWindow`, guardados automáticamente en `settings.json` (`StageAvatarScale`, `StageAvatarOffsetX`, `StageAvatarOffsetY`).
+- **Calidad y pruebas:** 54/54 pruebas en verde, 0 advertencias, cobertura combinada del **91.0%**.
+
 #### [0.3.0] - 2026-12-16 — Fase 3: Motor Multimedia, Capas Independientes, Poses, Herencia de Bocas y Posicionamiento Visual
 - **Nuevo módulo `TalkativeToon.Media`:** Decodificación nativa con `SkiaSharp` (con canal alfa RGBA completo) de **PNG estático, WebP animado, APNG, GIF y Secuencias de PNGs** (FPS configurable de 1 a 60 FPS) + reproductor en loop continuo `FrameLoopPlayer`.
 - **Capas independientes en tiempo real:** Un timer a 60 FPS avanza la animación del cuerpo en bucle sin interrumpir ni reiniciar la secuencia cuando cambia el fonema de la boca.
@@ -80,6 +85,11 @@ The `TalkativeToon.sln` solution consists of:
 - `main`: Stable production branch; receives validated, release-ready code from `development`.
 
 ### 4. Technical Changelog
+
+#### [0.3.1] - 2026-12-16 — Full Avatar Scale & Stage Framing (Parent-Child Hierarchy)
+- **Parent-Child Hierarchy (Body → Mouth):** The root avatar container applies uniform scale (`0.25x` to `4.0x`, up to full-screen), horizontal flip, and Stage position (`Offset X/Y`), scaling and moving the child mouth layer in lockstep with the body while preserving per-pose local mouth transforms.
+- **Direct Stage Interaction & Persistence:** Framing sliders in the *Stage* tab plus mouse-wheel zoom and click-and-drag framing directly inside `StageWindow`, automatically persisted in `settings.json` (`StageAvatarScale`, `StageAvatarOffsetX`, `StageAvatarOffsetY`).
+- **Quality & Testing:** 54/54 tests passing, 0 warnings, **91.0%** combined line coverage.
 
 #### [0.3.0] - 2026-12-16 — Phase 3: Media Engine, Independent Layers, Poses, Mouth Inheritance & Visual Positioning
 - **New `TalkativeToon.Media` module:** Native `SkiaSharp` decoding (full 32-bit RGBA alpha) for **static PNG, animated WebP, APNG, GIF, and PNG sequences** (1–60 FPS configurable) + `FrameLoopPlayer` seamless looping.
