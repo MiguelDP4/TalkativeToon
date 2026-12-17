@@ -29,8 +29,8 @@
           RenderTransformOrigin="50%,50%">
       <Grid.RenderTransform>
         <TransformGroup>
-          <ScaleTransform ScaleX="{Binding StageAvatarScaleX}" ScaleY="{Binding StageAvatarScale}" />
-          <TranslateTransform X="{Binding StageAvatarOffsetX}" Y="{Binding StageAvatarOffsetY}" />
+          <ScaleTransform ScaleX="{Binding EffectiveStageScaleX}" ScaleY="{Binding EffectiveStageScaleY}" />
+          <TranslateTransform X="{Binding StageAvatarOffsetX}" Y="{Binding EffectiveStageOffsetY}" />
         </TransformGroup>
       </Grid.RenderTransform>
 
@@ -52,21 +52,34 @@
               VerticalAlignment="Center"
               HorizontalAlignment="Center">
         <Grid>
+          <!-- Open Eyes -->
+          <Grid IsVisible="{Binding !IsBlinking}">
+            <StackPanel Orientation="Horizontal"
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Top"
+                        Margin="0,78,0,0"
+                        Spacing="56">
+              <Ellipse Width="26" Height="32" Fill="#FFFFFF" />
+              <Ellipse Width="26" Height="32" Fill="#FFFFFF" />
+            </StackPanel>
+            <StackPanel Orientation="Horizontal"
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Top"
+                        Margin="4,86,0,0"
+                        Spacing="56">
+              <Ellipse Width="12" Height="14" Fill="#0D1224" />
+              <Ellipse Width="12" Height="14" Fill="#0D1224" />
+            </StackPanel>
+          </Grid>
+          <!-- Closed Eyes (Blink) -->
           <StackPanel Orientation="Horizontal"
                       HorizontalAlignment="Center"
                       VerticalAlignment="Top"
-                      Margin="0,78,0,0"
-                      Spacing="56">
-            <Ellipse Width="26" Height="32" Fill="#FFFFFF" />
-            <Ellipse Width="26" Height="32" Fill="#FFFFFF" />
-          </StackPanel>
-          <StackPanel Orientation="Horizontal"
-                      HorizontalAlignment="Center"
-                      VerticalAlignment="Top"
-                      Margin="4,86,0,0"
-                      Spacing="56">
-            <Ellipse Width="12" Height="14" Fill="#0D1224" />
-            <Ellipse Width="12" Height="14" Fill="#0D1224" />
+                      Margin="0,94,0,0"
+                      Spacing="52"
+                      IsVisible="{Binding IsBlinking}">
+            <Border Width="30" Height="5" CornerRadius="3" Background="#FFFFFF" />
+            <Border Width="30" Height="5" CornerRadius="3" Background="#FFFFFF" />
           </StackPanel>
         </Grid>
       </Border>

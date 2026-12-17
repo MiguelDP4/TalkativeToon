@@ -27,6 +27,7 @@
     <ProjectReference Include="..\..\src\TalkativeToon.App\TalkativeToon.App.csproj" />
     <ProjectReference Include="..\..\src\TalkativeToon.Audio\TalkativeToon.Audio.csproj" />
     <ProjectReference Include="..\..\src\TalkativeToon.Media\TalkativeToon.Media.csproj" />
+    <ProjectReference Include="..\..\src\TalkativeToon.Platform\TalkativeToon.Platform.csproj" />
   </ItemGroup>
 
 </Project>

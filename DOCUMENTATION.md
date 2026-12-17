@@ -9,22 +9,31 @@
 ### 1. Visión General
 **TalkativeToon** es una aplicación multiplataforma (Windows y Linux) desarrollada en **C# (.NET 8 LTS)** con **Avalonia UI 11.2.5** para creadores de contenido *PNGTuber*. Separa la capa del cuerpo (estático o animado en bucle) de la capa de la boca, controlando esta última en tiempo real mediante análisis espectral (**MFCC**, sin modelos de IA locales).
 
-### 2. Arquitectura Actual (Fase 3)
+### 2. Arquitectura Final (v1.0.0 — Fases 1 a 5 Completas)
 La solución `TalkativeToon.sln` se compone de los siguientes proyectos:
-- **`src/TalkativeToon.Core`**: Modelos de dominio (`AppSettings`, `AvatarProfile`, `PoseDefinition`, `VoiceProfile`), tokens `KromaPalette`, servicios JSON atómicos (`JsonSettingsService`, `JsonVoiceProfileService`, `JsonAvatarProfileService`) y sistema bilingüe `LocalizationService` (`es` / `en`).
-- **`src/TalkativeToon.Audio`**: Motor espectral 100% C# puro (`MfccExtractor`, `PhonemeClassifier`, `VoiceCalibrator`, `PhonemeAudioEngine`) y captura multiplataforma con **MiniAudio (`SoundFlow 1.4.2`)**. **Cero modelos de IA locales.**
-- **`src/TalkativeToon.Media`**:
-  - `Models/DecodedMediaClip.cs`: Frames decodificados en 32-bit BGRA8888 con canal alfa y duración por frame.
-  - `Decoders/IMediaDecoder.cs` & `SkiaMediaDecoder.cs`: Decodificación multiplataforma con `SkiaSharp 2.88.9` de **PNG estático, WebP animado, APNG, GIF y Secuencias de PNGs** con FPS configurable.
-  - `Playback/FrameLoopPlayer.cs`: Reproductor determinista en bucle continuo para el cuerpo, desacoplado de la capa de boca.
-- **`src/TalkativeToon.App`**: Tema **Kroma Lab**, Panel de Control (Stage, Audio y Voz, Poses y Capas, Configuración), control vectorial `DefaultMouthView` (9 visemas), renderizado por capas independientes (Cuerpo + Boca con transformaciones por pose y arrastre directo) y Ventana Stage para OBS.
-- **`tests/TalkativeToon.Tests.Unit`** y **`tests/TalkativeToon.Tests.Integration`**: 54 pruebas automatizadas (unitarias + integración + Avalonia Headless).
+- **`src/TalkativeToon.Core`**: Modelos de dominio (`AppSettings`, `AvatarProfile`, `PoseDefinition`, `VoiceProfile`), tokens `KromaPalette`, persistencia JSON atómica (`JsonSettingsService`, `JsonVoiceProfileService`, `JsonAvatarProfileService`), empaquetado portable `.ttoon` (`ZipAvatarPackageService` con protección Zip-Slip) y sistema bilingüe `LocalizationService` (`es` / `en`).
+- **`src/TalkativeToon.Audio`**: Motor espectral 100% C# puro (`MfccExtractor`, `PhonemeClassifier`, `VoiceCalibrator`, `PhonemeAudioEngine`) con telemetría visual en vivo y captura multiplataforma con **MiniAudio (`SoundFlow 1.4.2`)**. **Cero modelos de IA locales.**
+- **`src/TalkativeToon.Media`**: Decodificación multiplataforma con `SkiaSharp` (**PNG estático, WebP animado, APNG, GIF y Secuencias de PNGs**), decodificación de video ligero **`.webm` (con canal alfa)** y **`.mp4`** vía `FfmpegVideoDecoder` + `ChromaKeyFilter` en C# puro, reproductor en loop `FrameLoopPlayer`, efecto de rebote `SpeechBounceController` y parpadeo aleatorio `RandomBlinkController`.
+- **`src/TalkativeToon.Platform`**: Hotkeys globales multiplataforma (`HotkeyGestureParser`, `HotkeyPoseCoordinator` con modos **Toggle** y **Hold**, y `CrossPlatformGlobalHotkeyService` para Windows Win32 y Linux X11/XWayland).
+- **`src/TalkativeToon.App`**: Tema **Kroma Lab**, Panel de Control completo, control vectorial `DefaultMouthView` (9 visemas), jerarquía Padre-Hijo (Cuerpo → Boca) con escala hasta pantalla completa y Ventana Stage para OBS.
+- **`tests/TalkativeToon.Tests.Unit`** y **`tests/TalkativeToon.Tests.Integration`**: 71 pruebas automatizadas (61 unitarias + 10 de integración incluyendo Avalonia Headless).
 
-### 3. Estrategia de Ramas (Git Flow)
+### 3. Estrategia de Ramas (Git Flow) y Empaquetado (Windows / Linux)
 - `development`: Rama principal de integración donde caen todos los cambios, features y pruebas.
-- `main`: Rama de producción estable; únicamente recibe código validado listo para lanzamiento desde `development`.
+- `main`: Rama de producción estable; recibe código validado listo para lanzamiento desde `development`.
+- **Comandos de distribución Release:**
+  - Windows x64: `dotnet publish src/TalkativeToon.App -c Release -r win-x64 --self-contained false -o out/win-x64`
+  - Linux x64: `dotnet publish src/TalkativeToon.App -c Release -r linux-x64 --self-contained false -o out/linux-x64`
 
 ### 4. Registro de Cambios (Changelog Técnico)
+
+#### [1.0.0] - 2026-12-17 — Fases 4 y 5: Hotkeys Globales, Bounce, Parpadeo, Paquetes `.ttoon`, Video WebM/MP4 y Empaquetado Multiplataforma
+- **Nuevo módulo `TalkativeToon.Platform`:** Parser de combinaciones (`HotkeyGestureParser`), coordinador de modos **Toggle** y **Hold** (`HotkeyPoseCoordinator`) y escucha global no intrusiva (`CrossPlatformGlobalHotkeyService`) para Windows (Win32) y Linux (X11/XWayland).
+- **Efectos de reacción (`TalkativeToon.Media.Effects`):** Rebote elástico configurable al hablar (`SpeechBounceController`, aplicado al contenedor padre Cuerpo+Boca) y parpadeo aleatorio automático (`RandomBlinkController`, compatible con PNG personalizado de ojos cerrados y con los ojos del avatar integrado).
+- **Avatares portables `.ttoon`:** Exportación e importación en un solo archivo ZIP (`ZipAvatarPackageService`) con rutas relativas y protección Zip-Slip.
+- **Soporte de video ligero (`.webm` con alfa / `.mp4`):** `FfmpegVideoDecoder`, `CompositeMediaDecoder` y filtro `ChromaKeyFilter` en C# puro para remover fondos sólidos en `.mp4`.
+- **Empaquetado verificado:** Publicación Release validada para `win-x64` y `linux-x64`.
+- **Calidad y pruebas:** 71/71 pruebas en verde (61 unitarias + 10 de integración), 0 advertencias, cobertura combinada del **91.1%** (`TalkativeToon.Core`: **96.5%**, `TalkativeToon.Audio`: **96.9%**, `TalkativeToon.Media`: **89.1%**, `TalkativeToon.Platform`: **97.8%**, `TalkativeToon.App`: **87.5%**).
 
 #### [0.3.2] - 2026-12-17 — Guías para Principiantes e Indicadores Visuales en Vivo de Audio
 - **Telemetría DSP en vivo (`PhonemeDetectionResult`):** Se expusieron `HoldRemainingRatio`, `SilenceReleaseProgress` y `HysteresisLead` desde `PhonemeClassifier` para visualizar en tiempo real el comportamiento exacto de cada ajuste.
@@ -76,22 +85,31 @@ La solución `TalkativeToon.sln` se compone de los siguientes proyectos:
 ### 1. Overview
 **TalkativeToon** is a cross-platform desktop application (Windows & Linux) built with **C# (.NET 8 LTS)** and **Avalonia UI 11.2.5** for *PNGTuber* content creators. It decouples the body layer (static or looping animation) from the mouth layer, driving real-time phoneme lip-sync via microphone spectral analysis (**MFCC**, zero local AI models).
 
-### 2. Current Architecture (Phase 3)
+### 2. Final Architecture (v1.0.0 — Phases 1 through 5 Complete)
 The `TalkativeToon.sln` solution consists of:
-- **`src/TalkativeToon.Core`**: Domain models (`AppSettings`, `AvatarProfile`, `PoseDefinition`, `VoiceProfile`), `KromaPalette` tokens, atomic JSON services (`JsonSettingsService`, `JsonVoiceProfileService`, `JsonAvatarProfileService`), and bilingual `LocalizationService` (`es` / `en`).
-- **`src/TalkativeToon.Audio`**: Pure C# spectral engine (`MfccExtractor`, `PhonemeClassifier`, `VoiceCalibrator`, `PhonemeAudioEngine`) and cross-platform **MiniAudio (`SoundFlow 1.4.2`)** capture. **Zero local AI models.**
-- **`src/TalkativeToon.Media`**:
-  - `Models/DecodedMediaClip.cs`: 32-bit BGRA8888 alpha-preserving decoded frames with per-frame timing.
-  - `Decoders/SkiaMediaDecoder.cs`: Cross-platform `SkiaSharp 2.88.9` decoding for **static PNG, animated WebP, APNG, GIF, and configurable-FPS PNG sequences**.
-  - `Playback/FrameLoopPlayer.cs`: Seamless deterministic loop player for animated bodies, independent of the mouth layer.
-- **`src/TalkativeToon.App`**: **Kroma Lab** theme, Control Panel (Stage, Audio & Voice, Poses & Layers, Settings), 9-viseme vector `DefaultMouthView`, independent 2-layer rendering (Body + per-pose transformed Mouth with drag positioning), and OBS Stage Window.
-- **`tests/TalkativeToon.Tests.Unit`** & **`tests/TalkativeToon.Tests.Integration`**: 54 automated tests (unit + integration + Avalonia Headless).
+- **`src/TalkativeToon.Core`**: Domain models (`AppSettings`, `AvatarProfile`, `PoseDefinition`, `VoiceProfile`), `KromaPalette` tokens, atomic JSON services, portable `.ttoon` packaging (`ZipAvatarPackageService` with Zip-Slip protection), and bilingual `LocalizationService` (`es` / `en`).
+- **`src/TalkativeToon.Audio`**: Pure C# spectral engine (`MfccExtractor`, `PhonemeClassifier`, `VoiceCalibrator`, `PhonemeAudioEngine`) with live visual telemetry and cross-platform **MiniAudio (`SoundFlow 1.4.2`)** capture. **Zero local AI models.**
+- **`src/TalkativeToon.Media`**: Cross-platform `SkiaSharp` decoding (**static PNG, animated WebP, APNG, GIF, and PNG sequences**), lightweight video decoding **`.webm` (with alpha)** & **`.mp4`** via `FfmpegVideoDecoder` + pure C# `ChromaKeyFilter`, `FrameLoopPlayer`, `SpeechBounceController`, and `RandomBlinkController`.
+- **`src/TalkativeToon.Platform`**: Cross-platform global hotkeys (`HotkeyGestureParser`, `HotkeyPoseCoordinator` for **Toggle** and **Hold** modes, and `CrossPlatformGlobalHotkeyService` for Windows Win32 and Linux X11/XWayland).
+- **`src/TalkativeToon.App`**: **Kroma Lab** theme, complete Control Panel, 9-viseme vector `DefaultMouthView`, parent-child Body→Mouth hierarchy with full-screen scaling, and OBS Stage Window.
+- **`tests/TalkativeToon.Tests.Unit`** & **`tests/TalkativeToon.Tests.Integration`**: 71 automated tests (61 unit + 10 integration including Avalonia Headless).
 
-### 3. Branching Strategy (Git Flow)
+### 3. Branching Strategy (Git Flow) & Distribution Packaging
 - `development`: Primary integration branch where all features, fixes, and tests land.
 - `main`: Stable production branch; receives validated, release-ready code from `development`.
+- **Release publish commands:**
+  - Windows x64: `dotnet publish src/TalkativeToon.App -c Release -r win-x64 --self-contained false -o out/win-x64`
+  - Linux x64: `dotnet publish src/TalkativeToon.App -c Release -r linux-x64 --self-contained false -o out/linux-x64`
 
 ### 4. Technical Changelog
+
+#### [1.0.0] - 2026-12-17 — Phases 4 & 5: Global Hotkeys, Bounce, Blink, `.ttoon` Packages, WebM/MP4 Video & Cross-Platform Packaging
+- **New `TalkativeToon.Platform` module:** Gesture parser (`HotkeyGestureParser`), **Toggle** & **Hold** coordinator (`HotkeyPoseCoordinator`), and non-intrusive global hotkey service (`CrossPlatformGlobalHotkeyService`) for Windows (Win32) and Linux (X11/XWayland).
+- **Reaction Effects (`TalkativeToon.Media.Effects`):** Per-pose speech bounce/squash (`SpeechBounceController`, applied to parent Body+Mouth container) and automatic random blinking (`RandomBlinkController`, works with custom closed-eyes PNGs and the built-in avatar).
+- **Portable `.ttoon` Avatars:** Single-file ZIP export/import (`ZipAvatarPackageService`) with relative asset packing and Zip-Slip path validation.
+- **Lightweight Video Support (`.webm` alpha / `.mp4`):** `FfmpegVideoDecoder`, `CompositeMediaDecoder`, and pure C# `ChromaKeyFilter` for green-screen `.mp4` loops.
+- **Verified Packaging:** Clean Release publish builds for both `win-x64` and `linux-x64`.
+- **Quality & Testing:** 71/71 tests passing (61 unit + 10 integration), 0 warnings, **91.1%** combined line coverage (`TalkativeToon.Core`: **96.5%**, `TalkativeToon.Audio`: **96.9%**, `TalkativeToon.Media`: **89.1%**, `TalkativeToon.Platform`: **97.8%**, `TalkativeToon.App`: **87.5%**).
 
 #### [0.3.2] - 2026-12-17 — Beginner-Friendly Audio Explanations & Live Visual Indicators
 - **Live DSP Telemetry (`PhonemeDetectionResult`):** Exposed `HoldRemainingRatio`, `SilenceReleaseProgress`, and `HysteresisLead` from `PhonemeClassifier` to visualize each setting's live effect.

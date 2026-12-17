@@ -26,10 +26,13 @@ public sealed class PoseDefinition
     public MouthTransform MouthTransform { get; set; } = new();
     public Dictionary<string, string> MouthOverrides { get; set; } = new(StringComparer.OrdinalIgnoreCase);
     public bool BounceEnabled { get; set; }
+    public double BounceIntensity { get; set; } = 1.0;
     public bool BlinkEnabled { get; set; }
     public string? BlinkEyesClosedPath { get; set; }
     public string? HotkeyGesture { get; set; }
     public HotkeyTriggerMode HotkeyMode { get; set; } = HotkeyTriggerMode.Toggle;
+    public bool VideoChromaKeyEnabled { get; set; }
+    public string VideoChromaKeyHex { get; set; } = "#00FF00";
 }
 
 public sealed class AvatarProfile

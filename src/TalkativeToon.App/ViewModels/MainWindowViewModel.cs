@@ -12,7 +12,9 @@ using TalkativeToon.Core.Models;
 using TalkativeToon.Core.Services;
 using TalkativeToon.Core.Theme;
 using TalkativeToon.Media.Decoders;
+using TalkativeToon.Media.Effects;
 using TalkativeToon.Media.Playback;
+using TalkativeToon.Platform.Hotkeys;
 
 namespace TalkativeToon.App.ViewModels;
 
@@ -22,14 +24,19 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     private readonly IThemeService _themeService;
     private readonly IVoiceProfileService? _voiceProfileService;
     private readonly IAvatarProfileService? _avatarProfileService;
+    private readonly IAvatarPackageService _avatarPackageService;
     private readonly IMediaDecoder _mediaDecoder;
     private readonly PhonemeAudioEngine? _audioEngine;
+    private readonly HotkeyPoseCoordinator? _hotkeyCoordinator;
     private readonly Action<Action> _uiDispatcher;
     private readonly int _calibrationDurationMs;
 
     private readonly FrameLoopPlayer _bodyLoopPlayer = new();
+    private readonly SpeechBounceController _bounceController = new();
+    private readonly RandomBlinkController _blinkController = new();
     private readonly List<WriteableBitmap> _bodyFrameBitmaps = new();
     private readonly Dictionary<string, Bitmap> _mouthBitmapCache = new(StringComparer.OrdinalIgnoreCase);
+    private Bitmap? _blinkEyesClosedBitmap;
 
     private AvatarProfile _avatarProfile = AvatarProfile.CreateDefault();
     private PoseDefinition _activePose;
@@ -173,6 +180,42 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     private double _mouthRotationDegrees;
 
     [ObservableProperty]
+    private string _activePoseHotkeyGesture = string.Empty;
+
+    [ObservableProperty]
+    private HotkeyTriggerMode _activePoseHotkeyMode = HotkeyTriggerMode.Toggle;
+
+    [ObservableProperty]
+    private bool _activePoseBounceEnabled;
+
+    [ObservableProperty]
+    private double _activePoseBounceIntensity = 1.0;
+
+    [ObservableProperty]
+    private bool _activePoseBlinkEnabled;
+
+    [ObservableProperty]
+    private string _activePoseBlinkFileSummary = "—";
+
+    [ObservableProperty]
+    private bool _activePoseVideoChromaKeyEnabled;
+
+    [ObservableProperty]
+    private bool _isVideoPose;
+
+    [ObservableProperty]
+    private bool _isBlinking;
+
+    [ObservableProperty]
+    private double _bounceOffsetY;
+
+    [ObservableProperty]
+    private double _bounceScaleX = 1.0;
+
+    [ObservableProperty]
+    private double _bounceScaleY = 1.0;
+
+    [ObservableProperty]
     private string _statusMessage = string.Empty;
 
     public bool HasCustomBody => CurrentBodyBitmap is not null;
@@ -184,6 +227,19 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     public bool IsStageTransparent => SelectedStageBackgroundMode == StageBackgroundMode.Transparent;
     public double StageCharacterScaleX => StageFlipHorizontal ? -1.0 : 1.0;
     public double StageAvatarScaleX => StageAvatarScale * StageCharacterScaleX;
+    public double EffectiveStageScaleX => StageAvatarScaleX * BounceScaleX;
+    public double EffectiveStageScaleY => StageAvatarScale * BounceScaleY;
+    public double EffectiveStageOffsetY => StageAvatarOffsetY + BounceOffsetY;
+
+    public int ActivePoseHotkeyModeIndex
+    {
+        get => (int)ActivePoseHotkeyMode;
+        set
+        {
+            if (value >= 0 && Enum.IsDefined(typeof(HotkeyTriggerMode), value))
+                ActivePoseHotkeyMode = (HotkeyTriggerMode)value;
+        }
+    }
 
     public int SelectedThemeIndex
     {
@@ -276,7 +332,9 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         Action<Action>? uiDispatcher = null,
         int calibrationDurationMs = 1200,
         IAvatarProfileService? avatarProfileService = null,
-        IMediaDecoder? mediaDecoder = null)
+        IMediaDecoder? mediaDecoder = null,
+        IGlobalHotkeyService? globalHotkeyService = null,
+        IAvatarPackageService? avatarPackageService = null)
     {
         _settingsService = settingsService ?? throw new ArgumentNullException(nameof(settingsService));
         Loc = localizationService ?? throw new ArgumentNullException(nameof(localizationService));
@@ -284,7 +342,8 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         _audioEngine = audioEngine;
         _voiceProfileService = voiceProfileService;
         _avatarProfileService = avatarProfileService;
-        _mediaDecoder = mediaDecoder ?? new SkiaMediaDecoder();
+        _avatarPackageService = avatarPackageService ?? new ZipAvatarPackageService();
+        _mediaDecoder = mediaDecoder ?? new CompositeMediaDecoder();
         _uiDispatcher = uiDispatcher ?? (action => Dispatcher.UIThread.Post(action));
         _calibrationDurationMs = Math.Clamp(calibrationDurationMs, 20, 5000);
 
@@ -319,8 +378,21 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
                           string.Equals(p.Id, _avatarProfile.DefaultPoseId, StringComparison.OrdinalIgnoreCase))
                       ?? _avatarProfile.Poses[0];
 
+        if (globalHotkeyService is not null)
+        {
+            _hotkeyCoordinator = new HotkeyPoseCoordinator(
+                globalHotkeyService,
+                () => ActivePoseId,
+                poseId => _uiDispatcher(() =>
+                {
+                    if (!_disposed)
+                        SelectPose(poseId);
+                }));
+        }
+
         RebuildPoseItems();
         ActivatePose(_activePose, persistSelection: false);
+        SyncPoseHotkeys();
 
         StatusMessage = Loc["Status.Ready"];
     }
@@ -459,6 +531,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             ActivePoseName = pose.Name;
             ActivePoseFps = pose.Fps;
             IsPngSequencePose = pose.BodyMediaType == BodyMediaType.PngSequence;
+            IsVideoPose = pose.BodyMediaType is BodyMediaType.WebmVideo or BodyMediaType.Mp4Video;
             ActiveBodySummary = FormatPoseMediaSummary(pose);
 
             MouthOffsetX = pose.MouthTransform.OffsetX;
@@ -466,11 +539,30 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             MouthScaleX = pose.MouthTransform.ScaleX;
             MouthScaleY = pose.MouthTransform.ScaleY;
             MouthRotationDegrees = pose.MouthTransform.RotationDegrees;
+
+            ActivePoseHotkeyGesture = pose.HotkeyGesture ?? string.Empty;
+            ActivePoseHotkeyMode = pose.HotkeyMode;
+            ActivePoseBounceEnabled = pose.BounceEnabled;
+            ActivePoseBounceIntensity = pose.BounceIntensity;
+            ActivePoseBlinkEnabled = pose.BlinkEnabled;
+            ActivePoseBlinkFileSummary = string.IsNullOrWhiteSpace(pose.BlinkEyesClosedPath)
+                ? "—"
+                : Path.GetFileName(pose.BlinkEyesClosedPath);
+            ActivePoseVideoChromaKeyEnabled = pose.VideoChromaKeyEnabled;
         }
         finally
         {
             _isUpdatingPoseFields = false;
         }
+
+        OnPropertyChanged(nameof(ActivePoseHotkeyModeIndex));
+        _bounceController.Reset();
+        _blinkController.Reset();
+        IsBlinking = false;
+        BounceOffsetY = 0.0;
+        BounceScaleX = 1.0;
+        BounceScaleY = 1.0;
+        ReloadBlinkBitmap();
 
         foreach (var item in Poses)
         {
@@ -508,7 +600,14 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 
         try
         {
-            var clip = _mediaDecoder.Decode(_activePose.BodySourcePaths, _activePose.Fps);
+            var clip = _mediaDecoder is CompositeMediaDecoder composite
+                ? composite.Decode(
+                    _activePose.BodySourcePaths,
+                    _activePose.Fps,
+                    _activePose.VideoChromaKeyEnabled,
+                    _activePose.VideoChromaKeyHex)
+                : _mediaDecoder.Decode(_activePose.BodySourcePaths, _activePose.Fps);
+
             foreach (var frame in clip.Frames)
             {
                 _bodyFrameBitmaps.Add(AvaloniaBitmapConverter.ToWriteableBitmap(frame));
@@ -539,17 +638,51 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         _bodyFrameBitmaps.Clear();
     }
 
+    private void ReloadBlinkBitmap()
+    {
+        _blinkEyesClosedBitmap?.Dispose();
+        _blinkEyesClosedBitmap = AvaloniaBitmapConverter.TryLoadBitmap(_activePose.BlinkEyesClosedPath);
+    }
+
+    private void SyncPoseHotkeys()
+    {
+        _hotkeyCoordinator?.SyncPoses(_avatarProfile.Poses);
+    }
+
     public void AdvanceBodyAnimation(double deltaMs)
     {
-        if (!_bodyLoopPlayer.IsAnimated || _bodyFrameBitmaps.Count == 0)
-            return;
-
-        if (_bodyLoopPlayer.Advance(deltaMs))
+        // 1. Advance animated body loop independently of mouth
+        if (_bodyLoopPlayer.IsAnimated && _bodyFrameBitmaps.Count > 0)
         {
-            int idx = _bodyLoopPlayer.CurrentFrameIndex;
-            if (idx >= 0 && idx < _bodyFrameBitmaps.Count)
+            if (_bodyLoopPlayer.Advance(deltaMs))
             {
-                CurrentBodyBitmap = _bodyFrameBitmaps[idx];
+                int idx = _bodyLoopPlayer.CurrentFrameIndex;
+                if (idx >= 0 && idx < _bodyFrameBitmaps.Count)
+                {
+                    CurrentBodyBitmap = _bodyFrameBitmaps[idx];
+                }
+            }
+        }
+
+        // 2. Speech Bounce / Squash
+        _bounceController.Update(deltaMs, IsAboveNoiseGate, ActivePoseBounceEnabled, ActivePoseBounceIntensity);
+        if (Math.Abs(BounceOffsetY - _bounceController.OffsetY) > 0.05 ||
+            Math.Abs(BounceScaleX - _bounceController.ScaleX) > 0.001 ||
+            Math.Abs(BounceScaleY - _bounceController.ScaleY) > 0.001)
+        {
+            BounceOffsetY = _bounceController.OffsetY;
+            BounceScaleX = _bounceController.ScaleX;
+            BounceScaleY = _bounceController.ScaleY;
+        }
+
+        // 3. Random Blinking (for static poses or default avatar)
+        bool canBlink = ActivePoseBlinkEnabled && !_bodyLoopPlayer.IsAnimated;
+        if (_blinkController.Update(deltaMs, canBlink))
+        {
+            IsBlinking = _blinkController.IsBlinking;
+            if (_bodyFrameBitmaps.Count > 0 && _blinkEyesClosedBitmap is not null)
+            {
+                CurrentBodyBitmap = IsBlinking ? _blinkEyesClosedBitmap : _bodyFrameBitmaps[0];
             }
         }
     }
@@ -675,6 +808,9 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(StageBackgroundBrush));
         OnPropertyChanged(nameof(StageCharacterScaleX));
         OnPropertyChanged(nameof(StageAvatarScaleX));
+        OnPropertyChanged(nameof(EffectiveStageScaleX));
+        OnPropertyChanged(nameof(EffectiveStageScaleY));
+        OnPropertyChanged(nameof(EffectiveStageOffsetY));
     }
 
     partial void OnSelectedThemeChanged(AppThemePreference value)
@@ -713,17 +849,75 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     {
         OnPropertyChanged(nameof(StageCharacterScaleX));
         OnPropertyChanged(nameof(StageAvatarScaleX));
+        OnPropertyChanged(nameof(EffectiveStageScaleX));
         PersistCurrentSettings();
     }
 
     partial void OnStageAvatarScaleChanged(double value)
     {
         OnPropertyChanged(nameof(StageAvatarScaleX));
+        OnPropertyChanged(nameof(EffectiveStageScaleX));
+        OnPropertyChanged(nameof(EffectiveStageScaleY));
         PersistCurrentSettings();
     }
 
     partial void OnStageAvatarOffsetXChanged(double value) => PersistCurrentSettings();
-    partial void OnStageAvatarOffsetYChanged(double value) => PersistCurrentSettings();
+
+    partial void OnStageAvatarOffsetYChanged(double value)
+    {
+        OnPropertyChanged(nameof(EffectiveStageOffsetY));
+        PersistCurrentSettings();
+    }
+
+    partial void OnBounceOffsetYChanged(double value) => OnPropertyChanged(nameof(EffectiveStageOffsetY));
+    partial void OnBounceScaleXChanged(double value) => OnPropertyChanged(nameof(EffectiveStageScaleX));
+    partial void OnBounceScaleYChanged(double value) => OnPropertyChanged(nameof(EffectiveStageScaleY));
+
+    partial void OnActivePoseHotkeyModeChanged(HotkeyTriggerMode value)
+    {
+        OnPropertyChanged(nameof(ActivePoseHotkeyModeIndex));
+        if (_isUpdatingPoseFields) return;
+        _activePose.HotkeyMode = value;
+        SyncPoseHotkeys();
+        SaveAvatarProfile();
+    }
+
+    partial void OnActivePoseBounceEnabledChanged(bool value)
+    {
+        if (_isUpdatingPoseFields) return;
+        _activePose.BounceEnabled = value;
+        SaveAvatarProfile();
+    }
+
+    partial void OnActivePoseBounceIntensityChanged(double value)
+    {
+        if (_isUpdatingPoseFields) return;
+        _activePose.BounceIntensity = Math.Clamp(value, 0.2, 2.5);
+        SaveAvatarProfile();
+    }
+
+    partial void OnActivePoseBlinkEnabledChanged(bool value)
+    {
+        if (_isUpdatingPoseFields) return;
+        _activePose.BlinkEnabled = value;
+        if (!value)
+        {
+            IsBlinking = false;
+            if (_bodyFrameBitmaps.Count > 0)
+                CurrentBodyBitmap = _bodyFrameBitmaps[0];
+        }
+
+        SaveAvatarProfile();
+    }
+
+    partial void OnActivePoseVideoChromaKeyEnabledChanged(bool value)
+    {
+        if (_isUpdatingPoseFields) return;
+        _activePose.VideoChromaKeyEnabled = value;
+        if (IsVideoPose)
+            LoadActivePoseBodyMedia();
+        SaveAvatarProfile();
+    }
 
     public void AdjustStageAvatarScale(double delta)
     {
@@ -943,6 +1137,102 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         ActivatePose(next, persistSelection: true);
     }
 
+    [RelayCommand]
+    private void ApplyPoseHotkey()
+    {
+        if (string.IsNullOrWhiteSpace(ActivePoseHotkeyGesture))
+        {
+            ClearPoseHotkey();
+            return;
+        }
+
+        if (!HotkeyGestureParser.TryParse(ActivePoseHotkeyGesture, out var parsed) || parsed is null)
+        {
+            StatusMessage = Loc["Poses.HotkeyInvalidToast"];
+            return;
+        }
+
+        ActivePoseHotkeyGesture = parsed.NormalizedGesture;
+        _activePose.HotkeyGesture = parsed.NormalizedGesture;
+        _activePose.HotkeyMode = ActivePoseHotkeyMode;
+        SyncPoseHotkeys();
+        SaveAvatarProfile();
+        StatusMessage = Loc["Poses.HotkeySavedToast"];
+    }
+
+    [RelayCommand]
+    private void ClearPoseHotkey()
+    {
+        ActivePoseHotkeyGesture = string.Empty;
+        _activePose.HotkeyGesture = null;
+        SyncPoseHotkeys();
+        SaveAvatarProfile();
+        StatusMessage = Loc["Settings.SavedToast"];
+    }
+
+    public void AssignBlinkEyesClosedFile(string filePath)
+    {
+        if (string.IsNullOrWhiteSpace(filePath) || !File.Exists(filePath))
+            return;
+
+        _activePose.BlinkEyesClosedPath = filePath;
+        ActivePoseBlinkFileSummary = Path.GetFileName(filePath);
+        ReloadBlinkBitmap();
+        SaveAvatarProfile();
+    }
+
+    [RelayCommand]
+    private void ClearBlinkEyesClosed()
+    {
+        _activePose.BlinkEyesClosedPath = null;
+        ActivePoseBlinkFileSummary = "—";
+        ReloadBlinkBitmap();
+        SaveAvatarProfile();
+    }
+
+    public bool ExportAvatarPackage(string outputTtoonPath)
+    {
+        try
+        {
+            _avatarPackageService.ExportAvatar(_avatarProfile, outputTtoonPath);
+            StatusMessage = Loc["Poses.ExportSuccessToast"];
+            return true;
+        }
+        catch
+        {
+            StatusMessage = Loc["Poses.PackageErrorToast"];
+            return false;
+        }
+    }
+
+    public bool ImportAvatarPackage(string ttoonPath)
+    {
+        try
+        {
+            var extractRoot = _avatarProfileService?.AvatarsDirectory
+                              ?? Path.Combine(Path.GetTempPath(), "TalkativeToon", "avatars");
+            var imported = _avatarPackageService.ImportAvatar(ttoonPath, extractRoot);
+            if (imported.Poses.Count == 0)
+                return false;
+
+            _avatarProfile = imported;
+            var targetPose = _avatarProfile.Poses.FirstOrDefault(p =>
+                                 string.Equals(p.Id, _avatarProfile.DefaultPoseId, StringComparison.OrdinalIgnoreCase))
+                             ?? _avatarProfile.Poses[0];
+
+            RebuildPoseItems();
+            ActivatePose(targetPose, persistSelection: true);
+            SyncPoseHotkeys();
+            StatusMessage = Loc["Poses.ImportSuccessToast"];
+            return true;
+        }
+        catch
+        {
+            StatusMessage = Loc["Poses.PackageErrorToast"];
+            return false;
+        }
+    }
+
     public bool AssignBodyFiles(IReadOnlyList<string> filePaths)
     {
         if (filePaths is null || filePaths.Count == 0)
@@ -955,6 +1245,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         _activePose.BodySourcePaths = valid;
         _activePose.BodyMediaType = _mediaDecoder.DetectMediaType(valid);
         IsPngSequencePose = _activePose.BodyMediaType == BodyMediaType.PngSequence;
+        IsVideoPose = _activePose.BodyMediaType is BodyMediaType.WebmVideo or BodyMediaType.Mp4Video;
         ActiveBodySummary = FormatPoseMediaSummary(_activePose);
 
         var poseItem = Poses.FirstOrDefault(p => p.PoseId == _activePose.Id);
@@ -1232,6 +1523,9 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         }
 
         ClearBodyBitmaps();
+        _blinkEyesClosedBitmap?.Dispose();
+        _blinkEyesClosedBitmap = null;
+        _hotkeyCoordinator?.Dispose();
         foreach (var bmp in _mouthBitmapCache.Values)
         {
             bmp.Dispose();

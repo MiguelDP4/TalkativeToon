@@ -62,9 +62,17 @@ En la pestaña **Poses y Capas**:
 2. **Capa de Cuerpo (Loop continuo):**
    - **Cargar PNG / WebP / APNG / GIF:** Selecciona una imagen estática o animación con transparencia (**WebP animado** y **APNG** recomendados por calidad y transparencia suave).
    - **Cargar Secuencia PNG:** Selecciona múltiples archivos `.png` numerados y ajusta la **Velocidad de Secuencia (FPS)** (1 a 60 FPS).
+   - **Cargar Video (`.webm` / `.mp4`):** Sube loops ligeros en `.webm` (con transparencia nativa) o `.mp4` (con casilla opcional **Quitar fondo verde / Chroma Key**). *(Requiere tener `ffmpeg` instalado en tu sistema).*
    - **Usar Avatar por Defecto:** Quita el cuerpo personalizado y regresa al avatar integrado.
    - Si el cuerpo es animado, correrá en **bucle infinito** sin reiniciarse nunca cuando cambie la boca.
-3. **Posición y Escala de la Boca (por Pose):**
+3. **Hotkeys Globales de Pose (Toggle y Hold):**
+   - Escribe una combinación en **Hotkey Global de Pose** (ej. `Ctrl+Alt+1`, `F8`, `Shift+H`), elige **Toggle** (cambia y se queda) o **Hold** (solo activa mientras mantienes presionada la tecla y regresa a tu pose anterior al soltar) y presiona **Aplicar**. Funciona incluso mientras juegas o usas OBS.
+4. **Efectos de Pose (Rebote y Parpadeo):**
+   - **Rebote al hablar (Bounce / Squash):** Actívalo por pose y ajusta su intensidad para un rebote sutil al comenzar a hablar.
+   - **Parpadeo aleatorio automático:** Actívalo en poses estáticas (o en el avatar por defecto) y opcionalmente carga tu PNG de ojos cerrados.
+5. **Exportar e Importar Avatares (`.ttoon`):**
+   - Usa **Exportar .ttoon** para guardar todo tu avatar (poses, imágenes, secuencias, bocas, offsets y hotkeys) en un solo archivo portable entre Windows y Linux, e **Importar .ttoon** para cargarlo en cualquier equipo.
+6. **Posición y Escala de la Boca (por Pose):**
    - Ajusta `Posición X`, `Posición Y`, `Escala X`, `Escala Y` y `Rotación (°)` independientemente para cada pose, o **arrastra la boca directamente con el ratón** sobre la vista previa en la pestaña *Escenario (Stage)*.
 4. **Bocas por Fonema (Herencia Base → Pose):**
    - Presiona **Base** junto a cualquier fonema para asignar su PNG/WebP global (heredado automáticamente por todas las poses).
@@ -148,9 +156,17 @@ In the **Poses & Layers** tab:
 2. **Body Layer (Continuous Loop):**
    - **Load PNG / WebP / APNG / GIF:** Pick a static image or alpha-transparent animation (**animated WebP** and **APNG** are recommended for best quality and smooth edges).
    - **Load PNG Sequence:** Select multiple numbered `.png` files and adjust **Sequence Speed (FPS)** (1–60 FPS).
+   - **Load Video (`.webm` / `.mp4`):** Load lightweight `.webm` loops (with native alpha transparency) or `.mp4` loops (with optional **Remove green background / Chroma Key** toggle). *(Requires `ffmpeg` installed on your system).*
    - **Use Default Avatar:** Clear the custom body to return to the built-in avatar.
    - Animated bodies loop seamlessly forever and never restart when your mouth changes phonemes.
-3. **Mouth Position & Scale (Per Pose):**
+3. **Global Pose Hotkeys (Toggle & Hold):**
+   - Enter a shortcut in **Global Pose Hotkey** (e.g., `Ctrl+Alt+1`, `F8`, `Shift+H`), pick **Toggle** (switch and stay) or **Hold** (active only while held, then returns to your previous pose), and click **Apply**. Works even while gaming or using OBS.
+4. **Pose Effects (Bounce & Blink):**
+   - **Speech Bounce / Squash:** Enable per pose and tune intensity for a subtle hop when you start speaking.
+   - **Automatic random blinking:** Enable on static poses (or on the built-in default avatar) and optionally assign a closed-eyes PNG.
+5. **Export & Import Avatars (`.ttoon`):**
+   - Click **Export .ttoon** to bundle all poses, bodies, mouths, transforms, and hotkeys into a single portable file for Windows and Linux, and **Import .ttoon** to load it anywhere.
+6. **Mouth Position & Scale (Per Pose):**
    - Tune `Offset X`, `Offset Y`, `Scale X`, `Scale Y`, and `Rotation (°)` independently per pose, or **drag the mouth directly with your mouse** on the preview canvas in the *Stage Window* tab.
 4. **Phoneme Mouths (Base → Pose Inheritance):**
    - Click **Base** next to any phoneme to assign a default PNG/WebP sprite inherited by all poses.

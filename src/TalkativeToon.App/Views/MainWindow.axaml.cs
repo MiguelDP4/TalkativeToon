@@ -183,6 +183,90 @@ public sealed partial class MainWindow : Window
     }
 
     [ExcludeFromCodeCoverage]
+    private async void OnLoadVideoFileClick(object? sender, RoutedEventArgs e)
+    {
+        if (_viewModel is null) return;
+        var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+        {
+            Title = _viewModel.Loc["Poses.LoadVideoBtn"],
+            AllowMultiple = false,
+            FileTypeFilter = new[]
+            {
+                new FilePickerFileType("Video Loops (WebM, MP4)")
+                {
+                    Patterns = new[] { "*.webm", "*.mp4" }
+                }
+            }
+        });
+
+        var path = files.FirstOrDefault()?.TryGetLocalPath();
+        if (!string.IsNullOrWhiteSpace(path))
+        {
+            _viewModel.AssignBodyFiles(new[] { path });
+        }
+    }
+
+    [ExcludeFromCodeCoverage]
+    private async void OnLoadBlinkImageClick(object? sender, RoutedEventArgs e)
+    {
+        if (_viewModel is null) return;
+        var path = await PickSingleMouthImageAsync(_viewModel.Loc["Poses.LoadBlinkImgBtn"]);
+        if (!string.IsNullOrWhiteSpace(path))
+        {
+            _viewModel.AssignBlinkEyesClosedFile(path);
+        }
+    }
+
+    [ExcludeFromCodeCoverage]
+    private async void OnExportAvatarClick(object? sender, RoutedEventArgs e)
+    {
+        if (_viewModel is null) return;
+        var file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+        {
+            Title = _viewModel.Loc["Poses.ExportAvatarBtn"],
+            DefaultExtension = "ttoon",
+            SuggestedFileName = "avatar.ttoon",
+            FileTypeChoices = new[]
+            {
+                new FilePickerFileType("TalkativeToon Avatar Package")
+                {
+                    Patterns = new[] { "*.ttoon" }
+                }
+            }
+        });
+
+        var path = file?.TryGetLocalPath();
+        if (!string.IsNullOrWhiteSpace(path))
+        {
+            _viewModel.ExportAvatarPackage(path);
+        }
+    }
+
+    [ExcludeFromCodeCoverage]
+    private async void OnImportAvatarClick(object? sender, RoutedEventArgs e)
+    {
+        if (_viewModel is null) return;
+        var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+        {
+            Title = _viewModel.Loc["Poses.ImportAvatarBtn"],
+            AllowMultiple = false,
+            FileTypeFilter = new[]
+            {
+                new FilePickerFileType("TalkativeToon Avatar Package")
+                {
+                    Patterns = new[] { "*.ttoon" }
+                }
+            }
+        });
+
+        var path = files.FirstOrDefault()?.TryGetLocalPath();
+        if (!string.IsNullOrWhiteSpace(path))
+        {
+            _viewModel.ImportAvatarPackage(path);
+        }
+    }
+
+    [ExcludeFromCodeCoverage]
     private async Task<string?> PickSingleMouthImageAsync(string title)
     {
         var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions

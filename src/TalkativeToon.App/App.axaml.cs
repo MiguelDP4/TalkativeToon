@@ -9,6 +9,7 @@ using TalkativeToon.Audio.Pipeline;
 using TalkativeToon.Core.Localization;
 using TalkativeToon.Core.Services;
 using TalkativeToon.Media.Decoders;
+using TalkativeToon.Platform.Hotkeys;
 
 namespace TalkativeToon.App;
 
@@ -28,7 +29,9 @@ public sealed class App : Application
             var themeService = new ThemeService();
             var voiceProfileService = new JsonVoiceProfileService();
             var avatarProfileService = new JsonAvatarProfileService();
-            var mediaDecoder = new SkiaMediaDecoder();
+            var avatarPackageService = new ZipAvatarPackageService();
+            var mediaDecoder = new CompositeMediaDecoder();
+            var hotkeyService = new CrossPlatformGlobalHotkeyService();
             var captureService = new MiniAudioCaptureService(sampleRate: 16000);
             var audioEngine = new PhonemeAudioEngine(captureService);
 
@@ -39,7 +42,9 @@ public sealed class App : Application
                 audioEngine,
                 voiceProfileService,
                 avatarProfileService: avatarProfileService,
-                mediaDecoder: mediaDecoder);
+                mediaDecoder: mediaDecoder,
+                globalHotkeyService: hotkeyService,
+                avatarPackageService: avatarPackageService);
 
             var settings = settingsService.Current;
 

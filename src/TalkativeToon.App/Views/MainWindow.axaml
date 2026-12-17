@@ -256,8 +256,8 @@
                             RenderTransformOrigin="50%,50%">
                         <Grid.RenderTransform>
                           <TransformGroup>
-                            <ScaleTransform ScaleX="{Binding StageAvatarScaleX}" ScaleY="{Binding StageAvatarScale}" />
-                            <TranslateTransform X="{Binding StageAvatarOffsetX}" Y="{Binding StageAvatarOffsetY}" />
+                            <ScaleTransform ScaleX="{Binding EffectiveStageScaleX}" ScaleY="{Binding EffectiveStageScaleY}" />
+                            <TranslateTransform X="{Binding StageAvatarOffsetX}" Y="{Binding EffectiveStageOffsetY}" />
                           </TransformGroup>
                         </Grid.RenderTransform>
 
@@ -767,9 +767,18 @@
                             Click="OnLoadPngSequenceClick" />
                     <Button Classes="kroma-secondary"
                             Margin="0,0,8,8"
+                            Content="{Binding Loc[Poses.LoadVideoBtn]}"
+                            Click="OnLoadVideoFileClick" />
+                    <Button Classes="kroma-secondary"
+                            Margin="0,0,8,8"
                             Content="{Binding Loc[Poses.ClearBodyBtn]}"
                             Command="{Binding ClearBodyMediaCommand}" />
                   </WrapPanel>
+
+                  <CheckBox IsChecked="{Binding ActivePoseVideoChromaKeyEnabled}"
+                            IsVisible="{Binding IsVideoPose}"
+                            Content="{Binding Loc[Poses.VideoChromaKey]}"
+                            Foreground="{DynamicResource TextPrimaryBrush}" />
 
                   <StackPanel Spacing="4" IsVisible="{Binding IsPngSequencePose}">
                     <Grid ColumnDefinitions="*,Auto">
@@ -783,6 +792,94 @@
                                  FontSize="12" />
                     </Grid>
                     <Slider Minimum="1" Maximum="60" Value="{Binding ActivePoseFps}" />
+                  </StackPanel>
+                </StackPanel>
+              </Border>
+
+              <!-- Global Hotkey Card -->
+              <Border Classes="kroma-card">
+                <StackPanel Spacing="10">
+                  <TextBlock Text="{Binding Loc[Poses.HotkeyTitle]}"
+                             Foreground="{DynamicResource TextPrimaryBrush}"
+                             FontSize="15"
+                             FontWeight="Bold" />
+                  <Grid ColumnDefinitions="*,8,Auto,6,Auto">
+                    <TextBox Grid.Column="0"
+                             Text="{Binding ActivePoseHotkeyGesture}"
+                             Watermark="{Binding Loc[Poses.HotkeyPlaceholder]}" />
+                    <Button Grid.Column="2"
+                            Classes="kroma-primary"
+                            Content="{Binding Loc[Poses.HotkeyApplyBtn]}"
+                            Command="{Binding ApplyPoseHotkeyCommand}" />
+                    <Button Grid.Column="4"
+                            Classes="kroma-secondary"
+                            Content="{Binding Loc[Poses.HotkeyClearBtn]}"
+                            Command="{Binding ClearPoseHotkeyCommand}" />
+                  </Grid>
+                  <ComboBox SelectedIndex="{Binding ActivePoseHotkeyModeIndex}" HorizontalAlignment="Stretch">
+                    <ComboBoxItem Content="{Binding Loc[Poses.HotkeyToggle]}" />
+                    <ComboBoxItem Content="{Binding Loc[Poses.HotkeyHold]}" />
+                  </ComboBox>
+                </StackPanel>
+              </Border>
+
+              <!-- Bounce & Blink Effects Card -->
+              <Border Classes="kroma-card">
+                <StackPanel Spacing="10">
+                  <TextBlock Text="{Binding Loc[Poses.EffectsTitle]}"
+                             Foreground="{DynamicResource TextPrimaryBrush}"
+                             FontSize="15"
+                             FontWeight="Bold" />
+
+                  <CheckBox IsChecked="{Binding ActivePoseBounceEnabled}"
+                            Content="{Binding Loc[Poses.BounceEnabled]}"
+                            Foreground="{DynamicResource TextPrimaryBrush}" />
+
+                  <StackPanel Spacing="2" IsVisible="{Binding ActivePoseBounceEnabled}">
+                    <Grid ColumnDefinitions="*,Auto">
+                      <TextBlock Text="{Binding Loc[Poses.BounceIntensity]}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
+                      <TextBlock Grid.Column="1" Text="{Binding ActivePoseBounceIntensity, StringFormat='{}{0:F2}x'}" FontSize="12" Foreground="{DynamicResource TextPrimaryBrush}" />
+                    </Grid>
+                    <Slider Minimum="0.2" Maximum="2.0" Value="{Binding ActivePoseBounceIntensity}" />
+                  </StackPanel>
+
+                  <CheckBox IsChecked="{Binding ActivePoseBlinkEnabled}"
+                            Content="{Binding Loc[Poses.BlinkEnabled]}"
+                            Foreground="{DynamicResource TextPrimaryBrush}" />
+
+                  <Grid ColumnDefinitions="*,8,Auto,6,Auto" IsVisible="{Binding ActivePoseBlinkEnabled}">
+                    <TextBlock Grid.Column="0"
+                               Text="{Binding ActivePoseBlinkFileSummary}"
+                               Foreground="{DynamicResource TextMutedBrush}"
+                               FontSize="12"
+                               VerticalAlignment="Center"
+                               TextTrimming="CharacterEllipsis" />
+                    <Button Grid.Column="2"
+                            Classes="kroma-secondary"
+                            Content="{Binding Loc[Poses.LoadBlinkImgBtn]}"
+                            Click="OnLoadBlinkImageClick" />
+                    <Button Grid.Column="4"
+                            Classes="kroma-secondary"
+                            Content="{Binding Loc[Poses.ClearBlinkImgBtn]}"
+                            Command="{Binding ClearBlinkEyesClosedCommand}" />
+                  </Grid>
+                </StackPanel>
+              </Border>
+
+              <!-- Portable .ttoon Package Card -->
+              <Border Classes="kroma-card">
+                <StackPanel Spacing="10">
+                  <TextBlock Text="{Binding Loc[Poses.PackageTitle]}"
+                             Foreground="{DynamicResource TextPrimaryBrush}"
+                             FontSize="15"
+                             FontWeight="Bold" />
+                  <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Button Classes="kroma-primary"
+                            Content="{Binding Loc[Poses.ExportAvatarBtn]}"
+                            Click="OnExportAvatarClick" />
+                    <Button Classes="kroma-secondary"
+                            Content="{Binding Loc[Poses.ImportAvatarBtn]}"
+                            Click="OnImportAvatarClick" />
                   </StackPanel>
                 </StackPanel>
               </Border>
