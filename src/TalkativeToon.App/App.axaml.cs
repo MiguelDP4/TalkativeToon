@@ -4,6 +4,8 @@ using Avalonia.Markup.Xaml;
 using TalkativeToon.App.Services;
 using TalkativeToon.App.ViewModels;
 using TalkativeToon.App.Views;
+using TalkativeToon.Audio.Capture;
+using TalkativeToon.Audio.Pipeline;
 using TalkativeToon.Core.Localization;
 using TalkativeToon.Core.Services;
 
@@ -23,8 +25,17 @@ public sealed class App : Application
             var settingsService = new JsonSettingsService();
             var localizationService = new LocalizationService();
             var themeService = new ThemeService();
+            var voiceProfileService = new JsonVoiceProfileService();
+            var captureService = new MiniAudioCaptureService(sampleRate: 16000);
+            var audioEngine = new PhonemeAudioEngine(captureService);
 
-            var viewModel = new MainWindowViewModel(settingsService, localizationService, themeService);
+            var viewModel = new MainWindowViewModel(
+                settingsService,
+                localizationService,
+                themeService,
+                audioEngine,
+                voiceProfileService);
+
             var settings = settingsService.Current;
 
             desktop.MainWindow = new MainWindow

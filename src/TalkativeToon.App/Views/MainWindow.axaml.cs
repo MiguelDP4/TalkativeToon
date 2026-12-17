@@ -55,5 +55,6 @@ public sealed partial class MainWindow : Window
     {
         _viewModel?.SaveWindowDimensions(Width, Height);
         _stageWindow?.Close();
+        _viewModel?.Dispose();
     }
 }

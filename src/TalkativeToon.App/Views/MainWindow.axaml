@@ -1,6 +1,7 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:TalkativeToon.App.ViewModels"
+        xmlns:audio="using:TalkativeToon.Audio.Models"
         x:Class="TalkativeToon.App.Views.MainWindow"
         x:DataType="vm:MainWindowViewModel"
         Title="{Binding Loc[App.Title]}"
@@ -56,7 +57,7 @@
           </StackPanel>
         </StackPanel>
 
-        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
           <Border Background="{DynamicResource BgSurfaceElevatedBrush}"
                   CornerRadius="999"
                   Padding="12,6"
@@ -65,19 +66,23 @@
               <Ellipse Width="8"
                        Height="8"
                        Fill="{DynamicResource KromaSuccessBrush}"
-                       IsVisible="{Binding IsStageOpen}"
+                       IsVisible="{Binding IsMicRunning}"
                        VerticalAlignment="Center" />
               <Ellipse Width="8"
                        Height="8"
                        Fill="{DynamicResource TextMutedBrush}"
-                       IsVisible="{Binding !IsStageOpen}"
+                       IsVisible="{Binding !IsMicRunning}"
                        VerticalAlignment="Center" />
-              <TextBlock Text="{Binding StageStatusLabel}"
+              <TextBlock Text="{Binding MicStatusLabel}"
                          Foreground="{DynamicResource TextSecondaryBrush}"
                          FontSize="12"
                          FontWeight="SemiBold" />
             </StackPanel>
           </Border>
+
+          <Button Classes="kroma-secondary"
+                  Content="{Binding MicButtonLabel}"
+                  Command="{Binding ToggleMicrophoneCommand}" />
 
           <Button Classes="kroma-primary"
                   Content="{Binding StageButtonLabel}"
@@ -242,80 +247,225 @@
       <!-- TAB 1: AUDIO & VOICE -->
       <TabItem Header="{Binding Loc[Nav.Audio]}">
         <ScrollViewer Padding="12,0,4,0">
-          <Border Classes="kroma-card">
-            <StackPanel Spacing="16" MaxWidth="680" HorizontalAlignment="Left">
-              <StackPanel Spacing="4">
-                <TextBlock Text="{Binding Loc[Audio.SectionTitle]}"
-                           Foreground="{DynamicResource TextPrimaryBrush}"
-                           FontSize="17"
-                           FontWeight="Bold" />
-                <TextBlock Text="{Binding Loc[Audio.SectionDesc]}"
-                           Foreground="{DynamicResource TextSecondaryBrush}"
-                           TextWrapping="Wrap"
-                           FontSize="13" />
-              </StackPanel>
-
-              <Border Background="{DynamicResource BgSurfaceElevatedBrush}"
-                      BorderBrush="{DynamicResource KromaSuccessBrush}"
-                      BorderThickness="1"
-                      CornerRadius="8"
-                      Padding="12,8"
-                      HorizontalAlignment="Left">
-                <TextBlock Text="{Binding Loc[Audio.NoAiBadge]}"
-                           Foreground="{DynamicResource KromaSuccessBrush}"
-                           FontWeight="SemiBold"
-                           FontSize="12" />
-              </Border>
-
-              <StackPanel Spacing="4">
-                <Grid ColumnDefinitions="*,Auto">
-                  <TextBlock Text="{Binding Loc[Audio.NoiseGate]}"
+          <Grid ColumnDefinitions="1*,16,1.1*">
+            <!-- Left Card: Microphone, Live Meter & DSP Parameters -->
+            <Border Grid.Column="0" Classes="kroma-card">
+              <StackPanel Spacing="14">
+                <StackPanel Spacing="4">
+                  <TextBlock Text="{Binding Loc[Audio.SectionTitle]}"
                              Foreground="{DynamicResource TextPrimaryBrush}"
-                             FontWeight="SemiBold" />
-                  <TextBlock Grid.Column="1"
-                             Text="{Binding NoiseGateThresholdDb, StringFormat='{}{0:F1} dB'}"
-                             Foreground="{DynamicResource TextSecondaryBrush}" />
-                </Grid>
-                <Slider Minimum="-90" Maximum="0" Value="{Binding NoiseGateThresholdDb}" />
-              </StackPanel>
+                             FontSize="17"
+                             FontWeight="Bold" />
+                  <TextBlock Text="{Binding Loc[Audio.SectionDesc]}"
+                             Foreground="{DynamicResource TextSecondaryBrush}"
+                             TextWrapping="Wrap"
+                             FontSize="13" />
+                </StackPanel>
 
-              <StackPanel Spacing="4">
-                <Grid ColumnDefinitions="*,Auto">
-                  <TextBlock Text="{Binding Loc[Audio.HoldTime]}"
-                             Foreground="{DynamicResource TextPrimaryBrush}"
-                             FontWeight="SemiBold" />
-                  <TextBlock Grid.Column="1"
-                             Text="{Binding PhonemeHoldTimeMs, StringFormat='{}{0} ms'}"
-                             Foreground="{DynamicResource TextSecondaryBrush}" />
-                </Grid>
-                <Slider Minimum="10" Maximum="500" Value="{Binding PhonemeHoldTimeMs}" />
-              </StackPanel>
+                <Border Background="{DynamicResource BgSurfaceElevatedBrush}"
+                        BorderBrush="{DynamicResource KromaSuccessBrush}"
+                        BorderThickness="1"
+                        CornerRadius="8"
+                        Padding="12,6"
+                        HorizontalAlignment="Left">
+                  <TextBlock Text="{Binding Loc[Audio.NoAiBadge]}"
+                             Foreground="{DynamicResource KromaSuccessBrush}"
+                             FontWeight="SemiBold"
+                             FontSize="12" />
+                </Border>
 
-              <StackPanel Spacing="4">
-                <Grid ColumnDefinitions="*,Auto">
-                  <TextBlock Text="{Binding Loc[Audio.ReleaseTime]}"
+                <!-- Microphone Selector -->
+                <StackPanel Spacing="6">
+                  <TextBlock Text="{Binding Loc[Audio.MicrophoneLabel]}"
                              Foreground="{DynamicResource TextPrimaryBrush}"
-                             FontWeight="SemiBold" />
-                  <TextBlock Grid.Column="1"
-                             Text="{Binding SilenceReleaseTimeMs, StringFormat='{}{0} ms'}"
-                             Foreground="{DynamicResource TextSecondaryBrush}" />
-                </Grid>
-                <Slider Minimum="10" Maximum="1000" Value="{Binding SilenceReleaseTimeMs}" />
-              </StackPanel>
+                             FontWeight="SemiBold"
+                             FontSize="13" />
+                  <Grid ColumnDefinitions="*,8,Auto">
+                    <ComboBox Grid.Column="0"
+                              ItemsSource="{Binding AvailableMicrophones}"
+                              SelectedItem="{Binding SelectedMicrophone}"
+                              HorizontalAlignment="Stretch">
+                      <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="audio:AudioInputDevice">
+                          <TextBlock Text="{Binding Name}" />
+                        </DataTemplate>
+                      </ComboBox.ItemTemplate>
+                    </ComboBox>
+                    <Button Grid.Column="2"
+                            Classes="kroma-secondary"
+                            Content="{Binding Loc[Audio.RefreshMics]}"
+                            Command="{Binding RefreshMicrophonesCommand}" />
+                  </Grid>
+                </StackPanel>
 
-              <StackPanel Spacing="4">
-                <Grid ColumnDefinitions="*,Auto">
-                  <TextBlock Text="{Binding Loc[Audio.Hysteresis]}"
-                             Foreground="{DynamicResource TextPrimaryBrush}"
-                             FontWeight="SemiBold" />
-                  <TextBlock Grid.Column="1"
-                             Text="{Binding HysteresisMargin, StringFormat='{}{0:F2}'}"
-                             Foreground="{DynamicResource TextSecondaryBrush}" />
-                </Grid>
-                <Slider Minimum="0" Maximum="0.5" TickFrequency="0.01" Value="{Binding HysteresisMargin}" />
+                <!-- Live Meter + Detected Phoneme -->
+                <Border Background="{DynamicResource BgSurfaceElevatedBrush}"
+                        BorderBrush="{DynamicResource BorderBrushSubtle}"
+                        BorderThickness="1"
+                        CornerRadius="10"
+                        Padding="14">
+                  <StackPanel Spacing="10">
+                    <Grid ColumnDefinitions="*,Auto">
+                      <TextBlock Text="{Binding Loc[Audio.LiveVolume]}"
+                                 Foreground="{DynamicResource TextSecondaryBrush}"
+                                 FontSize="12"
+                                 FontWeight="SemiBold" />
+                      <TextBlock Grid.Column="1"
+                                 Text="{Binding CurrentVolumeDb, StringFormat='{}{0:F1} dB'}"
+                                 Foreground="{DynamicResource TextPrimaryBrush}"
+                                 FontWeight="Bold"
+                                 FontSize="12" />
+                    </Grid>
+                    <ProgressBar Minimum="0"
+                                 Maximum="100"
+                                 Value="{Binding CurrentVolumePercent}"
+                                 Height="10"
+                                 Foreground="{DynamicResource KromaSuccessBrush}" />
+                    <Grid ColumnDefinitions="*,Auto">
+                      <TextBlock Text="{Binding Loc[Audio.DetectedPhoneme]}"
+                                 Foreground="{DynamicResource TextSecondaryBrush}"
+                                 FontSize="12"
+                                 VerticalAlignment="Center" />
+                      <Border Grid.Column="1"
+                              Background="{DynamicResource PrimaryButtonBrush}"
+                              CornerRadius="8"
+                              Padding="12,4">
+                        <TextBlock Text="{Binding ActivePreviewPhoneme}"
+                                   Foreground="#FFFFFF"
+                                   FontWeight="Bold"
+                                   FontSize="14" />
+                      </Border>
+                    </Grid>
+                  </StackPanel>
+                </Border>
+
+                <!-- DSP Controls -->
+                <StackPanel Spacing="4">
+                  <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Text="{Binding Loc[Audio.NoiseGate]}"
+                               Foreground="{DynamicResource TextPrimaryBrush}"
+                               FontWeight="SemiBold" />
+                    <TextBlock Grid.Column="1"
+                               Text="{Binding NoiseGateThresholdDb, StringFormat='{}{0:F1} dB'}"
+                               Foreground="{DynamicResource TextSecondaryBrush}" />
+                  </Grid>
+                  <Slider Minimum="-90" Maximum="0" Value="{Binding NoiseGateThresholdDb}" />
+                </StackPanel>
+
+                <StackPanel Spacing="4">
+                  <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Text="{Binding Loc[Audio.HoldTime]}"
+                               Foreground="{DynamicResource TextPrimaryBrush}"
+                               FontWeight="SemiBold" />
+                    <TextBlock Grid.Column="1"
+                               Text="{Binding PhonemeHoldTimeMs, StringFormat='{}{0} ms'}"
+                               Foreground="{DynamicResource TextSecondaryBrush}" />
+                  </Grid>
+                  <Slider Minimum="10" Maximum="500" Value="{Binding PhonemeHoldTimeMs}" />
+                </StackPanel>
+
+                <StackPanel Spacing="4">
+                  <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Text="{Binding Loc[Audio.ReleaseTime]}"
+                               Foreground="{DynamicResource TextPrimaryBrush}"
+                               FontWeight="SemiBold" />
+                    <TextBlock Grid.Column="1"
+                               Text="{Binding SilenceReleaseTimeMs, StringFormat='{}{0} ms'}"
+                               Foreground="{DynamicResource TextSecondaryBrush}" />
+                  </Grid>
+                  <Slider Minimum="10" Maximum="1000" Value="{Binding SilenceReleaseTimeMs}" />
+                </StackPanel>
+
+                <StackPanel Spacing="4">
+                  <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Text="{Binding Loc[Audio.Hysteresis]}"
+                               Foreground="{DynamicResource TextPrimaryBrush}"
+                               FontWeight="SemiBold" />
+                    <TextBlock Grid.Column="1"
+                               Text="{Binding HysteresisMargin, StringFormat='{}{0:F2}'}"
+                               Foreground="{DynamicResource TextSecondaryBrush}" />
+                  </Grid>
+                  <Slider Minimum="0" Maximum="0.5" TickFrequency="0.01" Value="{Binding HysteresisMargin}" />
+                </StackPanel>
               </StackPanel>
-            </StackPanel>
-          </Border>
+            </Border>
+
+            <!-- Right Card: Voice Profile Phoneme Calibrator -->
+            <Border Grid.Column="2" Classes="kroma-card">
+              <StackPanel Spacing="14">
+                <StackPanel Spacing="4">
+                  <TextBlock Text="{Binding Loc[Audio.CalibratorTitle]}"
+                             Foreground="{DynamicResource TextPrimaryBrush}"
+                             FontSize="17"
+                             FontWeight="Bold" />
+                  <TextBlock Text="{Binding Loc[Audio.CalibratorDesc]}"
+                             Foreground="{DynamicResource TextSecondaryBrush}"
+                             TextWrapping="Wrap"
+                             FontSize="13" />
+                </StackPanel>
+
+                <!-- Add Custom Phoneme -->
+                <Grid ColumnDefinitions="*,8,Auto">
+                  <TextBox Grid.Column="0"
+                           Text="{Binding NewPhonemeName}"
+                           Watermark="{Binding Loc[Audio.AddPhonemePlaceholder]}" />
+                  <Button Grid.Column="2"
+                          Classes="kroma-primary"
+                          Content="{Binding Loc[Audio.AddPhonemeBtn]}"
+                          Command="{Binding AddPhonemeCommand}" />
+                </Grid>
+
+                <!-- Phoneme List with Live Similarity & Calibrate Button -->
+                <ItemsControl ItemsSource="{Binding PhonemeItems}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:PhonemeCalibrationItemViewModel">
+                      <Border Background="{DynamicResource BgSurfaceElevatedBrush}"
+                              BorderBrush="{DynamicResource BorderBrushSubtle}"
+                              BorderThickness="1"
+                              CornerRadius="10"
+                              Padding="12,10"
+                              Margin="0,0,0,8">
+                        <Grid ColumnDefinitions="82,8,*,8,Auto,8,Auto">
+                          <StackPanel Grid.Column="0" VerticalAlignment="Center" Spacing="2">
+                            <TextBlock Text="{Binding PhonemeName}"
+                                       Foreground="{DynamicResource TextPrimaryBrush}"
+                                       FontWeight="Bold"
+                                       FontSize="14" />
+                            <TextBlock Text="{Binding StatusBadge}"
+                                       Foreground="{DynamicResource TextSecondaryBrush}"
+                                       FontSize="11" />
+                          </StackPanel>
+
+                          <ProgressBar Grid.Column="2"
+                                       Minimum="0"
+                                       Maximum="100"
+                                       Value="{Binding SimilarityPercent}"
+                                       Height="8"
+                                       VerticalAlignment="Center"
+                                       Foreground="{DynamicResource KromaCeruleanBrush}" />
+
+                          <Button Grid.Column="4"
+                                  Classes="kroma-secondary"
+                                  IsVisible="{Binding CanCalibrate}"
+                                  IsEnabled="{Binding !IsCalibrating}"
+                                  Content="{Binding CalibrateButtonLabel}"
+                                  Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).CalibratePhonemeCommand}"
+                                  CommandParameter="{Binding PhonemeId}" />
+
+                          <Button Grid.Column="6"
+                                  Classes="kroma-secondary"
+                                  IsVisible="{Binding CanRemove}"
+                                  Content="✕"
+                                  Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).RemovePhonemeCommand}"
+                                  CommandParameter="{Binding PhonemeId}" />
+                        </Grid>
+                      </Border>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+            </Border>
+          </Grid>
         </ScrollViewer>
       </TabItem>
 

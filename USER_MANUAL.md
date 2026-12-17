@@ -36,14 +36,19 @@ En la pestaña **Escenario (Stage)** y en el botón superior derecho **Abrir Ven
 
 ---
 
-### 3. Parámetros Base de Audio (Motor Espectral MFCC)
-En la pestaña **Audio y Voz** puedes preconfigurar y guardar los parámetros del motor espectral (sin IA local):
-- **Umbral Noise Gate (dB):** Nivel mínimo para considerar que estás hablando.
-- **Hold Time anti-parpadeo (ms):** Tiempo mínimo antes de cambiar de un fonema a otro.
-- **Release de silencio (ms):** Retardo suave antes de cerrar la boca al dejar de hablar.
-- **Margen de histéresis:** Margen de confianza requerido para cambiar de fonema.
-
-*(La captura en vivo de micrófono y calibración guiada de Perfiles de Voz se integran en la Fase 2).*
+### 3. Micrófono en Vivo y Calibrador de Perfil de Voz (Motor MFCC)
+En la pestaña **Audio y Voz** (o desde el botón superior **Iniciar Micrófono**):
+1. **Selecciona tu micrófono:** Elige tu dispositivo de entrada en la lista desplegable (se guarda automáticamente para la próxima vez) y presiona **Iniciar Micrófono**.
+2. **Ajusta el Noise Gate:** Observa la barra de **Nivel de entrada en vivo (dB)** mientras estás en silencio y mientras hablas. Coloca el **Umbral Noise Gate** justo por encima del ruido ambiental para que la boca permanezca en `Cerrada` cuando no hablas.
+3. **Prueba inmediata con el avatar integrado:** Incluso antes de calibrar, habla al micrófono y verás cómo la boca del personaje integrado se mueve en tiempo real en la vista previa y en la **Ventana Stage**.
+4. **Calibra tu voz (recomendado para máxima precisión):**
+   - En el panel **Calibrador de Perfil de Voz**, presiona **Calibrar** junto a cada fonema (`A`, `E`, `I`, `O`, `U`, `S/F`) y pronuncia sostenidamente ese sonido durante ~1.2 segundos (por ejemplo `"Aaaaaaaa"`).
+   - Al terminar, el fonema cambiará a **Calibrado** y tu Perfil de Voz se guardará automáticamente.
+   - Puedes **agregar nuevos fonemas** personalizados (ej. `M`, `L`, `SH`) o eliminar cualquiera excepto `Cerrada`.
+5. **Ajuste fino anti-parpadeo:**
+   - **Hold Time (ms):** Tiempo mínimo antes de cambiar de un fonema a otro.
+   - **Release de silencio (ms):** Retardo suave antes de cerrar la boca entre sílabas.
+   - **Margen de histéresis:** Margen de confianza requerido para cambiar de fonema.
 
 ---
 
@@ -96,14 +101,19 @@ In the **Stage Window** tab or via the top-right **Open Stage Window** button:
 
 ---
 
-### 3. Base Audio Parameters (MFCC Spectral Engine)
-In the **Audio & Voice** tab, you can configure and save the spectral engine parameters (zero local AI):
-- **Noise Gate Threshold (dB):** Minimum volume level required to open the mouth.
-- **Anti-flicker Hold Time (ms):** Minimum duration before switching to another phoneme.
-- **Silence Release Time (ms):** Smooth delay before closing the mouth after stopping speech.
-- **Hysteresis Margin:** Confidence margin required before switching phonemes.
-
-*(Live microphone capture and guided Voice Profile calibration arrive in Phase 2).*
+### 3. Live Microphone & Voice Profile Calibrator (MFCC Engine)
+In the **Audio & Voice** tab (or using the top **Start Microphone** button):
+1. **Select your microphone:** Pick your input device from the dropdown (saved automatically across sessions) and click **Start Microphone**.
+2. **Tune the Noise Gate:** Watch the **Live input level (dB)** bar while silent and while speaking. Set **Noise Gate Threshold** just above background noise so the mouth stays on `Cerrada` when silent.
+3. **Instant test with the built-in avatar:** Even before calibrating, speak into your mic and watch the built-in character's mouth react live on both the mini preview and the **Stage Window**.
+4. **Calibrate your voice (recommended for best accuracy):**
+   - In the **Voice Profile Calibrator** panel, click **Calibrate** next to each phoneme (`A`, `E`, `I`, `O`, `U`, `S/F`) and hold that sound steadily for ~1.2 seconds (e.g., `"Aaaaaaaa"`).
+   - Once captured, the badge changes to **Calibrated** and your Voice Profile is saved automatically.
+   - You can **add custom phonemes** (e.g., `M`, `L`, `SH`) or remove any non-silence phoneme.
+5. **Anti-flicker fine tuning:**
+   - **Hold Time (ms):** Minimum duration before switching to another phoneme.
+   - **Silence Release Time (ms):** Smooth delay before closing the mouth between syllables.
+   - **Hysteresis Margin:** Confidence margin required before switching phonemes.
 
 ---
 
