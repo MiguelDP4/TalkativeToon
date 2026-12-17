@@ -20,7 +20,10 @@ public sealed record PhonemeDetectionResult(
     double VolumeDb,
     double VolumeNormalized,
     bool IsAboveNoiseGate,
-    IReadOnlyList<PhonemeScore> Scores);
+    IReadOnlyList<PhonemeScore> Scores,
+    double HoldRemainingRatio = 0.0,
+    double SilenceReleaseProgress = 0.0,
+    double HysteresisLead = 0.0);
 
 public sealed class AudioDetectorConfig
 {

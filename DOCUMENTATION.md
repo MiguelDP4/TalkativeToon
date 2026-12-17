@@ -26,6 +26,13 @@ La solución `TalkativeToon.sln` se compone de los siguientes proyectos:
 
 ### 4. Registro de Cambios (Changelog Técnico)
 
+#### [0.3.2] - 2026-12-17 — Guías para Principiantes e Indicadores Visuales en Vivo de Audio
+- **Telemetría DSP en vivo (`PhonemeDetectionResult`):** Se expusieron `HoldRemainingRatio`, `SilenceReleaseProgress` y `HysteresisLead` desde `PhonemeClassifier` para visualizar en tiempo real el comportamiento exacto de cada ajuste.
+- **UI didáctica en Audio y Voz:**
+  - Barra de volumen (`-90` a `0 dB`) alineada 1:1 justo encima del slider de **Noise Gate** con cambio de color en vivo (azul suave cuando está bloqueado por ruido, verde cuando detecta voz) y etiqueta de estado.
+  - Explicaciones claras en español e inglés y barras de actividad en vivo para **Hold Time anti-parpadeo**, **Release de silencio** y **Margen de histéresis**.
+- **Calidad y pruebas:** 54/54 pruebas en verde, 0 advertencias, cobertura combinada del **91.3%**.
+
 #### [0.3.1] - 2026-12-16 — Escala y Encuadre del Avatar Completo en Stage (Jerarquía Padre-Hijo)
 - **Jerarquía Padre-Hijo (Cuerpo → Boca):** El contenedor raíz del avatar aplica escala uniforme (`0.25x` a `4.0x`, ideal hasta pantalla completa), volteo horizontal y posición (`Offset X/Y`), moviendo y escalando la boca proporcionalmente junto con el cuerpo mientras preserva las transformaciones locales de boca por pose.
 - **Interacción directa y persistencia:** Controles de escala/encuadre en la pestaña *Stage*, zoom con rueda del ratón y arrastre directo dentro de `StageWindow`, guardados automáticamente en `settings.json` (`StageAvatarScale`, `StageAvatarOffsetX`, `StageAvatarOffsetY`).
@@ -85,6 +92,13 @@ The `TalkativeToon.sln` solution consists of:
 - `main`: Stable production branch; receives validated, release-ready code from `development`.
 
 ### 4. Technical Changelog
+
+#### [0.3.2] - 2026-12-17 — Beginner-Friendly Audio Explanations & Live Visual Indicators
+- **Live DSP Telemetry (`PhonemeDetectionResult`):** Exposed `HoldRemainingRatio`, `SilenceReleaseProgress`, and `HysteresisLead` from `PhonemeClassifier` to visualize each setting's live effect.
+- **Beginner-Friendly Audio UI:**
+  - Live volume meter (`-90` to `0 dB`) aligned 1:1 directly above the **Noise Gate** slider with live color feedback (muted blue when gated, green when voice is active) and status pill.
+  - Plain-language ES/EN explanations and live activity bars for **Anti-flicker Hold Time**, **Silence Release Time**, and **Hysteresis Margin**.
+- **Quality & Testing:** 54/54 tests passing, 0 warnings, **91.3%** combined line coverage.
 
 #### [0.3.1] - 2026-12-16 — Full Avatar Scale & Stage Framing (Parent-Child Hierarchy)
 - **Parent-Child Hierarchy (Body → Mouth):** The root avatar container applies uniform scale (`0.25x` to `4.0x`, up to full-screen), horizontal flip, and Stage position (`Offset X/Y`), scaling and moving the child mouth layer in lockstep with the body while preserving per-pose local mouth transforms.

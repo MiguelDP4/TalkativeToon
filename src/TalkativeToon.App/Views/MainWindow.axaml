@@ -386,7 +386,7 @@
                   </Grid>
                 </StackPanel>
 
-                <!-- Live Meter + Detected Phoneme -->
+                <!-- Live Meter + Aligned Noise Gate + Detected Phoneme -->
                 <Border Background="{DynamicResource BgSurfaceElevatedBrush}"
                         BorderBrush="{DynamicResource BorderBrushSubtle}"
                         BorderThickness="1"
@@ -404,16 +404,48 @@
                                  FontWeight="Bold"
                                  FontSize="12" />
                     </Grid>
-                    <ProgressBar Minimum="0"
-                                 Maximum="100"
-                                 Value="{Binding CurrentVolumePercent}"
-                                 Height="10"
-                                 Foreground="{DynamicResource KromaSuccessBrush}" />
+
+                    <!-- Volume Bar aligned 1:1 with Noise Gate Slider (-90 to 0 dB) -->
+                    <ProgressBar Minimum="-90"
+                                 Maximum="0"
+                                 Value="{Binding CurrentVolumeDb}"
+                                 Height="12"
+                                 Foreground="{Binding VolumeBarBrush}" />
+
                     <Grid ColumnDefinitions="*,Auto">
-                      <TextBlock Text="{Binding Loc[Audio.DetectedPhoneme]}"
-                                 Foreground="{DynamicResource TextSecondaryBrush}"
-                                 FontSize="12"
-                                 VerticalAlignment="Center" />
+                      <TextBlock Text="{Binding Loc[Audio.NoiseGate]}"
+                                 Foreground="{DynamicResource TextPrimaryBrush}"
+                                 FontWeight="SemiBold"
+                                 FontSize="12" />
+                      <TextBlock Grid.Column="1"
+                                 Text="{Binding NoiseGateThresholdDb, StringFormat='{}{0:F1} dB'}"
+                                 Foreground="{DynamicResource KromaWarningBrush}"
+                                 FontWeight="Bold"
+                                 FontSize="12" />
+                    </Grid>
+                    <Slider Minimum="-90" Maximum="0" Value="{Binding NoiseGateThresholdDb}" />
+
+                    <TextBlock Text="{Binding Loc[Audio.NoiseGateHelp]}"
+                               Foreground="{DynamicResource TextMutedBrush}"
+                               FontSize="11"
+                               TextWrapping="Wrap" />
+
+                    <Grid ColumnDefinitions="*,Auto">
+                      <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                        <Ellipse Width="9"
+                                 Height="9"
+                                 Fill="{DynamicResource KromaSuccessBrush}"
+                                 IsVisible="{Binding IsAboveNoiseGate}" />
+                        <Ellipse Width="9"
+                                 Height="9"
+                                 Fill="{DynamicResource KromaWarningBrush}"
+                                 IsVisible="{Binding !IsAboveNoiseGate}" />
+                        <TextBlock Text="{Binding NoiseGateStatusLabel}"
+                                   Foreground="{DynamicResource TextSecondaryBrush}"
+                                   FontSize="12"
+                                   FontWeight="SemiBold" />
+                      </StackPanel>
+
                       <Border Grid.Column="1"
                               Background="{DynamicResource PrimaryButtonBrush}"
                               CornerRadius="8"
@@ -427,54 +459,119 @@
                   </StackPanel>
                 </Border>
 
-                <!-- DSP Controls -->
-                <StackPanel Spacing="4">
-                  <Grid ColumnDefinitions="*,Auto">
-                    <TextBlock Text="{Binding Loc[Audio.NoiseGate]}"
-                               Foreground="{DynamicResource TextPrimaryBrush}"
-                               FontWeight="SemiBold" />
-                    <TextBlock Grid.Column="1"
-                               Text="{Binding NoiseGateThresholdDb, StringFormat='{}{0:F1} dB'}"
-                               Foreground="{DynamicResource TextSecondaryBrush}" />
-                  </Grid>
-                  <Slider Minimum="-90" Maximum="0" Value="{Binding NoiseGateThresholdDb}" />
-                </StackPanel>
+                <!-- Hold Time with Beginner Explanation & Live Hold Lock Visual -->
+                <Border Background="{DynamicResource BgSurfaceElevatedBrush}"
+                        BorderBrush="{DynamicResource BorderBrushSubtle}"
+                        BorderThickness="1"
+                        CornerRadius="10"
+                        Padding="12">
+                  <StackPanel Spacing="6">
+                    <Grid ColumnDefinitions="*,Auto">
+                      <TextBlock Text="{Binding Loc[Audio.HoldTime]}"
+                                 Foreground="{DynamicResource TextPrimaryBrush}"
+                                 FontWeight="SemiBold"
+                                 FontSize="13" />
+                      <TextBlock Grid.Column="1"
+                                 Text="{Binding PhonemeHoldTimeMs, StringFormat='{}{0} ms'}"
+                                 Foreground="{DynamicResource TextSecondaryBrush}"
+                                 FontWeight="SemiBold" />
+                    </Grid>
+                    <Slider Minimum="10" Maximum="500" Value="{Binding PhonemeHoldTimeMs}" />
+                    <TextBlock Text="{Binding Loc[Audio.HoldTimeHelp]}"
+                               Foreground="{DynamicResource TextMutedBrush}"
+                               FontSize="11"
+                               TextWrapping="Wrap" />
+                    <Grid ColumnDefinitions="Auto,8,*">
+                      <TextBlock Grid.Column="0"
+                                 Text="{Binding Loc[Audio.HoldTimeVisual]}"
+                                 Foreground="{DynamicResource TextSecondaryBrush}"
+                                 FontSize="11" />
+                      <ProgressBar Grid.Column="2"
+                                   Minimum="0"
+                                   Maximum="100"
+                                   Value="{Binding HoldLockPercent}"
+                                   Height="6"
+                                   VerticalAlignment="Center"
+                                   Foreground="{DynamicResource KromaCeruleanBrush}" />
+                    </Grid>
+                  </StackPanel>
+                </Border>
 
-                <StackPanel Spacing="4">
-                  <Grid ColumnDefinitions="*,Auto">
-                    <TextBlock Text="{Binding Loc[Audio.HoldTime]}"
-                               Foreground="{DynamicResource TextPrimaryBrush}"
-                               FontWeight="SemiBold" />
-                    <TextBlock Grid.Column="1"
-                               Text="{Binding PhonemeHoldTimeMs, StringFormat='{}{0} ms'}"
-                               Foreground="{DynamicResource TextSecondaryBrush}" />
-                  </Grid>
-                  <Slider Minimum="10" Maximum="500" Value="{Binding PhonemeHoldTimeMs}" />
-                </StackPanel>
+                <!-- Silence Release with Beginner Explanation & Live Countdown Visual -->
+                <Border Background="{DynamicResource BgSurfaceElevatedBrush}"
+                        BorderBrush="{DynamicResource BorderBrushSubtle}"
+                        BorderThickness="1"
+                        CornerRadius="10"
+                        Padding="12">
+                  <StackPanel Spacing="6">
+                    <Grid ColumnDefinitions="*,Auto">
+                      <TextBlock Text="{Binding Loc[Audio.ReleaseTime]}"
+                                 Foreground="{DynamicResource TextPrimaryBrush}"
+                                 FontWeight="SemiBold"
+                                 FontSize="13" />
+                      <TextBlock Grid.Column="1"
+                                 Text="{Binding SilenceReleaseTimeMs, StringFormat='{}{0} ms'}"
+                                 Foreground="{DynamicResource TextSecondaryBrush}"
+                                 FontWeight="SemiBold" />
+                    </Grid>
+                    <Slider Minimum="10" Maximum="1000" Value="{Binding SilenceReleaseTimeMs}" />
+                    <TextBlock Text="{Binding Loc[Audio.ReleaseTimeHelp]}"
+                               Foreground="{DynamicResource TextMutedBrush}"
+                               FontSize="11"
+                               TextWrapping="Wrap" />
+                    <Grid ColumnDefinitions="Auto,8,*">
+                      <TextBlock Grid.Column="0"
+                                 Text="{Binding Loc[Audio.ReleaseTimeVisual]}"
+                                 Foreground="{DynamicResource TextSecondaryBrush}"
+                                 FontSize="11" />
+                      <ProgressBar Grid.Column="2"
+                                   Minimum="0"
+                                   Maximum="100"
+                                   Value="{Binding SilenceReleasePercent}"
+                                   Height="6"
+                                   VerticalAlignment="Center"
+                                   Foreground="{DynamicResource KromaWarningBrush}" />
+                    </Grid>
+                  </StackPanel>
+                </Border>
 
-                <StackPanel Spacing="4">
-                  <Grid ColumnDefinitions="*,Auto">
-                    <TextBlock Text="{Binding Loc[Audio.ReleaseTime]}"
-                               Foreground="{DynamicResource TextPrimaryBrush}"
-                               FontWeight="SemiBold" />
-                    <TextBlock Grid.Column="1"
-                               Text="{Binding SilenceReleaseTimeMs, StringFormat='{}{0} ms'}"
-                               Foreground="{DynamicResource TextSecondaryBrush}" />
-                  </Grid>
-                  <Slider Minimum="10" Maximum="1000" Value="{Binding SilenceReleaseTimeMs}" />
-                </StackPanel>
-
-                <StackPanel Spacing="4">
-                  <Grid ColumnDefinitions="*,Auto">
-                    <TextBlock Text="{Binding Loc[Audio.Hysteresis]}"
-                               Foreground="{DynamicResource TextPrimaryBrush}"
-                               FontWeight="SemiBold" />
-                    <TextBlock Grid.Column="1"
-                               Text="{Binding HysteresisMargin, StringFormat='{}{0:F2}'}"
-                               Foreground="{DynamicResource TextSecondaryBrush}" />
-                  </Grid>
-                  <Slider Minimum="0" Maximum="0.5" TickFrequency="0.01" Value="{Binding HysteresisMargin}" />
-                </StackPanel>
+                <!-- Hysteresis Margin with Beginner Explanation & Live Confidence Lead Visual -->
+                <Border Background="{DynamicResource BgSurfaceElevatedBrush}"
+                        BorderBrush="{DynamicResource BorderBrushSubtle}"
+                        BorderThickness="1"
+                        CornerRadius="10"
+                        Padding="12">
+                  <StackPanel Spacing="6">
+                    <Grid ColumnDefinitions="*,Auto">
+                      <TextBlock Text="{Binding Loc[Audio.Hysteresis]}"
+                                 Foreground="{DynamicResource TextPrimaryBrush}"
+                                 FontWeight="SemiBold"
+                                 FontSize="13" />
+                      <TextBlock Grid.Column="1"
+                                 Text="{Binding HysteresisMargin, StringFormat='{}{0:F2}'}"
+                                 Foreground="{DynamicResource TextSecondaryBrush}"
+                                 FontWeight="SemiBold" />
+                    </Grid>
+                    <Slider Minimum="0" Maximum="0.5" TickFrequency="0.01" Value="{Binding HysteresisMargin}" />
+                    <TextBlock Text="{Binding Loc[Audio.HysteresisHelp]}"
+                               Foreground="{DynamicResource TextMutedBrush}"
+                               FontSize="11"
+                               TextWrapping="Wrap" />
+                    <Grid ColumnDefinitions="Auto,8,*">
+                      <TextBlock Grid.Column="0"
+                                 Text="{Binding Loc[Audio.HysteresisVisual]}"
+                                 Foreground="{DynamicResource TextSecondaryBrush}"
+                                 FontSize="11" />
+                      <ProgressBar Grid.Column="2"
+                                   Minimum="0"
+                                   Maximum="100"
+                                   Value="{Binding HysteresisLeadPercent}"
+                                   Height="6"
+                                   VerticalAlignment="Center"
+                                   Foreground="{DynamicResource KromaSuccessBrush}" />
+                    </Grid>
+                  </StackPanel>
+                </Border>
               </StackPanel>
             </Border>
 

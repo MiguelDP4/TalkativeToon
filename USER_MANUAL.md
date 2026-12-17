@@ -48,10 +48,11 @@ En la pestaña **Audio y Voz** (o desde el botón superior **Iniciar Micrófono*
    - En el panel **Calibrador de Perfil de Voz**, presiona **Calibrar** junto a cada visema (`AE`, `CDGKNSTXYZ`, `R`, `TH`, `O`, `QW`, `L`, `FV`) y pronuncia sostenidamente ese sonido durante ~1.2 segundos.
    - Al terminar, el fonema cambiará a **Calibrado** y tu Perfil de Voz se guardará automáticamente.
    - Puedes **agregar nuevos fonemas** personalizados o eliminar cualquiera excepto `BMP` (silencio).
-5. **Ajuste fino anti-parpadeo:**
-   - **Hold Time (ms):** Tiempo mínimo antes de cambiar de un fonema a otro.
-   - **Release de silencio (ms):** Retardo suave antes de cerrar la boca entre sílabas.
-   - **Margen de histéresis:** Margen de confianza requerido para cambiar de fonema.
+5. **Ajuste fino anti-parpadeo (con explicaciones y barras en vivo):**
+   - **Noise Gate (dB):** La barra de volumen superior está alineada 1:1 con este slider y se pone verde al detectar tu voz. Colócalo justo a la derecha de tu ruido ambiental.
+   - **Hold Time (ms):** Muestra una barra de *bloqueo anti-parpadeo* cada vez que cambia de boca. Súbelo si la boca cambia demasiado rápido.
+   - **Release de silencio (ms):** Muestra una barra de *cuenta regresiva* antes de cerrar la boca en pausas cortas entre sílabas.
+   - **Margen de histéresis:** Muestra la *ventaja de confianza* del siguiente fonema; valores más altos dan una boca más estable, valores más bajos la hacen más sensible.
 
 ---
 
@@ -133,10 +134,11 @@ In the **Audio & Voice** tab (or using the top **Start Microphone** button):
    - In the **Voice Profile Calibrator** panel, click **Calibrate** next to each viseme (`AE`, `CDGKNSTXYZ`, `R`, `TH`, `O`, `QW`, `L`, `FV`) and hold that sound steadily for ~1.2 seconds.
    - Once captured, the badge changes to **Calibrated** and your Voice Profile is saved automatically.
    - You can **add custom phonemes** or remove any non-silence phoneme (`BMP`).
-5. **Anti-flicker fine tuning:**
-   - **Hold Time (ms):** Minimum duration before switching to another phoneme.
-   - **Silence Release Time (ms):** Smooth delay before closing the mouth between syllables.
-   - **Hysteresis Margin:** Confidence margin required before switching phonemes.
+5. **Anti-flicker fine tuning (with plain explanations & live visual bars):**
+   - **Noise Gate (dB):** The live volume meter above is aligned 1:1 with this slider and turns green when your voice crosses it. Place it just past your room noise.
+   - **Hold Time (ms):** Displays a live *hold lock* bar whenever the mouth switches. Raise it if the mouth flickers too fast.
+   - **Silence Release Time (ms):** Displays a live *mouth-close delay* progress bar during short pauses between syllables.
+   - **Hysteresis Margin:** Displays the live *confidence lead* of the next phoneme; higher values make the mouth steadier, lower values make it more responsive.
 
 ---
 

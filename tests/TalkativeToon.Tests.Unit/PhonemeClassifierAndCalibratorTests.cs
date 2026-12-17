@@ -93,6 +93,8 @@ public sealed class PhonemeClassifierAndCalibratorTests
         // 3. CDGKNSTXYZ before HoldTime (20 + 20 < 60ms) is held on AE
         var r2 = classifier.Classify(featI, profile, config, timestampMs: 40);
         r2.DetectedPhonemeId.Should().Be("ae");
+        r2.HoldRemainingRatio.Should().BeGreaterThan(0.0);
+        r2.HysteresisLead.Should().BeGreaterThan(0.0);
 
         // 4. CDGKNSTXYZ after HoldTime (>= 80ms) switches
         var r3 = classifier.Classify(featI, profile, config, timestampMs: 100);
@@ -102,9 +104,14 @@ public sealed class PhonemeClassifierAndCalibratorTests
         var r4 = classifier.Classify(featSf, profile, config, timestampMs: 180);
         r4.DetectedPhonemeId.Should().Be("fv");
 
-        // 6. Brief silence shorter than SilenceReleaseTimeMs keeps fv
+        // 6. Brief silence shorter than SilenceReleaseTimeMs keeps fv and reports release progress
         var r5 = classifier.Classify(featSilence, profile, config, timestampMs: 200);
         r5.DetectedPhonemeId.Should().Be("fv");
+        r5.SilenceReleaseProgress.Should().BeGreaterThanOrEqualTo(0.0);
+
+        var r5Mid = classifier.Classify(featSilence, profile, config, timestampMs: 240);
+        r5Mid.DetectedPhonemeId.Should().Be("fv");
+        r5Mid.SilenceReleaseProgress.Should().BeApproximately(0.5, 0.05);
 
         // 7. Silence lasting >= SilenceReleaseTimeMs closes mouth to bmp
         var r6 = classifier.Classify(featSilence, profile, config, timestampMs: 290);

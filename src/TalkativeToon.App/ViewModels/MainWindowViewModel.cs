@@ -122,6 +122,15 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     private bool _isAboveNoiseGate;
 
     [ObservableProperty]
+    private double _holdLockPercent;
+
+    [ObservableProperty]
+    private double _silenceReleasePercent;
+
+    [ObservableProperty]
+    private double _hysteresisLeadPercent;
+
+    [ObservableProperty]
     private string _newPhonemeName = string.Empty;
 
     [ObservableProperty]
@@ -253,6 +262,10 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     public string StageStatusLabel => IsStageOpen ? Loc["Header.StageRunning"] : Loc["Header.StageStopped"];
     public string MicButtonLabel => IsMicRunning ? Loc["Audio.StopMic"] : Loc["Audio.StartMic"];
     public string MicStatusLabel => IsMicRunning ? Loc["Audio.MicRunning"] : Loc["Audio.MicStopped"];
+    public string NoiseGateStatusLabel => IsAboveNoiseGate ? Loc["Audio.GateOpenBadge"] : Loc["Audio.GateClosedBadge"];
+    public IBrush VolumeBarBrush => IsAboveNoiseGate
+        ? new SolidColorBrush(Color.Parse(KromaPalette.Success))
+        : new SolidColorBrush(Color.Parse(KromaPalette.PowderBlue));
 
     public MainWindowViewModel(
         ISettingsService settingsService,
@@ -350,6 +363,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(StageStatusLabel));
         OnPropertyChanged(nameof(MicButtonLabel));
         OnPropertyChanged(nameof(MicStatusLabel));
+        OnPropertyChanged(nameof(NoiseGateStatusLabel));
     }
 
     private void SyncAudioDetectorConfig()
@@ -579,6 +593,9 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             CurrentVolumeDb = result.VolumeDb;
             CurrentVolumePercent = result.VolumeNormalized * 100.0;
             IsAboveNoiseGate = result.IsAboveNoiseGate;
+            HoldLockPercent = result.HoldRemainingRatio * 100.0;
+            SilenceReleasePercent = result.SilenceReleaseProgress * 100.0;
+            HysteresisLeadPercent = Math.Min(100.0, result.HysteresisLead * 200.0);
             _activePhonemeId = result.DetectedPhonemeId;
             ActivePreviewPhoneme = result.DetectedPhonemeName;
             ResolveActiveMouthBitmap();
@@ -629,6 +646,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(StageStatusLabel));
         OnPropertyChanged(nameof(MicButtonLabel));
         OnPropertyChanged(nameof(MicStatusLabel));
+        OnPropertyChanged(nameof(NoiseGateStatusLabel));
         if (_activePose is not null)
         {
             ActiveBodySummary = FormatPoseMediaSummary(_activePose);
@@ -772,6 +790,13 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     {
         OnPropertyChanged(nameof(MicButtonLabel));
         OnPropertyChanged(nameof(MicStatusLabel));
+        OnPropertyChanged(nameof(NoiseGateStatusLabel));
+    }
+
+    partial void OnIsAboveNoiseGateChanged(bool value)
+    {
+        OnPropertyChanged(nameof(NoiseGateStatusLabel));
+        OnPropertyChanged(nameof(VolumeBarBrush));
     }
 
     partial void OnActivePreviewPhonemeChanged(string value)
@@ -1048,6 +1073,9 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             CurrentVolumeDb = -90.0;
             CurrentVolumePercent = 0.0;
             IsAboveNoiseGate = false;
+            HoldLockPercent = 0.0;
+            SilenceReleasePercent = 0.0;
+            HysteresisLeadPercent = 0.0;
         }
         else
         {

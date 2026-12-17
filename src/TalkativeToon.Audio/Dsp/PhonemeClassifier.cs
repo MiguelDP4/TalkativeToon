@@ -58,12 +58,18 @@ public sealed class PhonemeClassifier
                 _silenceStartMs = timestampMs;
             }
 
-            if (timestampMs - _silenceStartMs >= config.SilenceReleaseTimeMs ||
-                string.Equals(_activePhonemeId, silence.PhonemeId, StringComparison.OrdinalIgnoreCase))
+            double silenceElapsed = timestampMs - _silenceStartMs;
+            double releaseProgress = config.SilenceReleaseTimeMs > 0
+                ? Math.Clamp(silenceElapsed / config.SilenceReleaseTimeMs, 0.0, 1.0)
+                : 1.0;
+
+            bool alreadyClosed = string.Equals(_activePhonemeId, silence.PhonemeId, StringComparison.OrdinalIgnoreCase);
+            if (silenceElapsed >= config.SilenceReleaseTimeMs || alreadyClosed)
             {
                 _activePhonemeId = silence.PhonemeId;
                 _activePhonemeName = silence.PhonemeName;
                 _lastSwitchMs = timestampMs;
+                releaseProgress = alreadyClosed ? 0.0 : 1.0;
             }
 
             foreach (var p in profile.Phonemes)
@@ -81,7 +87,10 @@ public sealed class PhonemeClassifier
                 features.Decibels,
                 normalizedVol,
                 false,
-                scores);
+                scores,
+                HoldRemainingRatio: 0.0,
+                SilenceReleaseProgress: releaseProgress,
+                HysteresisLead: 0.0);
         }
 
         // Above noise gate: clear pending silence timer
@@ -130,8 +139,10 @@ public sealed class PhonemeClassifier
         }
 
         bool isCurrentlySilence = string.Equals(_activePhonemeId, silence.PhonemeId, StringComparison.OrdinalIgnoreCase);
-        bool holdElapsed = double.IsNegativeInfinity(_lastSwitchMs) || (timestampMs - _lastSwitchMs) >= config.PhonemeHoldTimeMs;
-        bool beatsHysteresis = isCurrentlySilence || (bestScore - currentActiveScore) >= config.HysteresisMargin;
+        double elapsedSinceSwitch = double.IsNegativeInfinity(_lastSwitchMs) ? config.PhonemeHoldTimeMs : Math.Max(0.0, timestampMs - _lastSwitchMs);
+        bool holdElapsed = elapsedSinceSwitch >= config.PhonemeHoldTimeMs;
+        double lead = Math.Max(0.0, bestScore - currentActiveScore);
+        bool beatsHysteresis = isCurrentlySilence || lead >= config.HysteresisMargin;
 
         if (!string.Equals(bestId, _activePhonemeId, StringComparison.OrdinalIgnoreCase) &&
             (isCurrentlySilence || (holdElapsed && beatsHysteresis)))
@@ -139,7 +150,12 @@ public sealed class PhonemeClassifier
             _activePhonemeId = bestId;
             _activePhonemeName = bestName;
             _lastSwitchMs = timestampMs;
+            elapsedSinceSwitch = 0.0;
         }
+
+        double holdRemainingRatio = config.PhonemeHoldTimeMs > 0
+            ? Math.Clamp(1.0 - (elapsedSinceSwitch / config.PhonemeHoldTimeMs), 0.0, 1.0)
+            : 0.0;
 
         return new PhonemeDetectionResult(
             _activePhonemeId,
@@ -147,7 +163,10 @@ public sealed class PhonemeClassifier
             features.Decibels,
             normalizedVol,
             true,
-            scores);
+            scores,
+            HoldRemainingRatio: holdRemainingRatio,
+            SilenceReleaseProgress: 0.0,
+            HysteresisLead: lead);
     }
 
     public static double ComputeFeatureSimilarity(
