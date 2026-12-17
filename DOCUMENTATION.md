@@ -27,6 +27,11 @@ La solución `TalkativeToon.sln` se compone de los siguientes proyectos:
 
 ### 4. Registro de Cambios (Changelog Técnico)
 
+#### [1.1.2] - 2026-12-17 — Fix Windows Defender (`RegisterHotKey` oficial), CI Multiplataforma y Limpieza de Descargas
+- **Reemplazo de `GetAsyncKeyState` por `RegisterHotKey` en Windows (`CrossPlatformGlobalHotkeyService.cs`):** Se eliminó el polling con `GetAsyncKeyState` y se migró a la API oficial de Microsoft (`RegisterHotKey` / `UnregisterHotKey` + hilo de mensajes Win32 `WM_HOTKEY`) con soporte completo para modos **Toggle** y **Hold**, evitando falsos positivos heurísticos de Windows Defender.
+- **GitHub Actions CI (`.github/workflows/ci-release.yml`):** Pipeline automatizado que compila y ejecuta todas las pruebas en `windows-latest` y `ubuntu-latest`.
+- **Limpieza de `docs/index.html`:** Se retiró el enlace temporal a `v1.0.0` de la tabla de descargas hasta publicar el lanzamiento verificado final.
+
 #### [1.1.1] - 2026-12-17 — Merge de Colgantes 2D a `development` y Sitio Web para GitHub Pages (`docs/index.html`)
 - **Integración en `development`:** Merge `--no-ff` de `feature/dangling-physics-and-mouth-clear` a `development`.
 - **Sitio web en `docs/index.html` (GitHub Pages):** Landing page *Mobile-First* con paleta **Kroma Lab** (Modo Oscuro por defecto + Modo Claro), bilingüe ES/EN con detección automática de `navigator.languages` (y soporte `?lang=es|en`), optimización SEO completa (`canonical`, `hreflang`, Open Graph, Twitter Cards, Schema.org `SoftwareApplication` JSON-LD, `docs/robots.txt`, `docs/sitemap.xml` y favicon SVG), resumen de features, tutorial de 4 pasos, tabla de descargas directas del Release `v1.0.0` y sección de apoyo vinculada a `https://ko-fi.com/magnusforce`.
@@ -117,6 +122,11 @@ The `TalkativeToon.sln` solution consists of:
   - Linux x64: `dotnet publish src/TalkativeToon.App -c Release -r linux-x64 --self-contained false -o out/linux-x64`
 
 ### 4. Technical Changelog
+
+#### [1.1.2] - 2026-12-17 — Windows Defender Fix (Official `RegisterHotKey`), Cross-Platform CI & Downloads Cleanup
+- **Replaced `GetAsyncKeyState` with official Win32 `RegisterHotKey` (`CrossPlatformGlobalHotkeyService.cs`):** Removed keylogger-like `GetAsyncKeyState` polling in favor of Microsoft's official `RegisterHotKey` / `UnregisterHotKey` + dedicated `WM_HOTKEY` message loop (supporting both **Toggle** and **Hold** modes) to prevent Windows Defender heuristic false positives.
+- **GitHub Actions CI (`.github/workflows/ci-release.yml`):** Automated build and test matrix across `windows-latest` and `ubuntu-latest`.
+- **Downloads Table Cleanup (`docs/index.html`):** Removed the temporary `v1.0.0` download entry until the verified release is published.
 
 #### [1.1.1] - 2026-12-17 — Merged 2D Dangling Physics into `development` & Added GitHub Pages Site (`docs/index.html`)
 - **Merged into `development`:** `--no-ff` merge of `feature/dangling-physics-and-mouth-clear` into `development`.
