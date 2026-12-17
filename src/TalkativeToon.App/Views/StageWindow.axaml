@@ -1,0 +1,84 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:TalkativeToon.App.ViewModels"
+        x:Class="TalkativeToon.App.Views.StageWindow"
+        x:DataType="vm:MainWindowViewModel"
+        Title="{Binding Loc[Stage.Title]}"
+        Width="560"
+        Height="560"
+        MinWidth="240"
+        MinHeight="240"
+        Topmost="{Binding StageAlwaysOnTop}"
+        Background="{Binding StageBackgroundBrush}"
+        TransparencyLevelHint="Transparent"
+        WindowStartupLocation="CenterScreen">
+
+  <Grid HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
+    <!-- Character Container (Body Layer + Independent Mouth Layer) -->
+    <Grid HorizontalAlignment="Center"
+          VerticalAlignment="Center"
+          Width="320"
+          Height="360"
+          RenderTransformOrigin="50%,50%">
+      <Grid.RenderTransform>
+        <ScaleTransform ScaleX="{Binding StageCharacterScaleX}" ScaleY="1" />
+      </Grid.RenderTransform>
+
+      <!-- Placeholder Body Layer (will hold PNG / WebP / APNG / PNG-seq / GIF / Video in Phase 3) -->
+      <Border Width="240"
+              Height="260"
+              CornerRadius="120,120,76,76"
+              Background="#1B3B6F"
+              BorderBrush="#1C7293"
+              BorderThickness="4"
+              VerticalAlignment="Center"
+              HorizontalAlignment="Center">
+        <Grid>
+          <!-- Eyes -->
+          <StackPanel Orientation="Horizontal"
+                      HorizontalAlignment="Center"
+                      VerticalAlignment="Top"
+                      Margin="0,78,0,0"
+                      Spacing="56">
+            <Ellipse Width="26" Height="32" Fill="#FFFFFF" />
+            <Ellipse Width="26" Height="32" Fill="#FFFFFF" />
+          </StackPanel>
+          <StackPanel Orientation="Horizontal"
+                      HorizontalAlignment="Center"
+                      VerticalAlignment="Top"
+                      Margin="4,86,0,0"
+                      Spacing="56">
+            <Ellipse Width="12" Height="14" Fill="#0D1224" />
+            <Ellipse Width="12" Height="14" Fill="#0D1224" />
+          </StackPanel>
+        </Grid>
+      </Border>
+
+      <!-- Independent Mouth Layer -->
+      <Border Width="{Binding MouthWidth}"
+              Height="{Binding MouthHeight}"
+              CornerRadius="24"
+              Background="#0D1224"
+              BorderBrush="#9EB3C2"
+              BorderThickness="3"
+              HorizontalAlignment="Center"
+              VerticalAlignment="Center"
+              Margin="0,95,0,0" />
+
+      <!-- Active Phoneme Pill Badge (subtle helper in Phase 1) -->
+      <Border Background="#CC0D1224"
+              BorderBrush="#1C7293"
+              BorderThickness="1"
+              CornerRadius="12"
+              Padding="12,4"
+              HorizontalAlignment="Center"
+              VerticalAlignment="Bottom"
+              Margin="0,0,0,8">
+        <TextBlock Text="{Binding ActivePreviewPhoneme}"
+                   Foreground="#FFFFFF"
+                   FontWeight="SemiBold"
+                   FontSize="13" />
+      </Border>
+    </Grid>
+  </Grid>
+</Window>

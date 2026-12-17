@@ -1,0 +1,53 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!-- Kroma Lab (kromalab.gt) Brand Tokens -->
+  <Color x:Key="KromaSpaceIndigo">#21295C</Color>
+  <Color x:Key="KromaRegalNavy">#1B3B6F</Color>
+  <Color x:Key="KromaBalticBlue">#065A82</Color>
+  <Color x:Key="KromaCerulean">#1C7293</Color>
+  <Color x:Key="KromaPowderBlue">#9EB3C2</Color>
+
+  <SolidColorBrush x:Key="KromaSuccessBrush" Color="#10B981" />
+  <SolidColorBrush x:Key="KromaWarningBrush" Color="#F59E0B" />
+  <SolidColorBrush x:Key="KromaDangerBrush" Color="#EF4444" />
+  <SolidColorBrush x:Key="KromaCeruleanBrush" Color="#1C7293" />
+  <SolidColorBrush x:Key="KromaBalticBrush" Color="#065A82" />
+
+  <ResourceDictionary.ThemeDictionaries>
+    <!-- Dark Theme (Default - Cyber-Industrial) -->
+    <ResourceDictionary x:Key="Dark">
+      <SolidColorBrush x:Key="BgPageBrush" Color="#0D1224" />
+      <SolidColorBrush x:Key="BgSurfaceBrush" Color="#161F3D" />
+      <SolidColorBrush x:Key="BgSurfaceElevatedBrush" Color="#1B294E" />
+      <SolidColorBrush x:Key="CanvasBgBrush" Color="#090E1C" />
+      <SolidColorBrush x:Key="BorderBrushSubtle" Color="#2E9EB3C2" />
+      <SolidColorBrush x:Key="TextPrimaryBrush" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="TextSecondaryBrush" Color="#9EB3C2" />
+      <SolidColorBrush x:Key="TextMutedBrush" Color="#6B7C96" />
+      <LinearGradientBrush x:Key="PrimaryButtonBrush" StartPoint="0%,0%" EndPoint="100%,100%">
+        <GradientStop Color="#065A82" Offset="0" />
+        <GradientStop Color="#1C7293" Offset="1" />
+      </LinearGradientBrush>
+      <LinearGradientBrush x:Key="PrimaryButtonHoverBrush" StartPoint="0%,0%" EndPoint="100%,100%">
+        <GradientStop Color="#1C7293" Offset="0" />
+        <GradientStop Color="#258CB4" Offset="1" />
+      </LinearGradientBrush>
+      <SolidColorBrush x:Key="PrimaryButtonTextBrush" Color="#FFFFFF" />
+    </ResourceDictionary>
+
+    <!-- Light Theme (Clean Corporate) -->
+    <ResourceDictionary x:Key="Light">
+      <SolidColorBrush x:Key="BgPageBrush" Color="#F4F7FB" />
+      <SolidColorBrush x:Key="BgSurfaceBrush" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="BgSurfaceElevatedBrush" Color="#EEF3F8" />
+      <SolidColorBrush x:Key="CanvasBgBrush" Color="#E2E8F0" />
+      <SolidColorBrush x:Key="BorderBrushSubtle" Color="#261B3B6F" />
+      <SolidColorBrush x:Key="TextPrimaryBrush" Color="#21295C" />
+      <SolidColorBrush x:Key="TextSecondaryBrush" Color="#1B3B6F" />
+      <SolidColorBrush x:Key="TextMutedBrush" Color="#64748B" />
+      <SolidColorBrush x:Key="PrimaryButtonBrush" Color="#1B3B6F" />
+      <SolidColorBrush x:Key="PrimaryButtonHoverBrush" Color="#21295C" />
+      <SolidColorBrush x:Key="PrimaryButtonTextBrush" Color="#FFFFFF" />
+    </ResourceDictionary>
+  </ResourceDictionary.ThemeDictionaries>
+</ResourceDictionary>

@@ -7,43 +7,117 @@
 ## Español
 
 ### Bienvenido a TalkativeToon
-**TalkativeToon** es un software ligero para *PNGTubers* en **Windows y Linux** que mueve la boca de tu personaje en tiempo real según los sonidos que escucha tu micrófono, manteniendo el cuerpo (estático o animado en bucle) completamente independiente.
+**TalkativeToon** es una aplicación ligera para *PNGTubers* en **Windows y Linux** que mueve la boca de tu personaje en tiempo real según los sonidos del micrófono, manteniendo el cuerpo (estático o animado en bucle) completamente independiente.
 
-> **Estado actual:** Proyecto recién inicializado (v0.0.1). Este manual se irá ampliando automáticamente a medida que se implemente cada funcionalidad.
+---
 
-### Índice de Funcionalidades (En Desarrollo)
-1. **Instalación y Primer Inicio** *(próximamente)*
-   - Detección automática de idioma (Español / Inglés) y cambio manual en Configuración.
-   - Selección de tema (Modo Oscuro / Modo Claro / Sistema).
-2. **Configuración de Micrófono y Calibración de Fonemas** *(próximamente)*
-   - Creación de tu Perfil de Voz y calibración rápida de tus fonemas.
-   - Ajuste de *Noise Gate* y suavizado anti-parpadeo.
-3. **Creación de Poses, Cuerpos Animados y Bocas** *(próximamente)*
-   - Formatos recomendados: **PNG**, **WebP animado**, **APNG**, **Secuencia de PNGs**, además de **GIF** y **WebM/MP4**.
-   - Herencia de bocas y posicionamiento visual por pose.
-4. **Hotkeys Globales (Toggle y Hold)** *(próximamente)*
-5. **Captura en OBS Studio (Ventana Stage)** *(próximamente)*
-6. **Exportar e Importar Avatares (`.ttoon`)** *(próximamente)*
+### 1. Cómo Ejecutar TalkativeToon (Versión de Desarrollo — Fase 1)
+1. Asegúrate de tener instalado el **.NET 8 SDK**.
+2. Abre una terminal dentro de la carpeta del repositorio `TalkativeToon` y ejecuta:
+   ```bash
+   dotnet run --project src/TalkativeToon.App
+   ```
+3. Se abrirá el **Panel de Control** con el tema oscuro de **Kroma Lab** por defecto y en el idioma detectado automáticamente de tu sistema operativo.
+
+---
+
+### 2. Ventana de Escenario (Stage) para OBS
+En la pestaña **Escenario (Stage)** y en el botón superior derecho **Abrir Ventana Stage**:
+- **Abrir / Cerrar Stage:** Abre una ventana independiente dedicada exclusivamente al personaje para capturarla en OBS Studio.
+- **Fondo del Stage:** Elige entre:
+  - **Transparente (Alfa)** para captura directa con transparencia.
+  - **Chroma Verde (`#00FF00`)**, **Chroma Magenta (`#FF00FF`)** o **Chroma Azul (`#0000FF`)** para usar el filtro *Fondo Chroma* en OBS.
+  - **Color personalizado:** Ingresa cualquier código HEX (ej. `#1C7293`).
+- **Opciones de ventana:**
+  - *Mantener siempre visible (Always on Top)*.
+  - *Ocultar bordes de ventana* (modo sin barra de título).
+  - *Voltear personaje horizontalmente* (efecto espejo).
+- **Simular fonema en Stage (Fase 1):** Haz clic en los botones (`Cerrada`, `A`, `E`, `I`, `O`, `U`, `S/F`) para probar en tiempo real cómo cambia la capa independiente de la boca tanto en la vista previa como en la ventana Stage.
+
+---
+
+### 3. Parámetros Base de Audio (Motor Espectral MFCC)
+En la pestaña **Audio y Voz** puedes preconfigurar y guardar los parámetros del motor espectral (sin IA local):
+- **Umbral Noise Gate (dB):** Nivel mínimo para considerar que estás hablando.
+- **Hold Time anti-parpadeo (ms):** Tiempo mínimo antes de cambiar de un fonema a otro.
+- **Release de silencio (ms):** Retardo suave antes de cerrar la boca al dejar de hablar.
+- **Margen de histéresis:** Margen de confianza requerido para cambiar de fonema.
+
+*(La captura en vivo de micrófono y calibración guiada de Perfiles de Voz se integran en la Fase 2).*
+
+---
+
+### 4. Configuración: Tema, Idioma y Persistencia
+En la pestaña **Configuración**:
+- **Tema visual (Kroma Lab):** Cambia al instante entre **Oscuro (Cyber-Industrial)**, **Claro (Corporativo)** o **Seguir tema del sistema**.
+- **Idioma:** Por defecto está en **Automático (Idioma del sistema)** (si tu Windows/Linux está en español, inicia en español; en otro caso, en inglés). Puedes cambiar manualmente entre **Español** e **English** en cualquier momento sin reiniciar.
+- **Guardado automático:** Todos tus ajustes (tema, idioma, tamaño de ventana, opciones del Stage y parámetros de audio) se guardan automáticamente en `settings.json` y se restauran al volver a abrir la aplicación.
+- **Restablecer valores por defecto:** Restaura toda la configuración a sus valores originales con un solo clic.
+
+---
+
+### 5. Próximas Funcionalidades
+- **Fase 2:** Captura de micrófono multiplataforma (MiniAudio), motor MFCC en tiempo real y calibrador de Perfiles de Voz.
+- **Fase 3:** Carga de cuerpos (PNG, WebP animado, APNG, Secuencia de PNGs, GIF), poses, herencia de bocas y posicionamiento visual.
+- **Fase 4:** Hotkeys globales (Toggle/Hold), parpadeo, rebote (*Bounce*) y paquetes portables `.ttoon`.
+- **Fase 5:** Soporte de video `.webm` (con alfa) / `.mp4` y empaquetado final Windows/Linux.
 
 ---
 
 ## English
 
 ### Welcome to TalkativeToon
-**TalkativeToon** is a lightweight *PNGTuber* desktop application for **Windows and Linux** that animates your character's mouth in real time based on the phonemes heard through your microphone, while keeping the body (static or looping animation) completely independent.
+**TalkativeToon** is a lightweight *PNGTuber* desktop application for **Windows and Linux** that animates your character's mouth in real time based on microphone sounds, while keeping the body (static or looping animation) completely independent.
 
-> **Current status:** Newly initialized project (v0.0.1). This manual will be updated automatically as each feature is implemented.
+---
 
-### Feature Index (In Development)
-1. **Installation & First Launch** *(coming soon)*
-   - Automatic OS language detection (Spanish / English) and manual override in Settings.
-   - Theme selection (Dark Mode / Light Mode / System).
-2. **Microphone Setup & Phoneme Calibration** *(coming soon)*
-   - Creating your Voice Profile and quick phoneme calibration.
-   - Tuning Noise Gate and anti-flicker smoothing.
-3. **Poses, Animated Bodies & Mouth Layers** *(coming soon)*
-   - Recommended formats: **PNG**, **Animated WebP**, **APNG**, **PNG Sequences**, plus **GIF** and **WebM/MP4**.
-   - Mouth inheritance and per-pose visual positioning.
-4. **Global Hotkeys (Toggle & Hold)** *(coming soon)*
-5. **OBS Studio Capture (Stage Window)** *(coming soon)*
-6. **Exporting & Importing Avatars (`.ttoon`)** *(coming soon)*
+### 1. Running TalkativeToon (Development Build — Phase 1)
+1. Make sure you have the **.NET 8 SDK** installed.
+2. Open a terminal in the `TalkativeToon` repository folder and run:
+   ```bash
+   dotnet run --project src/TalkativeToon.App
+   ```
+3. The **Control Panel** opens in **Kroma Lab Dark Mode** by default, automatically matching your operating system language.
+
+---
+
+### 2. OBS Stage Window
+In the **Stage Window** tab or via the top-right **Open Stage Window** button:
+- **Open / Close Stage:** Launches a dedicated character window for clean OBS Studio capture.
+- **Stage Background:** Choose from:
+  - **Transparent (Alpha)** for direct alpha capture.
+  - **Chroma Green (`#00FF00`)**, **Chroma Magenta (`#FF00FF`)**, or **Chroma Blue (`#0000FF`)** for OBS Chroma Key filters.
+  - **Custom Color:** Enter any HEX code (e.g. `#1C7293`).
+- **Window options:**
+  - *Always on Top*.
+  - *Hide window borders* (borderless mode).
+  - *Flip character horizontally* (mirror mode).
+- **Simulate phoneme on Stage (Phase 1):** Click (`Cerrada`, `A`, `E`, `I`, `O`, `U`, `S/F`) to preview independent mouth-layer changes live on both the mini preview and the Stage window.
+
+---
+
+### 3. Base Audio Parameters (MFCC Spectral Engine)
+In the **Audio & Voice** tab, you can configure and save the spectral engine parameters (zero local AI):
+- **Noise Gate Threshold (dB):** Minimum volume level required to open the mouth.
+- **Anti-flicker Hold Time (ms):** Minimum duration before switching to another phoneme.
+- **Silence Release Time (ms):** Smooth delay before closing the mouth after stopping speech.
+- **Hysteresis Margin:** Confidence margin required before switching phonemes.
+
+*(Live microphone capture and guided Voice Profile calibration arrive in Phase 2).*
+
+---
+
+### 4. Settings: Theme, Language & Persistence
+In the **Settings** tab:
+- **Visual Theme (Kroma Lab):** Switch live between **Dark (Cyber-Industrial)**, **Light (Clean Corporate)**, or **Follow System Theme**.
+- **Language:** Defaults to **Automatic (System Language)** (uses Spanish on Spanish OS installations and English otherwise). You can switch manually between **Español** and **English** live without restarting.
+- **Automatic Persistence:** Every change (theme, language, window size, Stage options, and audio parameters) is saved automatically to `settings.json` and restored on next launch.
+- **Reset to defaults:** Restore all settings to factory defaults with one click.
+
+---
+
+### 5. Upcoming Features
+- **Phase 2:** Cross-platform microphone capture (MiniAudio), real-time MFCC engine, and Voice Profile calibrator.
+- **Phase 3:** Animated body loader (PNG, animated WebP, APNG, PNG sequences, GIF), poses, mouth inheritance, and visual mouth positioning.
+- **Phase 4:** Global hotkeys (Toggle/Hold), optional blinking, speech bounce, and portable `.ttoon` avatar packages.
+- **Phase 5:** Video support (`.webm` with alpha / `.mp4`) and final Windows/Linux distribution packages.
