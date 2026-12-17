@@ -20,5 +20,6 @@
   <ItemGroup>
     <ProjectReference Include="..\TalkativeToon.Core\TalkativeToon.Core.csproj" />
     <ProjectReference Include="..\TalkativeToon.Audio\TalkativeToon.Audio.csproj" />
+    <ProjectReference Include="..\TalkativeToon.Media\TalkativeToon.Media.csproj" />
   </ItemGroup>
 </Project>

@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using Avalonia.Media;
+using Avalonia.Media.Imaging;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -10,6 +11,8 @@ using TalkativeToon.Core.Localization;
 using TalkativeToon.Core.Models;
 using TalkativeToon.Core.Services;
 using TalkativeToon.Core.Theme;
+using TalkativeToon.Media.Decoders;
+using TalkativeToon.Media.Playback;
 
 namespace TalkativeToon.App.ViewModels;
 
@@ -18,11 +21,21 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     private readonly ISettingsService _settingsService;
     private readonly IThemeService _themeService;
     private readonly IVoiceProfileService? _voiceProfileService;
+    private readonly IAvatarProfileService? _avatarProfileService;
+    private readonly IMediaDecoder _mediaDecoder;
     private readonly PhonemeAudioEngine? _audioEngine;
     private readonly Action<Action> _uiDispatcher;
     private readonly int _calibrationDurationMs;
 
+    private readonly FrameLoopPlayer _bodyLoopPlayer = new();
+    private readonly List<WriteableBitmap> _bodyFrameBitmaps = new();
+    private readonly Dictionary<string, Bitmap> _mouthBitmapCache = new(StringComparer.OrdinalIgnoreCase);
+
+    private AvatarProfile _avatarProfile = AvatarProfile.CreateDefault();
+    private PoseDefinition _activePose;
+    private string _activePhonemeId = "bmp";
     private bool _isInitializing;
+    private bool _isUpdatingPoseFields;
     private bool _disposed;
 
     public ILocalizationService Loc { get; }
@@ -30,9 +43,13 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     public event EventHandler<bool>? StageVisibilityRequested;
 
     public string SettingsFilePath => _settingsService.SettingsFilePath;
+    public AvatarProfile AvatarProfile => _avatarProfile;
 
     public ObservableCollection<AudioInputDevice> AvailableMicrophones { get; } = new();
     public ObservableCollection<PhonemeCalibrationItemViewModel> PhonemeItems { get; } = new();
+    public ObservableCollection<PoseItemViewModel> Poses { get; } = new();
+    public ObservableCollection<MouthSlotViewModel> MouthSlots { get; } = new();
+
     public IReadOnlyList<string> SamplePhonemes { get; } = new[]
     {
         "BMP", "AE", "CDGKNSTXYZ", "R", "TH", "O", "QW", "L", "FV"
@@ -99,7 +116,51 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     private string _newPhonemeName = string.Empty;
 
     [ObservableProperty]
+    private string _newPoseName = string.Empty;
+
+    [ObservableProperty]
+    private string _activePoseId = "normal";
+
+    [ObservableProperty]
+    private string _activePoseName = "Normal";
+
+    [ObservableProperty]
+    private double _activePoseFps = 24.0;
+
+    [ObservableProperty]
+    private string _activeBodySummary = string.Empty;
+
+    [ObservableProperty]
+    private bool _isPngSequencePose;
+
+    [ObservableProperty]
+    private Bitmap? _currentBodyBitmap;
+
+    [ObservableProperty]
+    private Bitmap? _currentMouthBitmap;
+
+    [ObservableProperty]
+    private double _mouthOffsetX;
+
+    [ObservableProperty]
+    private double _mouthOffsetY = 52.0;
+
+    [ObservableProperty]
+    private double _mouthScaleX = 1.0;
+
+    [ObservableProperty]
+    private double _mouthScaleY = 1.0;
+
+    [ObservableProperty]
+    private double _mouthRotationDegrees;
+
+    [ObservableProperty]
     private string _statusMessage = string.Empty;
+
+    public bool HasCustomBody => CurrentBodyBitmap is not null;
+    public bool HasCustomMouth => CurrentMouthBitmap is not null;
+    public bool CanDeleteActivePose => _avatarProfile.Poses.Count > 1;
+    public bool IsBodyAnimated => _bodyLoopPlayer.IsAnimated;
 
     public bool IsCustomStageColor => SelectedStageBackgroundMode == StageBackgroundMode.Custom;
     public bool IsStageTransparent => SelectedStageBackgroundMode == StageBackgroundMode.Transparent;
@@ -151,25 +212,25 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 
     public double MouthWidth => ActivePreviewPhoneme.ToUpperInvariant() switch
     {
-        "A" => 54,
+        "AE" or "A" => 54,
         "E" => 66,
         "I" => 58,
         "O" => 40,
-        "U" => 28,
-        "S/F" => 56,
-        "CERRADA" => 46,
+        "QW" or "U" => 28,
+        "FV" or "S/F" => 56,
+        "BMP" or "CERRADA" => 46,
         _ => 50
     };
 
     public double MouthHeight => ActivePreviewPhoneme.ToUpperInvariant() switch
     {
-        "A" => 42,
+        "AE" or "A" => 42,
         "E" => 22,
         "I" => 14,
         "O" => 40,
-        "U" => 26,
-        "S/F" => 12,
-        "CERRADA" => 6,
+        "QW" or "U" => 26,
+        "FV" or "S/F" => 12,
+        "BMP" or "CERRADA" => 6,
         _ => 28
     };
 
@@ -190,13 +251,17 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         PhonemeAudioEngine? audioEngine = null,
         IVoiceProfileService? voiceProfileService = null,
         Action<Action>? uiDispatcher = null,
-        int calibrationDurationMs = 1200)
+        int calibrationDurationMs = 1200,
+        IAvatarProfileService? avatarProfileService = null,
+        IMediaDecoder? mediaDecoder = null)
     {
         _settingsService = settingsService ?? throw new ArgumentNullException(nameof(settingsService));
         Loc = localizationService ?? throw new ArgumentNullException(nameof(localizationService));
         _themeService = themeService ?? throw new ArgumentNullException(nameof(themeService));
         _audioEngine = audioEngine;
         _voiceProfileService = voiceProfileService;
+        _avatarProfileService = avatarProfileService;
+        _mediaDecoder = mediaDecoder ?? new SkiaMediaDecoder();
         _uiDispatcher = uiDispatcher ?? (action => Dispatcher.UIThread.Post(action));
         _calibrationDurationMs = Math.Clamp(calibrationDurationMs, 20, 5000);
 
@@ -222,6 +287,17 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         {
             PopulateDefaultPhonemeItems();
         }
+
+        _avatarProfile = _avatarProfileService is not null
+            ? _avatarProfileService.LoadOrCreateDefault(loaded.LastAvatarPath)
+            : AvatarProfile.CreateDefault();
+
+        _activePose = _avatarProfile.Poses.FirstOrDefault(p =>
+                          string.Equals(p.Id, _avatarProfile.DefaultPoseId, StringComparison.OrdinalIgnoreCase))
+                      ?? _avatarProfile.Poses[0];
+
+        RebuildPoseItems();
+        ActivatePose(_activePose, persistSelection: false);
 
         StatusMessage = Loc["Status.Ready"];
     }
@@ -308,6 +384,178 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         }
     }
 
+    private void RebuildPoseItems()
+    {
+        Poses.Clear();
+        foreach (var pose in _avatarProfile.Poses)
+        {
+            bool isActive = string.Equals(pose.Id, _activePose.Id, StringComparison.OrdinalIgnoreCase);
+            Poses.Add(new PoseItemViewModel(pose.Id, pose.Name, FormatPoseMediaSummary(pose), isActive));
+        }
+
+        OnPropertyChanged(nameof(CanDeleteActivePose));
+    }
+
+    private string FormatPoseMediaSummary(PoseDefinition pose)
+    {
+        if (pose.BodySourcePaths.Count == 0)
+            return Loc["Poses.DefaultBodyBadge"];
+
+        if (pose.BodyMediaType == BodyMediaType.PngSequence)
+            return $"PNG Seq ({pose.BodySourcePaths.Count}f @ {pose.Fps:F0} FPS)";
+
+        return $"{pose.BodyMediaType}: {Path.GetFileName(pose.BodySourcePaths[0])}";
+    }
+
+    private void RebuildMouthSlots()
+    {
+        MouthSlots.Clear();
+        var phonemes = PhonemeItems.Count > 0
+            ? PhonemeItems.Select(p => (p.PhonemeId, p.PhonemeName)).ToList()
+            : _avatarProfile.Phonemes.Select(p => (p.Id, p.Name)).ToList();
+
+        foreach (var (id, name) in phonemes)
+        {
+            _avatarProfile.DefaultMouthPaths.TryGetValue(id, out var basePath);
+            _activePose.MouthOverrides.TryGetValue(id, out var overridePath);
+            MouthSlots.Add(new MouthSlotViewModel(Loc, id, name, basePath, overridePath));
+        }
+    }
+
+    private void ActivatePose(PoseDefinition pose, bool persistSelection)
+    {
+        _activePose = pose;
+        _isUpdatingPoseFields = true;
+        try
+        {
+            ActivePoseId = pose.Id;
+            ActivePoseName = pose.Name;
+            ActivePoseFps = pose.Fps;
+            IsPngSequencePose = pose.BodyMediaType == BodyMediaType.PngSequence;
+            ActiveBodySummary = FormatPoseMediaSummary(pose);
+
+            MouthOffsetX = pose.MouthTransform.OffsetX;
+            MouthOffsetY = pose.MouthTransform.OffsetY;
+            MouthScaleX = pose.MouthTransform.ScaleX;
+            MouthScaleY = pose.MouthTransform.ScaleY;
+            MouthRotationDegrees = pose.MouthTransform.RotationDegrees;
+        }
+        finally
+        {
+            _isUpdatingPoseFields = false;
+        }
+
+        foreach (var item in Poses)
+        {
+            item.IsActive = string.Equals(item.PoseId, pose.Id, StringComparison.OrdinalIgnoreCase);
+            if (item.IsActive)
+            {
+                item.Name = pose.Name;
+                item.MediaSummary = ActiveBodySummary;
+            }
+        }
+
+        LoadActivePoseBodyMedia();
+        RebuildMouthSlots();
+        ResolveActiveMouthBitmap();
+
+        if (persistSelection)
+        {
+            _avatarProfile.DefaultPoseId = pose.Id;
+            SaveAvatarProfile();
+        }
+    }
+
+    private void LoadActivePoseBodyMedia()
+    {
+        ClearBodyBitmaps();
+
+        if (_activePose.BodySourcePaths.Count == 0)
+        {
+            _bodyLoopPlayer.LoadClip(null);
+            CurrentBodyBitmap = null;
+            OnPropertyChanged(nameof(HasCustomBody));
+            OnPropertyChanged(nameof(IsBodyAnimated));
+            return;
+        }
+
+        try
+        {
+            var clip = _mediaDecoder.Decode(_activePose.BodySourcePaths, _activePose.Fps);
+            foreach (var frame in clip.Frames)
+            {
+                _bodyFrameBitmaps.Add(AvaloniaBitmapConverter.ToWriteableBitmap(frame));
+            }
+
+            _bodyLoopPlayer.LoadClip(clip);
+            CurrentBodyBitmap = _bodyFrameBitmaps.Count > 0 ? _bodyFrameBitmaps[0] : null;
+        }
+        catch
+        {
+            _bodyLoopPlayer.LoadClip(null);
+            CurrentBodyBitmap = null;
+            StatusMessage = Loc["Poses.MediaErrorToast"];
+        }
+
+        OnPropertyChanged(nameof(HasCustomBody));
+        OnPropertyChanged(nameof(IsBodyAnimated));
+    }
+
+    private void ClearBodyBitmaps()
+    {
+        CurrentBodyBitmap = null;
+        foreach (var bmp in _bodyFrameBitmaps)
+        {
+            bmp.Dispose();
+        }
+
+        _bodyFrameBitmaps.Clear();
+    }
+
+    public void AdvanceBodyAnimation(double deltaMs)
+    {
+        if (!_bodyLoopPlayer.IsAnimated || _bodyFrameBitmaps.Count == 0)
+            return;
+
+        if (_bodyLoopPlayer.Advance(deltaMs))
+        {
+            int idx = _bodyLoopPlayer.CurrentFrameIndex;
+            if (idx >= 0 && idx < _bodyFrameBitmaps.Count)
+            {
+                CurrentBodyBitmap = _bodyFrameBitmaps[idx];
+            }
+        }
+    }
+
+    private void ResolveActiveMouthBitmap()
+    {
+        var path = _avatarProfile.ResolveMouthPath(_activePose.Id, _activePhonemeId);
+        if (string.IsNullOrWhiteSpace(path))
+        {
+            CurrentMouthBitmap = null;
+            OnPropertyChanged(nameof(HasCustomMouth));
+            return;
+        }
+
+        if (!_mouthBitmapCache.TryGetValue(path, out var cached))
+        {
+            var loaded = AvaloniaBitmapConverter.TryLoadBitmap(path);
+            if (loaded is not null)
+            {
+                _mouthBitmapCache[path] = loaded;
+                cached = loaded;
+            }
+        }
+
+        CurrentMouthBitmap = cached;
+        OnPropertyChanged(nameof(HasCustomMouth));
+    }
+
+    private void SaveAvatarProfile()
+    {
+        _avatarProfileService?.Save(_avatarProfile);
+    }
+
     private void OnPhonemeDetected(object? sender, PhonemeDetectionResult result)
     {
         _uiDispatcher(() =>
@@ -318,7 +566,9 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             CurrentVolumeDb = result.VolumeDb;
             CurrentVolumePercent = result.VolumeNormalized * 100.0;
             IsAboveNoiseGate = result.IsAboveNoiseGate;
+            _activePhonemeId = result.DetectedPhonemeId;
             ActivePreviewPhoneme = result.DetectedPhonemeName;
+            ResolveActiveMouthBitmap();
 
             foreach (var score in result.Scores)
             {
@@ -363,9 +613,22 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(StageStatusLabel));
         OnPropertyChanged(nameof(MicButtonLabel));
         OnPropertyChanged(nameof(MicStatusLabel));
-        foreach (var item in PhonemeItems)
+        if (_activePose is not null)
         {
+            ActiveBodySummary = FormatPoseMediaSummary(_activePose);
+        }
+
+        foreach (var item in PhonemeItems)
             item.RefreshLabels();
+
+        foreach (var slot in MouthSlots)
+            slot.RefreshLabels();
+
+        foreach (var poseItem in Poses)
+        {
+            var pose = _avatarProfile.Poses.FirstOrDefault(p => p.Id == poseItem.PoseId);
+            if (pose is not null)
+                poseItem.MediaSummary = FormatPoseMediaSummary(pose);
         }
 
         StatusMessage = Loc["Status.Ready"];
@@ -469,6 +732,231 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     {
         OnPropertyChanged(nameof(MouthWidth));
         OnPropertyChanged(nameof(MouthHeight));
+    }
+
+    partial void OnActivePoseNameChanged(string value)
+    {
+        if (_isUpdatingPoseFields || string.IsNullOrWhiteSpace(value))
+            return;
+
+        _activePose.Name = value.Trim();
+        var item = Poses.FirstOrDefault(p => p.PoseId == _activePose.Id);
+        if (item is not null)
+            item.Name = _activePose.Name;
+
+        SaveAvatarProfile();
+    }
+
+    partial void OnActivePoseFpsChanged(double value)
+    {
+        if (_isUpdatingPoseFields)
+            return;
+
+        _activePose.Fps = Math.Clamp(value, 1.0, 60.0);
+        ActiveBodySummary = FormatPoseMediaSummary(_activePose);
+        var item = Poses.FirstOrDefault(p => p.PoseId == _activePose.Id);
+        if (item is not null)
+            item.MediaSummary = ActiveBodySummary;
+
+        if (_activePose.BodyMediaType == BodyMediaType.PngSequence)
+        {
+            LoadActivePoseBodyMedia();
+        }
+
+        SaveAvatarProfile();
+    }
+
+    partial void OnMouthOffsetXChanged(double value) => UpdateActiveMouthTransform();
+    partial void OnMouthOffsetYChanged(double value) => UpdateActiveMouthTransform();
+    partial void OnMouthScaleXChanged(double value) => UpdateActiveMouthTransform();
+    partial void OnMouthScaleYChanged(double value) => UpdateActiveMouthTransform();
+    partial void OnMouthRotationDegreesChanged(double value) => UpdateActiveMouthTransform();
+
+    private void UpdateActiveMouthTransform()
+    {
+        if (_isUpdatingPoseFields)
+            return;
+
+        _activePose.MouthTransform.OffsetX = MouthOffsetX;
+        _activePose.MouthTransform.OffsetY = MouthOffsetY;
+        _activePose.MouthTransform.ScaleX = MouthScaleX;
+        _activePose.MouthTransform.ScaleY = MouthScaleY;
+        _activePose.MouthTransform.RotationDegrees = MouthRotationDegrees;
+        SaveAvatarProfile();
+    }
+
+    public void NudgeMouthPosition(double deltaX, double deltaY)
+    {
+        MouthOffsetX = Math.Clamp(Math.Round(MouthOffsetX + deltaX, 1), -300, 300);
+        MouthOffsetY = Math.Clamp(Math.Round(MouthOffsetY + deltaY, 1), -300, 300);
+    }
+
+    [RelayCommand]
+    private void ResetMouthTransform()
+    {
+        MouthOffsetX = 0;
+        MouthOffsetY = 52;
+        MouthScaleX = 1.0;
+        MouthScaleY = 1.0;
+        MouthRotationDegrees = 0;
+    }
+
+    [RelayCommand]
+    private void SelectPose(string poseId)
+    {
+        var found = _avatarProfile.Poses.FirstOrDefault(p =>
+            string.Equals(p.Id, poseId, StringComparison.OrdinalIgnoreCase));
+        if (found is not null)
+        {
+            ActivatePose(found, persistSelection: true);
+        }
+    }
+
+    [RelayCommand]
+    private void AddPose()
+    {
+        var name = string.IsNullOrWhiteSpace(NewPoseName)
+            ? $"Pose {_avatarProfile.Poses.Count + 1}"
+            : NewPoseName.Trim();
+
+        var pose = new PoseDefinition
+        {
+            Id = Guid.NewGuid().ToString("N")[..8],
+            Name = name,
+            BodyMediaType = BodyMediaType.StaticPng,
+            Fps = 24.0,
+            MouthTransform = new MouthTransform { OffsetX = 0, OffsetY = 52, ScaleX = 1.0, ScaleY = 1.0, RotationDegrees = 0 }
+        };
+
+        _avatarProfile.Poses.Add(pose);
+        NewPoseName = string.Empty;
+        RebuildPoseItems();
+        ActivatePose(pose, persistSelection: true);
+    }
+
+    [RelayCommand]
+    private void DuplicateSelectedPose()
+    {
+        var copy = new PoseDefinition
+        {
+            Id = Guid.NewGuid().ToString("N")[..8],
+            Name = $"{_activePose.Name} (Copy)",
+            BodyMediaType = _activePose.BodyMediaType,
+            BodySourcePaths = new List<string>(_activePose.BodySourcePaths),
+            Fps = _activePose.Fps,
+            MouthTransform = new MouthTransform
+            {
+                OffsetX = _activePose.MouthTransform.OffsetX,
+                OffsetY = _activePose.MouthTransform.OffsetY,
+                ScaleX = _activePose.MouthTransform.ScaleX,
+                ScaleY = _activePose.MouthTransform.ScaleY,
+                RotationDegrees = _activePose.MouthTransform.RotationDegrees
+            },
+            MouthOverrides = new Dictionary<string, string>(_activePose.MouthOverrides, StringComparer.OrdinalIgnoreCase)
+        };
+
+        _avatarProfile.Poses.Add(copy);
+        RebuildPoseItems();
+        ActivatePose(copy, persistSelection: true);
+    }
+
+    [RelayCommand]
+    private void DeleteSelectedPose()
+    {
+        if (_avatarProfile.Poses.Count <= 1)
+            return;
+
+        _avatarProfile.Poses.Remove(_activePose);
+        var next = _avatarProfile.Poses[0];
+        RebuildPoseItems();
+        ActivatePose(next, persistSelection: true);
+    }
+
+    public bool AssignBodyFiles(IReadOnlyList<string> filePaths)
+    {
+        if (filePaths is null || filePaths.Count == 0)
+            return false;
+
+        var valid = filePaths.Where(p => !string.IsNullOrWhiteSpace(p) && File.Exists(p)).ToList();
+        if (valid.Count == 0)
+            return false;
+
+        _activePose.BodySourcePaths = valid;
+        _activePose.BodyMediaType = _mediaDecoder.DetectMediaType(valid);
+        IsPngSequencePose = _activePose.BodyMediaType == BodyMediaType.PngSequence;
+        ActiveBodySummary = FormatPoseMediaSummary(_activePose);
+
+        var poseItem = Poses.FirstOrDefault(p => p.PoseId == _activePose.Id);
+        if (poseItem is not null)
+            poseItem.MediaSummary = ActiveBodySummary;
+
+        LoadActivePoseBodyMedia();
+        SaveAvatarProfile();
+        StatusMessage = HasCustomBody ? Loc["Poses.MediaLoadedToast"] : Loc["Poses.MediaErrorToast"];
+        return HasCustomBody;
+    }
+
+    [RelayCommand]
+    private void ClearBodyMedia()
+    {
+        _activePose.BodySourcePaths.Clear();
+        _activePose.BodyMediaType = BodyMediaType.StaticPng;
+        IsPngSequencePose = false;
+        ActiveBodySummary = FormatPoseMediaSummary(_activePose);
+
+        var poseItem = Poses.FirstOrDefault(p => p.PoseId == _activePose.Id);
+        if (poseItem is not null)
+            poseItem.MediaSummary = ActiveBodySummary;
+
+        LoadActivePoseBodyMedia();
+        SaveAvatarProfile();
+    }
+
+    public void AssignBaseMouthFile(string phonemeId, string filePath)
+    {
+        if (string.IsNullOrWhiteSpace(phonemeId) || string.IsNullOrWhiteSpace(filePath) || !File.Exists(filePath))
+            return;
+
+        _avatarProfile.DefaultMouthPaths[phonemeId] = filePath;
+        _mouthBitmapCache.Remove(filePath);
+
+        var slot = MouthSlots.FirstOrDefault(s => string.Equals(s.PhonemeId, phonemeId, StringComparison.OrdinalIgnoreCase));
+        if (slot is not null)
+            slot.BasePath = filePath;
+
+        ResolveActiveMouthBitmap();
+        SaveAvatarProfile();
+    }
+
+    public void AssignPoseMouthOverrideFile(string phonemeId, string filePath)
+    {
+        if (string.IsNullOrWhiteSpace(phonemeId) || string.IsNullOrWhiteSpace(filePath) || !File.Exists(filePath))
+            return;
+
+        _activePose.MouthOverrides[phonemeId] = filePath;
+        _mouthBitmapCache.Remove(filePath);
+
+        var slot = MouthSlots.FirstOrDefault(s => string.Equals(s.PhonemeId, phonemeId, StringComparison.OrdinalIgnoreCase));
+        if (slot is not null)
+            slot.OverridePath = filePath;
+
+        ResolveActiveMouthBitmap();
+        SaveAvatarProfile();
+    }
+
+    [RelayCommand]
+    private void ClearPoseMouthOverride(string phonemeId)
+    {
+        if (string.IsNullOrWhiteSpace(phonemeId))
+            return;
+
+        _activePose.MouthOverrides.Remove(phonemeId);
+        var slot = MouthSlots.FirstOrDefault(s => string.Equals(s.PhonemeId, phonemeId, StringComparison.OrdinalIgnoreCase));
+        if (slot is not null)
+            slot.OverridePath = null;
+
+        ResolveActiveMouthBitmap();
+        SaveAvatarProfile();
     }
 
     [RelayCommand]
@@ -585,6 +1073,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         _audioEngine.VoiceProfile.Phonemes.Add(sample);
         PhonemeItems.Add(new PhonemeCalibrationItemViewModel(Loc, sample.PhonemeId, sample.PhonemeName, false, false));
         _voiceProfileService?.Save(_audioEngine.VoiceProfile);
+        RebuildMouthSlots();
         NewPhonemeName = string.Empty;
         StatusMessage = Loc["Settings.SavedToast"];
     }
@@ -609,6 +1098,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         }
 
         _voiceProfileService?.Save(_audioEngine.VoiceProfile);
+        RebuildMouthSlots();
         StatusMessage = Loc["Settings.SavedToast"];
     }
 
@@ -622,10 +1112,16 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     [RelayCommand]
     private void SelectPreviewPhoneme(string phoneme)
     {
-        if (!string.IsNullOrWhiteSpace(phoneme))
-        {
-            ActivePreviewPhoneme = phoneme;
-        }
+        if (string.IsNullOrWhiteSpace(phoneme))
+            return;
+
+        var match = PhonemeItems.FirstOrDefault(p =>
+            string.Equals(p.PhonemeName, phoneme, StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(p.PhonemeId, phoneme, StringComparison.OrdinalIgnoreCase));
+
+        _activePhonemeId = match?.PhonemeId ?? phoneme.Trim().ToLowerInvariant();
+        ActivePreviewPhoneme = match?.PhonemeName ?? phoneme;
+        ResolveActiveMouthBitmap();
     }
 
     [RelayCommand]
@@ -660,5 +1156,13 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             _audioEngine.PhonemeDetected -= OnPhonemeDetected;
             _audioEngine.Dispose();
         }
+
+        ClearBodyBitmaps();
+        foreach (var bmp in _mouthBitmapCache.Values)
+        {
+            bmp.Dispose();
+        }
+
+        _mouthBitmapCache.Clear();
     }
 }

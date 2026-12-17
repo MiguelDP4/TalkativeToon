@@ -41,6 +41,36 @@ public sealed class AvatarProfile
     public Dictionary<string, string> DefaultMouthPaths { get; set; } = new(StringComparer.OrdinalIgnoreCase);
     public List<PoseDefinition> Poses { get; set; } = new();
 
+    public static AvatarProfile CreateDefault() => new()
+    {
+        Id = "default",
+        Name = "Default Avatar",
+        DefaultPoseId = "normal",
+        Phonemes = new List<PhonemeDefinition>
+        {
+            new() { Id = "bmp", Name = "BMP", IsSilence = true },
+            new() { Id = "ae", Name = "AE" },
+            new() { Id = "cdgknstxyz", Name = "CDGKNSTXYZ" },
+            new() { Id = "r", Name = "R" },
+            new() { Id = "th", Name = "TH" },
+            new() { Id = "o", Name = "O" },
+            new() { Id = "qw", Name = "QW" },
+            new() { Id = "l", Name = "L" },
+            new() { Id = "fv", Name = "FV" }
+        },
+        Poses = new List<PoseDefinition>
+        {
+            new()
+            {
+                Id = "normal",
+                Name = "Normal",
+                BodyMediaType = BodyMediaType.StaticPng,
+                Fps = 24.0,
+                MouthTransform = new MouthTransform { OffsetX = 0, OffsetY = 52, ScaleX = 1.0, ScaleY = 1.0, RotationDegrees = 0 }
+            }
+        }
+    };
+
     /// <summary>
     /// Resolves the mouth sprite path for a given pose and phoneme,
     /// falling back from pose-specific override to the avatar's default mouth set.

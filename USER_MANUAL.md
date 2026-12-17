@@ -52,7 +52,24 @@ En la pestaña **Audio y Voz** (o desde el botón superior **Iniciar Micrófono*
 
 ---
 
-### 4. Configuración: Tema, Idioma y Persistencia
+### 4. Poses, Cuerpos Animados y Herencia de Bocas (Capas Independientes)
+En la pestaña **Poses y Capas**:
+1. **Gestión de Poses:** Crea nuevas poses (ej. *Normal*, *Feliz*, *Enojada*), duplícalas, renómbralas o elimínalas. Haz clic en cualquier pose para activarla al instante.
+2. **Capa de Cuerpo (Loop continuo):**
+   - **Cargar PNG / WebP / APNG / GIF:** Selecciona una imagen estática o animación con transparencia (**WebP animado** y **APNG** recomendados por calidad y transparencia suave).
+   - **Cargar Secuencia PNG:** Selecciona múltiples archivos `.png` numerados y ajusta la **Velocidad de Secuencia (FPS)** (1 a 60 FPS).
+   - **Usar Avatar por Defecto:** Quita el cuerpo personalizado y regresa al avatar integrado.
+   - Si el cuerpo es animado, correrá en **bucle infinito** sin reiniciarse nunca cuando cambie la boca.
+3. **Posición y Escala de la Boca (por Pose):**
+   - Ajusta `Posición X`, `Posición Y`, `Escala X`, `Escala Y` y `Rotación (°)` independientemente para cada pose, o **arrastra la boca directamente con el ratón** sobre la vista previa en la pestaña *Escenario (Stage)*.
+4. **Bocas por Fonema (Herencia Base → Pose):**
+   - Presiona **Base** junto a cualquier fonema para asignar su PNG/WebP global (heredado automáticamente por todas las poses).
+   - Presiona **Pose** si deseas sobrescribir ese fonema solo en la pose activa, o **Heredar** para eliminar la sobrescritura.
+   - Si un fonema no tiene imagen personalizada, se muestra automáticamente la boca vectorial integrada.
+
+---
+
+### 5. Configuración: Tema, Idioma y Persistencia
 En la pestaña **Configuración**:
 - **Tema visual (Kroma Lab):** Cambia al instante entre **Oscuro (Cyber-Industrial)**, **Claro (Corporativo)** o **Seguir tema del sistema**.
 - **Idioma:** Por defecto está en **Automático (Idioma del sistema)** (si tu Windows/Linux está en español, inicia en español; en otro caso, en inglés). Puedes cambiar manualmente entre **Español** e **English** en cualquier momento sin reiniciar.
@@ -117,7 +134,24 @@ In the **Audio & Voice** tab (or using the top **Start Microphone** button):
 
 ---
 
-### 4. Settings: Theme, Language & Persistence
+### 4. Poses, Animated Bodies & Mouth Inheritance (Independent Layers)
+In the **Poses & Layers** tab:
+1. **Manage Poses:** Create new poses (e.g., *Normal*, *Happy*, *Angry*), duplicate, rename, or delete them. Click any pose to switch to it immediately.
+2. **Body Layer (Continuous Loop):**
+   - **Load PNG / WebP / APNG / GIF:** Pick a static image or alpha-transparent animation (**animated WebP** and **APNG** are recommended for best quality and smooth edges).
+   - **Load PNG Sequence:** Select multiple numbered `.png` files and adjust **Sequence Speed (FPS)** (1–60 FPS).
+   - **Use Default Avatar:** Clear the custom body to return to the built-in avatar.
+   - Animated bodies loop seamlessly forever and never restart when your mouth changes phonemes.
+3. **Mouth Position & Scale (Per Pose):**
+   - Tune `Offset X`, `Offset Y`, `Scale X`, `Scale Y`, and `Rotation (°)` independently per pose, or **drag the mouth directly with your mouse** on the preview canvas in the *Stage Window* tab.
+4. **Phoneme Mouths (Base → Pose Inheritance):**
+   - Click **Base** next to any phoneme to assign a default PNG/WebP sprite inherited by all poses.
+   - Click **Pose** to override that phoneme only for the active pose, or **Inherit** to revert to the Base sprite.
+   - Unassigned phonemes automatically display the built-in vector mouth.
+
+---
+
+### 5. Settings: Theme, Language & Persistence
 In the **Settings** tab:
 - **Visual Theme (Kroma Lab):** Switch live between **Dark (Cyber-Industrial)**, **Light (Clean Corporate)**, or **Follow System Theme**.
 - **Language:** Defaults to **Automatic (System Language)** (uses Spanish on Spanish OS installations and English otherwise). You can switch manually between **Español** and **English** live without restarting.

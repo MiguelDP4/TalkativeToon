@@ -15,27 +15,34 @@
         WindowStartupLocation="CenterScreen">
 
   <Grid HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
-    <!-- Character Container (Body Layer + Independent Mouth Layer) -->
+    <!-- Character Container (Independent Body Layer + Independent Mouth Layer) -->
     <Grid HorizontalAlignment="Center"
           VerticalAlignment="Center"
-          Width="320"
-          Height="360"
+          Width="360"
+          Height="380"
           RenderTransformOrigin="50%,50%">
       <Grid.RenderTransform>
         <ScaleTransform ScaleX="{Binding StageCharacterScaleX}" ScaleY="1" />
       </Grid.RenderTransform>
 
-      <!-- Placeholder Body Layer (will hold PNG / WebP / APNG / PNG-seq / GIF / Video in Phase 3) -->
+      <!-- LAYER 1: Custom Animated/Static Body -->
+      <Image Source="{Binding CurrentBodyBitmap}"
+             Stretch="Uniform"
+             IsVisible="{Binding HasCustomBody}"
+             HorizontalAlignment="Center"
+             VerticalAlignment="Center" />
+
+      <!-- LAYER 1 (Fallback): Built-in Kroma Lab Default Avatar Body -->
       <Border Width="240"
               Height="260"
               CornerRadius="120,120,76,76"
               Background="#1B3B6F"
               BorderBrush="#1C7293"
               BorderThickness="4"
+              IsVisible="{Binding !HasCustomBody}"
               VerticalAlignment="Center"
               HorizontalAlignment="Center">
         <Grid>
-          <!-- Eyes -->
           <StackPanel Orientation="Horizontal"
                       HorizontalAlignment="Center"
                       VerticalAlignment="Top"
@@ -55,26 +62,27 @@
         </Grid>
       </Border>
 
-      <!-- Independent Mouth Layer (9 Default Animation Visemes) -->
-      <controls:DefaultMouthView Phoneme="{Binding ActivePreviewPhoneme}"
-                                 HorizontalAlignment="Center"
-                                 VerticalAlignment="Center"
-                                 Margin="0,104,0,0" />
+      <!-- LAYER 2: Independent Mouth Layer with per-pose Transform -->
+      <Grid HorizontalAlignment="Center"
+            VerticalAlignment="Center"
+            RenderTransformOrigin="50%,50%">
+        <Grid.RenderTransform>
+          <TransformGroup>
+            <ScaleTransform ScaleX="{Binding MouthScaleX}" ScaleY="{Binding MouthScaleY}" />
+            <RotateTransform Angle="{Binding MouthRotationDegrees}" />
+            <TranslateTransform X="{Binding MouthOffsetX}" Y="{Binding MouthOffsetY}" />
+          </TransformGroup>
+        </Grid.RenderTransform>
 
-      <!-- Active Phoneme Pill Badge (subtle helper in Phase 1) -->
-      <Border Background="#CC0D1224"
-              BorderBrush="#1C7293"
-              BorderThickness="1"
-              CornerRadius="12"
-              Padding="12,4"
-              HorizontalAlignment="Center"
-              VerticalAlignment="Bottom"
-              Margin="0,0,0,8">
-        <TextBlock Text="{Binding ActivePreviewPhoneme}"
-                   Foreground="#FFFFFF"
-                   FontWeight="SemiBold"
-                   FontSize="13" />
-      </Border>
+        <Image Source="{Binding CurrentMouthBitmap}"
+               Stretch="Uniform"
+               Width="120"
+               Height="78"
+               IsVisible="{Binding HasCustomMouth}" />
+
+        <controls:DefaultMouthView Phoneme="{Binding ActivePreviewPhoneme}"
+                                   IsVisible="{Binding !HasCustomMouth}" />
+      </Grid>
     </Grid>
   </Grid>
 </Window>

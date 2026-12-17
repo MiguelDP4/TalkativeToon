@@ -9,35 +9,30 @@
 ### 1. Visión General
 **TalkativeToon** es una aplicación multiplataforma (Windows y Linux) desarrollada en **C# (.NET 8 LTS)** con **Avalonia UI 11.2.5** para creadores de contenido *PNGTuber*. Separa la capa del cuerpo (estático o animado en bucle) de la capa de la boca, controlando esta última en tiempo real mediante análisis espectral (**MFCC**, sin modelos de IA locales).
 
-### 2. Arquitectura Actual (Fase 2)
+### 2. Arquitectura Actual (Fase 3)
 La solución `TalkativeToon.sln` se compone de los siguientes proyectos:
-- **`src/TalkativeToon.Core`**:
-  - `Models/Enums.cs`: Enumeraciones de dominio (`AppThemePreference`, `LanguagePreference`, `StageBackgroundMode`, `BodyMediaType`, `HotkeyTriggerMode`).
-  - `Models/AppSettings.cs`: Configuración persistente del usuario con normalización y validación de rangos (`Normalize()`, `Clone()`).
-  - `Models/AvatarProfile.cs`: Modelos de avatar, fonemas, poses, transformaciones de boca y lógica de herencia de bocas (`ResolveMouthPath()`).
-  - `Models/VoiceProfile.cs`: Modelo de Perfil de Voz desacoplado del avatar (`PhonemeSample` con centroide MFCC y ZCR promedio).
-  - `Theme/KromaPalette.cs`: Tokens de color oficiales de **Kroma Lab (`kromalab.gt`)** para Modo Oscuro, Modo Claro y fondos Chroma del Stage.
-  - `Services/ISettingsService.cs` & `JsonSettingsService.cs`: Persistencia atómica en JSON (`%APPDATA%/TalkativeToon/settings.json` en Windows; `~/.config/TalkativeToon/settings.json` en Linux).
-  - `Services/IVoiceProfileService.cs` & `JsonVoiceProfileService.cs`: Persistencia independiente de Perfiles de Voz (`voice-profiles/*.voice.json`).
-  - `Localization/ILocalizationService.cs`, `LocalizationService.cs`, `TranslationCatalog.cs`: Sistema bilingüe (`es` / `en`) con detección automática del SO y actualización reactiva en vivo.
-- **`src/TalkativeToon.Audio`**:
-  - `Dsp/MfccExtractor.cs`: Extractor espectral 100% C# puro (Pre-énfasis, ventana Hann, FFT Radix-2, banco de 26 filtros Mel, DCT-II para 13 MFCC invariantes a volumen, RMS/dB y Zero-Crossing Rate). **Cero modelos de IA locales.**
-  - `Dsp/PhonemeClassifier.cs`: Clasificación por similitud coseno contra centroides calibrados (con heurística de respaldo antes de calibrar), *Noise Gate*, *Hold Time*, margen de histéresis y *Silence Release Time*.
-  - `Dsp/VoiceCalibrator.cs`: Acumulación de frames sobre el *Noise Gate* y cálculo de centroides MFCC/ZCR por fonema.
-  - `Capture/IAudioCaptureService.cs` & `MiniAudioCaptureService.cs`: Captura de micrófono multiplataforma con **MiniAudio (`SoundFlow 1.4.2`)** (WASAPI en Windows; PipeWire/PulseAudio/ALSA en Linux).
-  - `Pipeline/PhonemeAudioEngine.cs`: Pipeline de ventanas solapadas (`512` muestras, salto `256` ≈ 16 ms a 16 kHz) que conecta captura, calibración y clasificación en tiempo real.
-- **`src/TalkativeToon.App`**:
-  - `Styles/KromaTheme.axaml` & `Services/ThemeService.cs`: Tema **Kroma Lab** (Oscuro por defecto, Claro y Sistema).
-  - `ViewModels/MainWindowViewModel.cs` & `PhonemeCalibrationItemViewModel.cs`: Control en vivo de micrófono, medidor de volumen en dB, barras de similitud por fonema, calibración guiada y gestión de fonemas personalizados.
-  - `Views/MainWindow.axaml(.cs)` & `Views/StageWindow.axaml(.cs)`: Panel de Control, avatar integrado por defecto de prueba y Ventana Stage para OBS.
-- **`tests/TalkativeToon.Tests.Unit`** y **`tests/TalkativeToon.Tests.Integration`**:
-  - Pruebas unitarias de Core, DSP/MFCC, Clasificador, Calibrador y ViewModels; pruebas de integración de persistencia, pipeline de audio completo y Avalonia Headless UI.
+- **`src/TalkativeToon.Core`**: Modelos de dominio (`AppSettings`, `AvatarProfile`, `PoseDefinition`, `VoiceProfile`), tokens `KromaPalette`, servicios JSON atómicos (`JsonSettingsService`, `JsonVoiceProfileService`, `JsonAvatarProfileService`) y sistema bilingüe `LocalizationService` (`es` / `en`).
+- **`src/TalkativeToon.Audio`**: Motor espectral 100% C# puro (`MfccExtractor`, `PhonemeClassifier`, `VoiceCalibrator`, `PhonemeAudioEngine`) y captura multiplataforma con **MiniAudio (`SoundFlow 1.4.2`)**. **Cero modelos de IA locales.**
+- **`src/TalkativeToon.Media`**:
+  - `Models/DecodedMediaClip.cs`: Frames decodificados en 32-bit BGRA8888 con canal alfa y duración por frame.
+  - `Decoders/IMediaDecoder.cs` & `SkiaMediaDecoder.cs`: Decodificación multiplataforma con `SkiaSharp 2.88.9` de **PNG estático, WebP animado, APNG, GIF y Secuencias de PNGs** con FPS configurable.
+  - `Playback/FrameLoopPlayer.cs`: Reproductor determinista en bucle continuo para el cuerpo, desacoplado de la capa de boca.
+- **`src/TalkativeToon.App`**: Tema **Kroma Lab**, Panel de Control (Stage, Audio y Voz, Poses y Capas, Configuración), control vectorial `DefaultMouthView` (9 visemas), renderizado por capas independientes (Cuerpo + Boca con transformaciones por pose y arrastre directo) y Ventana Stage para OBS.
+- **`tests/TalkativeToon.Tests.Unit`** y **`tests/TalkativeToon.Tests.Integration`**: 54 pruebas automatizadas (unitarias + integración + Avalonia Headless).
 
 ### 3. Estrategia de Ramas (Git Flow)
 - `development`: Rama principal de integración donde caen todos los cambios, features y pruebas.
 - `main`: Rama de producción estable; únicamente recibe código validado listo para lanzamiento desde `development`.
 
 ### 4. Registro de Cambios (Changelog Técnico)
+
+#### [0.3.0] - 2026-12-16 — Fase 3: Motor Multimedia, Capas Independientes, Poses, Herencia de Bocas y Posicionamiento Visual
+- **Nuevo módulo `TalkativeToon.Media`:** Decodificación nativa con `SkiaSharp` (con canal alfa RGBA completo) de **PNG estático, WebP animado, APNG, GIF y Secuencias de PNGs** (FPS configurable de 1 a 60 FPS) + reproductor en loop continuo `FrameLoopPlayer`.
+- **Capas independientes en tiempo real:** Un timer a 60 FPS avanza la animación del cuerpo en bucle sin interrumpir ni reiniciar la secuencia cuando cambia el fonema de la boca.
+- **Gestión de Poses y persistencia (`JsonAvatarProfileService`):** Crear, renombrar, duplicar, eliminar y alternar poses con guardado automático en `avatars/default.avatar.json`.
+- **Herencia de bocas (Base → Pose):** Asignación de sprites PNG/WebP base por fonema y sobrescritura opcional por pose con botón rápido para volver a heredar (y respaldo automático en el control vectorial `DefaultMouthView`).
+- **Posicionamiento visual por pose:** Sliders de `Offset X/Y`, `Escala X/Y` y `Rotación (°)` + arrastre directo con el ratón sobre el lienzo de vista previa.
+- **Calidad y pruebas:** 54/54 pruebas en verde (45 unitarias + 9 de integración), 0 advertencias, cobertura combinada del **91.4%** (`TalkativeToon.Core`: **96.7%**, `TalkativeToon.Audio`: **96.8%**, `TalkativeToon.Media`: **90.1%**, `TalkativeToon.App`: **88.0%**).
 
 #### [0.2.1] - 2026-12-16 — Set de 9 Visemas Clásicos de Animación e Ilustración Vectorial por Defecto
 - **Perfil de Voz por defecto actualizado (`SchemaVersion = 2`):** Se reemplazó la lista inicial por los **9 visemas estándar de animación**: `BMP` (silencio/cerrada), `AE`, `CDGKNSTXYZ`, `R`, `TH`, `O`, `QW`, `L` y `FV`, con actualización automática de perfiles `default` v1 sin calibrar.
@@ -69,29 +64,30 @@ La solución `TalkativeToon.sln` se compone de los siguientes proyectos:
 ### 1. Overview
 **TalkativeToon** is a cross-platform desktop application (Windows & Linux) built with **C# (.NET 8 LTS)** and **Avalonia UI 11.2.5** for *PNGTuber* content creators. It decouples the body layer (static or looping animation) from the mouth layer, driving real-time phoneme lip-sync via microphone spectral analysis (**MFCC**, zero local AI models).
 
-### 2. Current Architecture (Phase 2)
+### 2. Current Architecture (Phase 3)
 The `TalkativeToon.sln` solution consists of:
-- **`src/TalkativeToon.Core`**:
-  - `Models/Enums.cs`, `AppSettings.cs`, `AvatarProfile.cs`, `VoiceProfile.cs`: Core domain models, persistent settings with validation, mouth inheritance, and decoupled Voice Profiles.
-  - `Theme/KromaPalette.cs`: Official **Kroma Lab (`kromalab.gt`)** color tokens.
-  - `Services/JsonSettingsService.cs` & `JsonVoiceProfileService.cs`: Atomic JSON persistence for app settings and decoupled voice profiles.
-  - `Localization/LocalizationService.cs` & `TranslationCatalog.cs`: Bilingual ES/EN localization with automatic OS language detection and live switching.
-- **`src/TalkativeToon.Audio`**:
-  - `Dsp/MfccExtractor.cs`: Pure C# spectral feature extractor (Pre-emphasis, Hann window, Radix-2 FFT, 26-band Mel filterbank, DCT-II for 13 volume-invariant MFCCs, RMS/dB, and Zero-Crossing Rate). **Zero local AI models.**
-  - `Dsp/PhonemeClassifier.cs`: Cosine-similarity phoneme classifier with uncalibrated fallback heuristic, Noise Gate, Hold Time, Hysteresis Margin, and Silence Release Time.
-  - `Dsp/VoiceCalibrator.cs`: Guided per-phoneme MFCC/ZCR centroid calibrator.
-  - `Capture/MiniAudioCaptureService.cs`: Cross-platform microphone capture via **MiniAudio (`SoundFlow 1.4.2`)** (Windows WASAPI; Linux PipeWire/PulseAudio/ALSA).
-  - `Pipeline/PhonemeAudioEngine.cs`: Low-latency overlapping-frame pipeline (`512` samples, hop `256` ≈ 16 ms @ 16 kHz).
-- **`src/TalkativeToon.App`**:
-  - Kroma Lab Dark/Light theme, Control Panel with live Audio & Voice Profile Calibrator, built-in default test avatar, and OBS Stage Window.
-- **`tests/TalkativeToon.Tests.Unit`** & **`tests/TalkativeToon.Tests.Integration`**:
-  - Unit tests for Core, DSP/MFCC, Classifier, Calibrator, and ViewModels; integration tests for persistence, end-to-end audio pipeline, and Avalonia Headless UI.
+- **`src/TalkativeToon.Core`**: Domain models (`AppSettings`, `AvatarProfile`, `PoseDefinition`, `VoiceProfile`), `KromaPalette` tokens, atomic JSON services (`JsonSettingsService`, `JsonVoiceProfileService`, `JsonAvatarProfileService`), and bilingual `LocalizationService` (`es` / `en`).
+- **`src/TalkativeToon.Audio`**: Pure C# spectral engine (`MfccExtractor`, `PhonemeClassifier`, `VoiceCalibrator`, `PhonemeAudioEngine`) and cross-platform **MiniAudio (`SoundFlow 1.4.2`)** capture. **Zero local AI models.**
+- **`src/TalkativeToon.Media`**:
+  - `Models/DecodedMediaClip.cs`: 32-bit BGRA8888 alpha-preserving decoded frames with per-frame timing.
+  - `Decoders/SkiaMediaDecoder.cs`: Cross-platform `SkiaSharp 2.88.9` decoding for **static PNG, animated WebP, APNG, GIF, and configurable-FPS PNG sequences**.
+  - `Playback/FrameLoopPlayer.cs`: Seamless deterministic loop player for animated bodies, independent of the mouth layer.
+- **`src/TalkativeToon.App`**: **Kroma Lab** theme, Control Panel (Stage, Audio & Voice, Poses & Layers, Settings), 9-viseme vector `DefaultMouthView`, independent 2-layer rendering (Body + per-pose transformed Mouth with drag positioning), and OBS Stage Window.
+- **`tests/TalkativeToon.Tests.Unit`** & **`tests/TalkativeToon.Tests.Integration`**: 54 automated tests (unit + integration + Avalonia Headless).
 
 ### 3. Branching Strategy (Git Flow)
 - `development`: Primary integration branch where all features, fixes, and tests land.
 - `main`: Stable production branch; receives validated, release-ready code from `development`.
 
 ### 4. Technical Changelog
+
+#### [0.3.0] - 2026-12-16 — Phase 3: Media Engine, Independent Layers, Poses, Mouth Inheritance & Visual Positioning
+- **New `TalkativeToon.Media` module:** Native `SkiaSharp` decoding (full 32-bit RGBA alpha) for **static PNG, animated WebP, APNG, GIF, and PNG sequences** (1–60 FPS configurable) + `FrameLoopPlayer` seamless looping.
+- **Independent real-time layers:** A 60 FPS animation loop advances the body independently without ever resetting or interrupting when the mouth phoneme changes.
+- **Poses & Persistence (`JsonAvatarProfileService`):** Create, rename, duplicate, delete, and switch poses with automatic persistence in `avatars/default.avatar.json`.
+- **Mouth Inheritance (Base → Pose):** Assign base PNG/WebP mouth sprites per phoneme and optionally override per pose with one-click fallback to Base (and automatic fallback to the built-in vector `DefaultMouthView`).
+- **Visual Mouth Positioning per Pose:** Per-pose `Offset X/Y`, `Scale X/Y`, and `Rotation (°)` sliders plus direct mouse dragging on the preview canvas.
+- **Quality & Testing:** 54/54 tests passing (45 unit + 9 integration), 0 warnings, **91.4%** combined line coverage (`TalkativeToon.Core`: **96.7%**, `TalkativeToon.Audio`: **96.8%**, `TalkativeToon.Media`: **90.1%**, `TalkativeToon.App`: **88.0%**).
 
 #### [0.2.1] - 2026-12-16 — 9 Classic Animation Visemes & Default Vector Mouth Illustration
 - **Updated Default Voice Profile (`SchemaVersion = 2`):** Replaced initial list with the **9 standard animation visemes**: `BMP` (silence/closed), `AE`, `CDGKNSTXYZ`, `R`, `TH`, `O`, `QW`, `L`, and `FV`, with automatic upgrade for legacy uncalibrated v1 `default` profiles.
