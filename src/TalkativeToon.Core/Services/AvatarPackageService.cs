@@ -116,6 +116,13 @@ public sealed class ZipAvatarPackageService : IAvatarPackageService
                 portable.Poses.Add(poseCopy);
             }
 
+            foreach (var accessory in avatar.DanglingAccessories)
+            {
+                var accCopy = accessory.Clone();
+                accCopy.ImagePath = PackAsset(accessory.ImagePath, archive);
+                portable.DanglingAccessories.Add(accCopy);
+            }
+
             var manifestEntry = archive.CreateEntry(ManifestFileName, CompressionLevel.Optimal);
             using var writer = new StreamWriter(manifestEntry.Open());
             writer.Write(JsonSerializer.Serialize(portable, SerializerOptions));
@@ -195,6 +202,11 @@ public sealed class ZipAvatarPackageService : IAvatarPackageService
             }
 
             pose.MouthOverrides = resolvedOverrides;
+        }
+
+        foreach (var accessory in imported.DanglingAccessories)
+        {
+            accessory.ImagePath = ResolveAsset(accessory.ImagePath);
         }
 
         return imported;

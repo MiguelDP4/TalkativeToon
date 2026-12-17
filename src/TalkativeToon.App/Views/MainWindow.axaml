@@ -261,6 +261,30 @@
                           </TransformGroup>
                         </Grid.RenderTransform>
 
+                        <ItemsControl ItemsSource="{Binding DanglingAccessories}">
+                          <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate><Grid /></ItemsPanelTemplate>
+                          </ItemsControl.ItemsPanel>
+                          <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:DanglingAccessoryItemViewModel">
+                              <Grid IsVisible="{Binding IsBehindBody}" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                <Grid IsVisible="{Binding Enabled}" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                  <Grid.RenderTransform>
+                                    <TransformGroup>
+                                      <ScaleTransform ScaleX="{Binding Scale}" ScaleY="{Binding Scale}" />
+                                      <TranslateTransform X="{Binding AnchorX}" Y="{Binding AnchorY}" />
+                                    </TransformGroup>
+                                  </Grid.RenderTransform>
+                                  <Image Source="{Binding SolidBitmap}" Width="{Binding SolidDisplayWidth}" Height="{Binding SolidDisplayHeight}" Stretch="Uniform" IsVisible="{Binding IsSolidMode}" RenderTransformOrigin="50%,0%">
+                                    <Image.RenderTransform><RotateTransform Angle="{Binding CurrentAngleDegrees}" /></Image.RenderTransform>
+                                  </Image>
+                                  <Image Source="{Binding ClothBitmap}" Stretch="None" IsVisible="{Binding IsClothMode}" />
+                                </Grid>
+                              </Grid>
+                            </DataTemplate>
+                          </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
                         <Image Source="{Binding CurrentBodyBitmap}"
                                Stretch="Uniform"
                                IsVisible="{Binding HasCustomBody}"
@@ -316,6 +340,30 @@
                           <controls:DefaultMouthView Phoneme="{Binding ActivePreviewPhoneme}"
                                                      IsVisible="{Binding !HasCustomMouth}" />
                         </Grid>
+
+                        <ItemsControl ItemsSource="{Binding DanglingAccessories}">
+                          <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate><Grid /></ItemsPanelTemplate>
+                          </ItemsControl.ItemsPanel>
+                          <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:DanglingAccessoryItemViewModel">
+                              <Grid IsVisible="{Binding IsInFrontOfBody}" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                <Grid IsVisible="{Binding Enabled}" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                  <Grid.RenderTransform>
+                                    <TransformGroup>
+                                      <ScaleTransform ScaleX="{Binding Scale}" ScaleY="{Binding Scale}" />
+                                      <TranslateTransform X="{Binding AnchorX}" Y="{Binding AnchorY}" />
+                                    </TransformGroup>
+                                  </Grid.RenderTransform>
+                                  <Image Source="{Binding SolidBitmap}" Width="{Binding SolidDisplayWidth}" Height="{Binding SolidDisplayHeight}" Stretch="Uniform" IsVisible="{Binding IsSolidMode}" RenderTransformOrigin="50%,0%">
+                                    <Image.RenderTransform><RotateTransform Angle="{Binding CurrentAngleDegrees}" /></Image.RenderTransform>
+                                  </Image>
+                                  <Image Source="{Binding ClothBitmap}" Stretch="None" IsVisible="{Binding IsClothMode}" />
+                                </Grid>
+                              </Grid>
+                            </DataTemplate>
+                          </ItemsControl.ItemTemplate>
+                        </ItemsControl>
                       </Grid>
                     </Viewbox>
                   </Border>
@@ -975,7 +1023,7 @@
                                 CornerRadius="8"
                                 Padding="10,8"
                                 Margin="0,0,0,6">
-                          <Grid ColumnDefinitions="108,8,*,8,Auto,6,Auto,6,Auto">
+                          <Grid ColumnDefinitions="108,8,*,8,Auto,4,Auto,6,Auto,6,Auto">
                             <StackPanel Grid.Column="0" VerticalAlignment="Center">
                               <TextBlock Text="{Binding PhonemeName}"
                                          Foreground="{DynamicResource TextPrimaryBrush}"
@@ -1003,13 +1051,23 @@
 
                             <Button Grid.Column="6"
                                     Classes="kroma-secondary"
+                                    Padding="7,5"
+                                    FontSize="11"
+                                    IsVisible="{Binding HasBase}"
+                                    ToolTip.Tip="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Loc[Poses.ClearBaseTooltip]}"
+                                    Content="✕"
+                                    Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).ClearBaseMouthCommand}"
+                                    CommandParameter="{Binding PhonemeId}" />
+
+                            <Button Grid.Column="8"
+                                    Classes="kroma-secondary"
                                     Padding="10,5"
                                     FontSize="11"
                                     Content="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Loc[Poses.SetOverrideBtn]}"
                                     Tag="{Binding PhonemeId}"
                                     Click="OnAssignPoseMouthOverrideClick" />
 
-                            <Button Grid.Column="8"
+                            <Button Grid.Column="10"
                                     Classes="kroma-secondary"
                                     Padding="8,5"
                                     FontSize="11"
@@ -1029,7 +1087,234 @@
         </ScrollViewer>
       </TabItem>
 
-      <!-- TAB 3: SETTINGS -->
+      <!-- TAB 3: DANGLING ACCESSORIES (2D PHYSICS) -->
+      <TabItem Header="{Binding Loc[Nav.Dangling]}">
+        <ScrollViewer Padding="12,0,4,0">
+          <Grid ColumnDefinitions="0.9*,16,1.2*">
+            <!-- Left Column: List + 1-Click Add + Test Shake -->
+            <Border Grid.Column="0" Classes="kroma-card" VerticalAlignment="Top">
+              <StackPanel Spacing="12">
+                <StackPanel Spacing="4">
+                  <TextBlock Text="{Binding Loc[Dangling.SectionTitle]}"
+                             Foreground="{DynamicResource TextPrimaryBrush}"
+                             FontSize="16"
+                             FontWeight="Bold" />
+                  <TextBlock Text="{Binding Loc[Dangling.SectionDesc]}"
+                             Foreground="{DynamicResource TextSecondaryBrush}"
+                             TextWrapping="Wrap"
+                             FontSize="12" />
+                </StackPanel>
+
+                <WrapPanel Orientation="Horizontal">
+                  <Button Classes="kroma-primary"
+                          Margin="0,0,8,8"
+                          Content="{Binding Loc[Dangling.AddBtn]}"
+                          Click="OnAddDanglingAccessoryClick" />
+                  <Button Classes="kroma-secondary"
+                          Margin="0,0,8,8"
+                          IsEnabled="{Binding HasSelectedDanglingAccessory}"
+                          Content="{Binding Loc[Dangling.TestShakeBtn]}"
+                          Command="{Binding TestShakeDanglingCommand}" />
+                </WrapPanel>
+
+                <Border Background="{DynamicResource BgSurfaceElevatedBrush}"
+                        CornerRadius="8"
+                        Padding="12"
+                        IsVisible="{Binding HasNoDanglingAccessories}">
+                  <TextBlock Text="{Binding Loc[Dangling.EmptyHint]}"
+                             Foreground="{DynamicResource TextMutedBrush}"
+                             TextWrapping="Wrap"
+                             FontSize="12" />
+                </Border>
+
+                <ItemsControl ItemsSource="{Binding DanglingAccessories}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:DanglingAccessoryItemViewModel">
+                      <Button Classes="kroma-secondary"
+                              HorizontalAlignment="Stretch"
+                              HorizontalContentAlignment="Stretch"
+                              Margin="0,0,0,6"
+                              Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).SelectDanglingAccessoryCommand}"
+                              CommandParameter="{Binding Id}">
+                        <Grid ColumnDefinitions="*,Auto">
+                          <TextBlock Text="{Binding Name}"
+                                     Foreground="{DynamicResource TextPrimaryBrush}"
+                                     FontWeight="SemiBold"
+                                     VerticalAlignment="Center" />
+                          <CheckBox Grid.Column="1"
+                                    IsChecked="{Binding Enabled}"
+                                    VerticalAlignment="Center" />
+                        </Grid>
+                      </Button>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <Button Classes="kroma-secondary"
+                        IsVisible="{Binding HasSelectedDanglingAccessory}"
+                        Content="{Binding Loc[Dangling.DeleteBtn]}"
+                        Command="{Binding DeleteSelectedDanglingAccessoryCommand}"
+                        HorizontalAlignment="Left" />
+              </StackPanel>
+            </Border>
+
+            <!-- Right Column: Beginner-Friendly Selected Accessory Editor -->
+            <Border Grid.Column="2"
+                    Classes="kroma-card"
+                    IsVisible="{Binding HasSelectedDanglingAccessory}"
+                    VerticalAlignment="Top">
+              <StackPanel Spacing="14" DataContext="{Binding SelectedDanglingAccessory}" x:DataType="vm:DanglingAccessoryItemViewModel">
+                <StackPanel Spacing="4">
+                  <TextBlock Text="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Loc[Dangling.NameLabel]}"
+                             Foreground="{DynamicResource TextSecondaryBrush}"
+                             FontSize="12" />
+                  <TextBox Text="{Binding Name}" />
+                </StackPanel>
+
+                <!-- Step 1: One-Click Presets -->
+                <StackPanel Spacing="6">
+                  <TextBlock Text="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Loc[Dangling.PresetsTitle]}"
+                             Foreground="{DynamicResource TextPrimaryBrush}"
+                             FontWeight="Bold"
+                             FontSize="13" />
+                  <WrapPanel Orientation="Horizontal">
+                    <Button Classes="kroma-secondary" Margin="0,0,8,8"
+                            Content="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Loc[Dangling.PresetEarring]}"
+                            Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).ApplyDanglingPresetCommand}"
+                            CommandParameter="EarringJewelry" />
+                    <Button Classes="kroma-secondary" Margin="0,0,8,8"
+                            Content="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Loc[Dangling.PresetHair]}"
+                            Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).ApplyDanglingPresetCommand}"
+                            CommandParameter="LongHair" />
+                    <Button Classes="kroma-secondary" Margin="0,0,8,8"
+                            Content="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Loc[Dangling.PresetScarf]}"
+                            Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).ApplyDanglingPresetCommand}"
+                            CommandParameter="ClothScarf" />
+                    <Button Classes="kroma-secondary" Margin="0,0,8,8"
+                            Content="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Loc[Dangling.PresetRigid]}"
+                            Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).ApplyDanglingPresetCommand}"
+                            CommandParameter="RigidAccessory" />
+                  </WrapPanel>
+                </StackPanel>
+
+                <!-- Step 2: Material Behavior & Layer Order -->
+                <StackPanel Spacing="8">
+                  <TextBlock Text="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Loc[Dangling.BehaviorTitle]}"
+                             Foreground="{DynamicResource TextPrimaryBrush}"
+                             FontWeight="Bold"
+                             FontSize="13" />
+
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Loc[Dangling.ModeLabel]}"
+                               Foreground="{DynamicResource TextSecondaryBrush}"
+                               FontSize="12" />
+                    <ComboBox SelectedIndex="{Binding PhysicsModeIndex}" HorizontalAlignment="Stretch">
+                      <ComboBoxItem Content="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Loc[Dangling.ModeSolid]}" />
+                      <ComboBoxItem Content="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Loc[Dangling.ModeCloth]}" />
+                    </ComboBox>
+                  </StackPanel>
+
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Loc[Dangling.LayerLabel]}"
+                               Foreground="{DynamicResource TextSecondaryBrush}"
+                               FontSize="12" />
+                    <ComboBox SelectedIndex="{Binding LayerOrderIndex}" HorizontalAlignment="Stretch">
+                      <ComboBoxItem Content="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Loc[Dangling.LayerBehind]}" />
+                      <ComboBoxItem Content="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Loc[Dangling.LayerFront]}" />
+                    </ComboBox>
+                  </StackPanel>
+                </StackPanel>
+
+                <!-- Step 3: Anchor & Scale -->
+                <StackPanel Spacing="8">
+                  <TextBlock Text="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Loc[Dangling.PlacementTitle]}"
+                             Foreground="{DynamicResource TextPrimaryBrush}"
+                             FontWeight="Bold"
+                             FontSize="13" />
+                  <TextBlock Text="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Loc[Dangling.PlacementHint]}"
+                             Foreground="{DynamicResource TextMutedBrush}"
+                             TextWrapping="Wrap"
+                             FontSize="11" />
+
+                  <Grid ColumnDefinitions="*,12,*">
+                    <StackPanel Grid.Column="0" Spacing="2">
+                      <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Text="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Loc[Dangling.AnchorX]}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
+                        <TextBlock Grid.Column="1" Text="{Binding AnchorX, StringFormat='{}{0:F0} px'}" FontSize="12" Foreground="{DynamicResource TextPrimaryBrush}" />
+                      </Grid>
+                      <Slider Minimum="-220" Maximum="220" Value="{Binding AnchorX}" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" Spacing="2">
+                      <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Text="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Loc[Dangling.AnchorY]}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
+                        <TextBlock Grid.Column="1" Text="{Binding AnchorY, StringFormat='{}{0:F0} px'}" FontSize="12" Foreground="{DynamicResource TextPrimaryBrush}" />
+                      </Grid>
+                      <Slider Minimum="-220" Maximum="220" Value="{Binding AnchorY}" />
+                    </StackPanel>
+                  </Grid>
+
+                  <StackPanel Spacing="2">
+                    <Grid ColumnDefinitions="*,Auto">
+                      <TextBlock Text="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Loc[Dangling.Scale]}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
+                      <TextBlock Grid.Column="1" Text="{Binding Scale, StringFormat='{}{0:F2}x'}" FontSize="12" Foreground="{DynamicResource TextPrimaryBrush}" />
+                    </Grid>
+                    <Slider Minimum="0.2" Maximum="3.0" Value="{Binding Scale}" />
+                  </StackPanel>
+                </StackPanel>
+
+                <!-- Optional Collapsible Advanced Physics -->
+                <Expander Header="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Loc[Dangling.AdvancedTitle]}"
+                          IsExpanded="False"
+                          HorizontalAlignment="Stretch">
+                  <StackPanel Spacing="8" Margin="0,8,0,0">
+                    <StackPanel Spacing="2">
+                      <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Text="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Loc[Dangling.Gravity]}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
+                        <TextBlock Grid.Column="1" Text="{Binding Gravity, StringFormat='{}{0:F0}'}" FontSize="12" Foreground="{DynamicResource TextPrimaryBrush}" />
+                      </Grid>
+                      <Slider Minimum="200" Maximum="2200" Value="{Binding Gravity}" />
+                    </StackPanel>
+
+                    <StackPanel Spacing="2">
+                      <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Text="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Loc[Dangling.Stiffness]}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
+                        <TextBlock Grid.Column="1" Text="{Binding Stiffness, StringFormat='{}{0:F0}'}" FontSize="12" Foreground="{DynamicResource TextPrimaryBrush}" />
+                      </Grid>
+                      <Slider Minimum="4" Maximum="60" Value="{Binding Stiffness}" />
+                    </StackPanel>
+
+                    <StackPanel Spacing="2">
+                      <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Text="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Loc[Dangling.Damping]}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
+                        <TextBlock Grid.Column="1" Text="{Binding Damping, StringFormat='{}{0:F2}'}" FontSize="12" Foreground="{DynamicResource TextPrimaryBrush}" />
+                      </Grid>
+                      <Slider Minimum="0.70" Maximum="0.99" Value="{Binding Damping}" />
+                    </StackPanel>
+
+                    <StackPanel Spacing="2">
+                      <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Text="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Loc[Dangling.Breeze]}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
+                        <TextBlock Grid.Column="1" Text="{Binding BreezeStrength, StringFormat='{}{0:F2}'}" FontSize="12" Foreground="{DynamicResource TextPrimaryBrush}" />
+                      </Grid>
+                      <Slider Minimum="0.0" Maximum="1.0" Value="{Binding BreezeStrength}" />
+                    </StackPanel>
+
+                    <StackPanel Spacing="2" IsVisible="{Binding IsClothMode}">
+                      <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Text="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Loc[Dangling.Segments]}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
+                        <TextBlock Grid.Column="1" Text="{Binding SegmentCount}" FontSize="12" Foreground="{DynamicResource TextPrimaryBrush}" />
+                      </Grid>
+                      <Slider Minimum="3" Maximum="10" Value="{Binding SegmentCount}" />
+                    </StackPanel>
+                  </StackPanel>
+                </Expander>
+              </StackPanel>
+            </Border>
+          </Grid>
+        </ScrollViewer>
+      </TabItem>
+
+      <!-- TAB 4: SETTINGS -->
       <TabItem Header="{Binding Loc[Nav.Settings]}">
         <ScrollViewer Padding="12,0,4,0">
           <Border Classes="kroma-card">

@@ -43,6 +43,7 @@ public sealed class AvatarProfile
     public List<PhonemeDefinition> Phonemes { get; set; } = new();
     public Dictionary<string, string> DefaultMouthPaths { get; set; } = new(StringComparer.OrdinalIgnoreCase);
     public List<PoseDefinition> Poses { get; set; } = new();
+    public List<DanglingAccessory> DanglingAccessories { get; set; } = new();
 
     public static AvatarProfile CreateDefault() => new()
     {
