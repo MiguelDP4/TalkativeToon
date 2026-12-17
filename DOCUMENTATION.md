@@ -29,7 +29,7 @@ La solución `TalkativeToon.sln` se compone de los siguientes proyectos:
 
 #### [1.1.1] - 2026-12-17 — Merge de Colgantes 2D a `development` y Sitio Web para GitHub Pages (`docs/index.html`)
 - **Integración en `development`:** Merge `--no-ff` de `feature/dangling-physics-and-mouth-clear` a `development`.
-- **Sitio web en `docs/index.html` (GitHub Pages):** Landing page *Mobile-First* con paleta **Kroma Lab** (Modo Oscuro por defecto + Modo Claro), bilingüe ES/EN con autodetección del navegador, resumen de features, tutorial de 4 pasos, tabla de descargas directas del Release `v1.0.0` (Windows x64 y Linux x64 autocontenidos) y sección de apoyo vinculada a `https://ko-fi.com/magnusforce`.
+- **Sitio web en `docs/index.html` (GitHub Pages):** Landing page *Mobile-First* con paleta **Kroma Lab** (Modo Oscuro por defecto + Modo Claro), bilingüe ES/EN con detección automática de `navigator.languages` (y soporte `?lang=es|en`), optimización SEO completa (`canonical`, `hreflang`, Open Graph, Twitter Cards, Schema.org `SoftwareApplication` JSON-LD, `docs/robots.txt`, `docs/sitemap.xml` y favicon SVG), resumen de features, tutorial de 4 pasos, tabla de descargas directas del Release `v1.0.0` y sección de apoyo vinculada a `https://ko-fi.com/magnusforce`.
 - **GitHub Release `v1.0.0` publicado:** Paquetes autocontenidos `TalkativeToon-v1.0.0-win-x64.zip` y `TalkativeToon-v1.0.0-linux-x64.zip` adjuntos en `https://github.com/MiguelDP4/TalkativeToon/releases/tag/v1.0.0`.
 
 #### [1.1.0-feat] - 2026-12-17 — Rama `feature/dangling-physics-and-mouth-clear`: Colgantes con Físicas 2D (Sólido/Tela) y Limpieza de Boca Base
@@ -120,7 +120,7 @@ The `TalkativeToon.sln` solution consists of:
 
 #### [1.1.1] - 2026-12-17 — Merged 2D Dangling Physics into `development` & Added GitHub Pages Site (`docs/index.html`)
 - **Merged into `development`:** `--no-ff` merge of `feature/dangling-physics-and-mouth-clear` into `development`.
-- **GitHub Pages Site (`docs/index.html`):** Mobile-First landing page styled with the **Kroma Lab** palette (Dark default + Light toggle), auto-detected ES/EN bilingual switcher, feature overview, 4-step beginner tutorial, direct download links to the `v1.0.0` self-contained Windows x64 and Linux x64 binaries, and Ko-fi tip jar (`https://ko-fi.com/magnusforce`).
+- **GitHub Pages Site (`docs/index.html`):** Mobile-First landing page styled with the **Kroma Lab** palette (Dark default + Light toggle), automatic browser language detection via `navigator.languages` (plus `?lang=es|en`), full SEO optimization (`canonical`, `hreflang`, Open Graph, Twitter Cards, Schema.org `SoftwareApplication` JSON-LD, `docs/robots.txt`, `docs/sitemap.xml`, and SVG favicon), feature overview, 4-step beginner tutorial, direct `v1.0.0` download links, and Ko-fi tip jar (`https://ko-fi.com/magnusforce`).
 - **GitHub Release `v1.0.0` Published:** Self-contained `TalkativeToon-v1.0.0-win-x64.zip` and `TalkativeToon-v1.0.0-linux-x64.zip` uploaded to `https://github.com/MiguelDP4/TalkativeToon/releases/tag/v1.0.0`.
 
 #### [1.1.0-feat] - 2026-12-17 — Branch `feature/dangling-physics-and-mouth-clear`: 2D Dangling Physics (Solid/Cloth) & Clear Base Mouth
