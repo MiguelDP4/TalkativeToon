@@ -200,13 +200,13 @@ public sealed class PhonemeClassifier
             return (silence.PhonemeId, silence.PhonemeName, 1.0);
         }
 
-        // Heuristic: high ZCR -> fricative (S/F), louder mid -> A/E, softer low -> O/U
-        string targetId = features.ZeroCrossingRate > 0.22
-            ? "sf"
+        // Heuristic: high ZCR -> fricative (FV / CDGKNSTXYZ), louder mid -> AE, medium -> CDGKNSTXYZ / O
+        string targetId = features.ZeroCrossingRate > 0.24
+            ? "fv"
             : features.Decibels > -22.0
-                ? "a"
-                : features.ZeroCrossingRate > 0.10
-                    ? "e"
+                ? "ae"
+                : features.ZeroCrossingRate > 0.12
+                    ? "cdgknstxyz"
                     : "o";
 
         var matched = nonSilence.FirstOrDefault(p => string.Equals(p.PhonemeId, targetId, StringComparison.OrdinalIgnoreCase))

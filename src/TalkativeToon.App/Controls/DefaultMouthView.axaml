@@ -1,0 +1,150 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="TalkativeToon.App.Controls.DefaultMouthView"
+             Width="120"
+             Height="78">
+
+  <Grid HorizontalAlignment="Center" VerticalAlignment="Center">
+    <!-- 1. BMP (Closed / Silence) -->
+    <Canvas x:Name="MouthBmp" Width="120" Height="78" IsVisible="True">
+      <Path Data="M 18,40 Q 60,50 102,40"
+            Stroke="#F1C6A8"
+            StrokeThickness="3.2"
+            StrokeLineCap="Round" />
+      <Path Data="M 15,34 Q 12,40 16,46"
+            Stroke="#E2B08E"
+            StrokeThickness="2.2"
+            StrokeLineCap="Round" />
+      <Path Data="M 105,34 Q 108,40 104,46"
+            Stroke="#E2B08E"
+            StrokeThickness="2.2"
+            StrokeLineCap="Round" />
+    </Canvas>
+
+    <!-- 2. AE (Wide open mouth with upper teeth, lower teeth, and low pink tongue) -->
+    <Canvas x:Name="MouthAe" Width="120" Height="78" IsVisible="False">
+      <!-- Outer cavity -->
+      <Path Data="M 14,16 Q 60,30 106,16 C 110,46 92,66 60,66 C 28,66 10,46 14,16 Z"
+            Fill="#6E1423" />
+      <!-- Upper teeth -->
+      <Path Data="M 20,18 Q 60,30 100,18 Q 96,30 60,34 Q 24,30 20,18 Z"
+            Fill="#F8FAFC" />
+      <!-- Tongue -->
+      <Path Data="M 32,54 C 36,42 54,42 60,47 C 66,42 84,42 88,54 C 82,60 72,62 60,62 C 48,62 38,60 32,54 Z"
+            Fill="#E11D48" />
+      <Path Data="M 36,51 C 40,43 54,43 60,48 C 66,43 80,43 84,51 C 78,56 70,57 60,57 C 50,57 42,56 36,51 Z"
+            Fill="#FB7185" />
+      <!-- Lower teeth -->
+      <Path Data="M 34,60 Q 60,66 86,60 Q 76,68 60,68 Q 44,68 34,60 Z"
+            Fill="#F8FAFC" />
+    </Canvas>
+
+    <!-- 3. CDGKNSTXYZ (Medium-wide open mouth, upper & lower teeth, fuller centered tongue) -->
+    <Canvas x:Name="MouthCdgknstxyz" Width="120" Height="78" IsVisible="False">
+      <Path Data="M 16,22 Q 60,29 104,22 C 108,46 90,62 60,62 C 30,62 12,46 16,22 Z"
+            Fill="#6E1423" />
+      <!-- Upper teeth -->
+      <Path Data="M 24,23 Q 60,29 96,23 Q 92,33 60,35 Q 28,33 24,23 Z"
+            Fill="#F8FAFC" />
+      <!-- Tongue -->
+      <Path Data="M 34,47 C 38,36 54,36 60,41 C 66,36 82,36 86,47 C 82,56 72,58 60,58 C 48,58 38,56 34,47 Z"
+            Fill="#E11D48" />
+      <Path Data="M 38,44 C 42,37 54,37 60,41 C 66,37 78,37 82,44 C 78,50 70,52 60,52 C 50,52 42,50 38,44 Z"
+            Fill="#FB7185" />
+      <!-- Lower teeth -->
+      <Path Data="M 36,55 Q 60,61 84,55 Q 76,64 60,64 Q 44,64 36,55 Z"
+            Fill="#F8FAFC" />
+    </Canvas>
+
+    <!-- 4. R (Narrow horizontal mouth, upper teeth, tongue center, small lower teeth) -->
+    <Canvas x:Name="MouthR" Width="120" Height="78" IsVisible="False">
+      <Path Data="M 16,28 Q 60,22 104,28 C 106,46 90,54 60,54 C 30,54 14,46 16,28 Z"
+            Fill="#6E1423" />
+      <!-- Upper teeth -->
+      <Path Data="M 26,26 Q 60,23 94,26 Q 90,34 60,35 Q 30,34 26,26 Z"
+            Fill="#F8FAFC" />
+      <!-- Tongue -->
+      <Path Data="M 42,42 C 44,34 56,34 60,38 C 64,34 76,34 78,42 C 76,50 68,51 60,51 C 52,51 44,50 42,42 Z"
+            Fill="#E11D48" />
+      <Path Data="M 45,40 C 47,35 56,35 60,38 C 64,35 73,35 75,40 C 72,45 66,46 60,46 C 54,46 48,45 45,40 Z"
+            Fill="#FB7185" />
+      <!-- Lower teeth -->
+      <Path Data="M 38,49 Q 60,54 82,49 Q 76,56 60,56 Q 44,56 38,49 Z"
+            Fill="#F8FAFC" />
+    </Canvas>
+
+    <!-- 5. TH (Flat wide mouth with tongue visibly between teeth) -->
+    <Canvas x:Name="MouthTh" Width="120" Height="78" IsVisible="False">
+      <Path Data="M 16,28 Q 60,24 104,28 C 106,46 88,56 60,56 C 32,56 14,46 16,28 Z"
+            Fill="#6E1423" />
+      <!-- Upper teeth -->
+      <Path Data="M 26,27 Q 60,25 94,27 Q 90,34 60,35 Q 30,34 26,27 Z"
+            Fill="#F8FAFC" />
+      <!-- Prominent tongue between teeth -->
+      <Path Data="M 34,42 C 38,32 54,32 60,36 C 66,32 82,32 86,42 C 84,52 72,54 60,54 C 48,54 36,52 34,42 Z"
+            Fill="#E11D48" />
+      <Path Data="M 38,39 C 42,33 54,33 60,37 C 66,33 78,33 82,39 C 78,46 70,47 60,47 C 50,47 42,46 38,39 Z"
+            Fill="#FB7185" />
+      <!-- Lower rim -->
+      <Path Data="M 38,51 Q 60,56 82,51 Q 74,58 60,58 Q 46,58 38,51 Z"
+            Fill="#F8FAFC" />
+    </Canvas>
+
+    <!-- 6. O (Tall rounded open mouth, upper teeth bar, low pink tongue) -->
+    <Canvas x:Name="MouthO" Width="120" Height="78" IsVisible="False">
+      <Path Data="M 34,14 Q 60,8 86,14 C 94,44 82,70 60,70 C 38,70 26,44 34,14 Z"
+            Fill="#6E1423" />
+      <!-- Upper teeth -->
+      <Path Data="M 36,15 Q 60,10 84,15 Q 82,24 60,25 Q 38,24 36,15 Z"
+            Fill="#F8FAFC" />
+      <!-- Tongue -->
+      <Path Data="M 40,56 C 44,46 55,46 60,51 C 65,46 76,46 80,56 C 76,66 68,69 60,69 C 52,69 44,66 40,56 Z"
+            Fill="#E11D48" />
+      <Path Data="M 43,54 C 46,47 55,47 60,51 C 65,47 74,47 77,54 C 74,61 67,63 60,63 C 53,63 46,61 43,54 Z"
+            Fill="#FB7185" />
+    </Canvas>
+
+    <!-- 7. QW (Rounded oval open mouth for Q / W / U) -->
+    <Canvas x:Name="MouthQw" Width="120" Height="78" IsVisible="False">
+      <Path Data="M 24,20 Q 60,14 96,20 C 102,48 86,64 60,64 C 34,64 18,48 24,20 Z"
+            Fill="#6E1423" />
+      <!-- Upper teeth -->
+      <Path Data="M 28,20 Q 60,16 92,20 Q 88,28 60,29 Q 32,28 28,20 Z"
+            Fill="#F8FAFC" />
+      <!-- Tongue -->
+      <Path Data="M 34,50 C 38,40 54,40 60,44 C 66,40 82,40 86,50 C 82,59 72,62 60,62 C 48,62 38,59 34,50 Z"
+            Fill="#E11D48" />
+      <Path Data="M 38,48 C 42,41 54,41 60,44 C 66,41 78,41 82,48 C 78,54 70,56 60,56 C 50,56 42,54 38,48 Z"
+            Fill="#FB7185" />
+      <!-- Lower rim -->
+      <Path Data="M 38,60 Q 60,65 82,60 Q 74,66 60,66 Q 46,66 38,60 Z"
+            Fill="#F8FAFC" />
+    </Canvas>
+
+    <!-- 8. L (Wide open curved mouth with lifted tongue tip in center) -->
+    <Canvas x:Name="MouthL" Width="120" Height="78" IsVisible="False">
+      <Path Data="M 16,18 Q 60,30 104,18 C 108,46 90,66 60,66 C 30,66 12,46 16,18 Z"
+            Fill="#6E1423" />
+      <!-- Upper teeth -->
+      <Path Data="M 22,20 Q 60,30 98,20 Q 94,30 60,34 Q 26,30 22,20 Z"
+            Fill="#F8FAFC" />
+      <!-- Lifted center tongue tip -->
+      <Path Data="M 42,58 C 44,38 52,32 60,32 C 68,32 76,38 78,58 C 72,62 66,63 60,63 C 54,63 48,62 42,58 Z"
+            Fill="#E11D48" />
+      <Path Data="M 46,54 C 48,40 54,35 60,35 C 66,35 72,40 74,54 C 69,57 65,58 60,58 C 55,58 51,57 46,54 Z"
+            Fill="#FB7185" />
+      <!-- Lower teeth -->
+      <Path Data="M 34,60 Q 60,66 86,60 Q 76,68 60,68 Q 44,68 34,60 Z"
+            Fill="#F8FAFC" />
+    </Canvas>
+
+    <!-- 9. FV (Upper teeth resting gently on lower lip) -->
+    <Canvas x:Name="MouthFv" Width="120" Height="78" IsVisible="False">
+      <Path Data="M 18,34 Q 60,46 102,34 C 106,48 92,54 78,52 Q 60,46 42,52 C 28,54 14,48 18,34 Z"
+            Fill="#6E1423" />
+      <!-- Upper teeth biting lower lip -->
+      <Path Data="M 26,35 Q 60,46 94,35 Q 90,46 60,48 Q 30,46 26,35 Z"
+            Fill="#F8FAFC" />
+    </Canvas>
+  </Grid>
+</UserControl>

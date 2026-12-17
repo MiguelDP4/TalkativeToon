@@ -32,19 +32,19 @@ En la pestaña **Escenario (Stage)** y en el botón superior derecho **Abrir Ven
   - *Mantener siempre visible (Always on Top)*.
   - *Ocultar bordes de ventana* (modo sin barra de título).
   - *Voltear personaje horizontalmente* (efecto espejo).
-- **Simular fonema en Stage (Fase 1):** Haz clic en los botones (`Cerrada`, `A`, `E`, `I`, `O`, `U`, `S/F`) para probar en tiempo real cómo cambia la capa independiente de la boca tanto en la vista previa como en la ventana Stage.
+- **Simular fonema en Stage:** Haz clic en los botones de los 9 visemas integrados (`BMP`, `AE`, `CDGKNSTXYZ`, `R`, `TH`, `O`, `QW`, `L`, `FV`) para probar en tiempo real cómo cambia la boca ilustrada del avatar por defecto tanto en la vista previa como en la ventana Stage.
 
 ---
 
 ### 3. Micrófono en Vivo y Calibrador de Perfil de Voz (Motor MFCC)
 En la pestaña **Audio y Voz** (o desde el botón superior **Iniciar Micrófono**):
 1. **Selecciona tu micrófono:** Elige tu dispositivo de entrada en la lista desplegable (se guarda automáticamente para la próxima vez) y presiona **Iniciar Micrófono**.
-2. **Ajusta el Noise Gate:** Observa la barra de **Nivel de entrada en vivo (dB)** mientras estás en silencio y mientras hablas. Coloca el **Umbral Noise Gate** justo por encima del ruido ambiental para que la boca permanezca en `Cerrada` cuando no hablas.
+2. **Ajusta el Noise Gate:** Observa la barra de **Nivel de entrada en vivo (dB)** mientras estás en silencio y mientras hablas. Coloca el **Umbral Noise Gate** justo por encima del ruido ambiental para que la boca permanezca en `BMP` (cerrada) cuando no hablas.
 3. **Prueba inmediata con el avatar integrado:** Incluso antes de calibrar, habla al micrófono y verás cómo la boca del personaje integrado se mueve en tiempo real en la vista previa y en la **Ventana Stage**.
 4. **Calibra tu voz (recomendado para máxima precisión):**
-   - En el panel **Calibrador de Perfil de Voz**, presiona **Calibrar** junto a cada fonema (`A`, `E`, `I`, `O`, `U`, `S/F`) y pronuncia sostenidamente ese sonido durante ~1.2 segundos (por ejemplo `"Aaaaaaaa"`).
+   - En el panel **Calibrador de Perfil de Voz**, presiona **Calibrar** junto a cada visema (`AE`, `CDGKNSTXYZ`, `R`, `TH`, `O`, `QW`, `L`, `FV`) y pronuncia sostenidamente ese sonido durante ~1.2 segundos.
    - Al terminar, el fonema cambiará a **Calibrado** y tu Perfil de Voz se guardará automáticamente.
-   - Puedes **agregar nuevos fonemas** personalizados (ej. `M`, `L`, `SH`) o eliminar cualquiera excepto `Cerrada`.
+   - Puedes **agregar nuevos fonemas** personalizados o eliminar cualquiera excepto `BMP` (silencio).
 5. **Ajuste fino anti-parpadeo:**
    - **Hold Time (ms):** Tiempo mínimo antes de cambiar de un fonema a otro.
    - **Release de silencio (ms):** Retardo suave antes de cerrar la boca entre sílabas.
@@ -97,19 +97,19 @@ In the **Stage Window** tab or via the top-right **Open Stage Window** button:
   - *Always on Top*.
   - *Hide window borders* (borderless mode).
   - *Flip character horizontally* (mirror mode).
-- **Simulate phoneme on Stage (Phase 1):** Click (`Cerrada`, `A`, `E`, `I`, `O`, `U`, `S/F`) to preview independent mouth-layer changes live on both the mini preview and the Stage window.
+- **Simulate phoneme on Stage:** Click any of the 9 built-in viseme buttons (`BMP`, `AE`, `CDGKNSTXYZ`, `R`, `TH`, `O`, `QW`, `L`, `FV`) to preview the illustrated mouths on both the mini preview and the Stage window.
 
 ---
 
 ### 3. Live Microphone & Voice Profile Calibrator (MFCC Engine)
 In the **Audio & Voice** tab (or using the top **Start Microphone** button):
 1. **Select your microphone:** Pick your input device from the dropdown (saved automatically across sessions) and click **Start Microphone**.
-2. **Tune the Noise Gate:** Watch the **Live input level (dB)** bar while silent and while speaking. Set **Noise Gate Threshold** just above background noise so the mouth stays on `Cerrada` when silent.
+2. **Tune the Noise Gate:** Watch the **Live input level (dB)** bar while silent and while speaking. Set **Noise Gate Threshold** just above background noise so the mouth stays on `BMP` (closed) when silent.
 3. **Instant test with the built-in avatar:** Even before calibrating, speak into your mic and watch the built-in character's mouth react live on both the mini preview and the **Stage Window**.
 4. **Calibrate your voice (recommended for best accuracy):**
-   - In the **Voice Profile Calibrator** panel, click **Calibrate** next to each phoneme (`A`, `E`, `I`, `O`, `U`, `S/F`) and hold that sound steadily for ~1.2 seconds (e.g., `"Aaaaaaaa"`).
+   - In the **Voice Profile Calibrator** panel, click **Calibrate** next to each viseme (`AE`, `CDGKNSTXYZ`, `R`, `TH`, `O`, `QW`, `L`, `FV`) and hold that sound steadily for ~1.2 seconds.
    - Once captured, the badge changes to **Calibrated** and your Voice Profile is saved automatically.
-   - You can **add custom phonemes** (e.g., `M`, `L`, `SH`) or remove any non-silence phoneme.
+   - You can **add custom phonemes** or remove any non-silence phoneme (`BMP`).
 5. **Anti-flicker fine tuning:**
    - **Hold Time (ms):** Minimum duration before switching to another phoneme.
    - **Silence Release Time (ms):** Smooth delay before closing the mouth between syllables.

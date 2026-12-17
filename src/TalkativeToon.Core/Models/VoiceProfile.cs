@@ -14,6 +14,9 @@ public sealed class PhonemeSample
 
 public sealed class VoiceProfile
 {
+    public const int CurrentSchemaVersion = 2;
+
+    public int SchemaVersion { get; set; } = CurrentSchemaVersion;
     public string Id { get; set; } = "default";
     public string Name { get; set; } = "Default Voice Profile";
     public int SampleRate { get; set; } = 16000;
@@ -22,23 +25,26 @@ public sealed class VoiceProfile
 
     public static VoiceProfile CreateDefault(string? name = null) => new()
     {
+        SchemaVersion = CurrentSchemaVersion,
         Id = "default",
         Name = string.IsNullOrWhiteSpace(name) ? "Default Voice" : name,
         SampleRate = 16000,
         MfccCount = 13,
         Phonemes = new List<PhonemeSample>
         {
-            new() { PhonemeId = "closed", PhonemeName = "Cerrada", IsSilence = true },
-            new() { PhonemeId = "a", PhonemeName = "A" },
-            new() { PhonemeId = "e", PhonemeName = "E" },
-            new() { PhonemeId = "i", PhonemeName = "I" },
+            new() { PhonemeId = "bmp", PhonemeName = "BMP", IsSilence = true },
+            new() { PhonemeId = "ae", PhonemeName = "AE" },
+            new() { PhonemeId = "cdgknstxyz", PhonemeName = "CDGKNSTXYZ" },
+            new() { PhonemeId = "r", PhonemeName = "R" },
+            new() { PhonemeId = "th", PhonemeName = "TH" },
             new() { PhonemeId = "o", PhonemeName = "O" },
-            new() { PhonemeId = "u", PhonemeName = "U" },
-            new() { PhonemeId = "sf", PhonemeName = "S/F" }
+            new() { PhonemeId = "qw", PhonemeName = "QW" },
+            new() { PhonemeId = "l", PhonemeName = "L" },
+            new() { PhonemeId = "fv", PhonemeName = "FV" }
         }
     };
 
     public PhonemeSample GetSilencePhoneme() =>
         Phonemes.FirstOrDefault(p => p.IsSilence)
-        ?? new PhonemeSample { PhonemeId = "closed", PhonemeName = "Cerrada", IsSilence = true };
+        ?? new PhonemeSample { PhonemeId = "bmp", PhonemeName = "BMP", IsSilence = true };
 }

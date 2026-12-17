@@ -100,38 +100,38 @@ public sealed class AudioPipelineIntegrationTests : IDisposable
         vm.RemovePhonemeCommand.Execute("sh");
         vm.PhonemeItems.Should().NotContain(p => p.PhonemeId == "sh");
 
-        // 3. Calibrate "A" while streaming synthetic A tone
-        var calTaskA = vm.CalibratePhonemeCommand.ExecuteAsync("a");
+        // 3. Calibrate "AE" while streaming synthetic AE tone
+        var calTaskA = vm.CalibratePhonemeCommand.ExecuteAsync("ae");
         await Task.Delay(10);
         capture.PushSamples(GenerateSignal(730, 1180, 2048));
         await calTaskA;
 
-        vm.PhonemeItems.First(p => p.PhonemeId == "a").IsCalibrated.Should().BeTrue();
+        vm.PhonemeItems.First(p => p.PhonemeId == "ae").IsCalibrated.Should().BeTrue();
 
-        // 4. Calibrate "S/F" while streaming synthetic high-freq tone
-        var calTaskSf = vm.CalibratePhonemeCommand.ExecuteAsync("sf");
+        // 4. Calibrate "FV" while streaming synthetic high-freq tone
+        var calTaskFv = vm.CalibratePhonemeCommand.ExecuteAsync("fv");
         await Task.Delay(10);
         capture.PushSamples(GenerateSignal(4600, 6100, 2048));
-        await calTaskSf;
+        await calTaskFv;
 
-        vm.PhonemeItems.First(p => p.PhonemeId == "sf").IsCalibrated.Should().BeTrue();
+        vm.PhonemeItems.First(p => p.PhonemeId == "fv").IsCalibrated.Should().BeTrue();
 
         // 5. Verify VoiceProfile persisted to disk and reloads with centroids
         var reloadedProfile = new JsonVoiceProfileService(profilesDir).LoadOrCreateDefault();
-        reloadedProfile.Phonemes.First(p => p.PhonemeId == "a").IsCalibrated.Should().BeTrue();
-        reloadedProfile.Phonemes.First(p => p.PhonemeId == "sf").IsCalibrated.Should().BeTrue();
+        reloadedProfile.Phonemes.Should().HaveCount(9);
+        reloadedProfile.Phonemes.First(p => p.PhonemeId == "ae").IsCalibrated.Should().BeTrue();
+        reloadedProfile.Phonemes.First(p => p.PhonemeId == "fv").IsCalibrated.Should().BeTrue();
 
-        // 6. Live detection updates ViewModel & Stage mouth dimensions
+        // 6. Live detection updates ViewModel & Stage mouth viseme
         capture.PushSamples(GenerateSignal(730, 1180, 2048));
         vm.IsAboveNoiseGate.Should().BeTrue();
         vm.CurrentVolumePercent.Should().BeGreaterThan(20.0);
-        vm.ActivePreviewPhoneme.Should().Be("A");
-        vm.MouthHeight.Should().Be(42);
+        vm.ActivePreviewPhoneme.Should().Be("AE");
 
         // Stream silence long enough to exceed SilenceReleaseTimeMs (80ms -> ~1600 samples)
         capture.PushSamples(new float[4096]);
         vm.IsAboveNoiseGate.Should().BeFalse();
-        vm.ActivePreviewPhoneme.Should().Be("Cerrada");
+        vm.ActivePreviewPhoneme.Should().Be("BMP");
 
         // 7. Stop microphone
         vm.ToggleMicrophoneCommand.Execute(null);

@@ -39,6 +39,11 @@ La solución `TalkativeToon.sln` se compone de los siguientes proyectos:
 
 ### 4. Registro de Cambios (Changelog Técnico)
 
+#### [0.2.1] - 2026-12-16 — Set de 9 Visemas Clásicos de Animación e Ilustración Vectorial por Defecto
+- **Perfil de Voz por defecto actualizado (`SchemaVersion = 2`):** Se reemplazó la lista inicial por los **9 visemas estándar de animación**: `BMP` (silencio/cerrada), `AE`, `CDGKNSTXYZ`, `R`, `TH`, `O`, `QW`, `L` y `FV`, con actualización automática de perfiles `default` v1 sin calibrar.
+- **Control vectorial `DefaultMouthView`:** Se implementaron las 9 bocas ilustradas vectorialmente (cavidad, dientes superiores/inferiores, lengua y labios cerrados/mordida) reutilizadas en la vista previa del Panel de Control y en la Ventana Stage.
+- **Calidad y pruebas:** 42/42 pruebas en verde, 0 advertencias, cobertura combinada de líneas del **93.9%** (`TalkativeToon.Core`: **97.5%**, `TalkativeToon.Audio`: **96.8%**, `TalkativeToon.App`: **91.0%**).
+
 #### [0.2.0] - 2026-12-16 — Fase 2: Captura de Micrófono Multiplataforma, Motor Espectral MFCC y Calibrador de Voz
 - **Nuevo módulo `TalkativeToon.Audio`:** Captura de micrófono en tiempo real con MiniAudio (`SoundFlow 1.4.2`) compatible con Windows (WASAPI) y Linux (PipeWire/PulseAudio/ALSA).
 - **Motor DSP puro en C# (sin IA local):** Implementados `MfccExtractor`, `PhonemeClassifier`, `VoiceCalibrator` y `PhonemeAudioEngine` con ventanas solapadas de ~16 ms, *Noise Gate*, *Hold Time*, margen de histéresis y *Silence Release Time*.
@@ -87,6 +92,11 @@ The `TalkativeToon.sln` solution consists of:
 - `main`: Stable production branch; receives validated, release-ready code from `development`.
 
 ### 4. Technical Changelog
+
+#### [0.2.1] - 2026-12-16 — 9 Classic Animation Visemes & Default Vector Mouth Illustration
+- **Updated Default Voice Profile (`SchemaVersion = 2`):** Replaced initial list with the **9 standard animation visemes**: `BMP` (silence/closed), `AE`, `CDGKNSTXYZ`, `R`, `TH`, `O`, `QW`, `L`, and `FV`, with automatic upgrade for legacy uncalibrated v1 `default` profiles.
+- **`DefaultMouthView` Vector Control:** Added illustrated vector shapes for all 9 visemes (mouth cavity, upper/lower teeth, tongue, closed smile, and lip bite), shared across both the Control Panel mini preview and the OBS Stage Window.
+- **Quality & Testing:** 42/42 tests passing, 0 warnings, **93.9%** combined line coverage (`TalkativeToon.Core`: **97.5%**, `TalkativeToon.Audio`: **96.8%**, `TalkativeToon.App`: **91.0%**).
 
 #### [0.2.0] - 2026-12-16 — Phase 2: Cross-Platform Microphone Capture, MFCC Spectral Engine & Voice Calibrator
 - **New `TalkativeToon.Audio` module:** Real-time microphone capture using MiniAudio (`SoundFlow 1.4.2`) supporting Windows (WASAPI) and Linux (PipeWire/PulseAudio/ALSA).

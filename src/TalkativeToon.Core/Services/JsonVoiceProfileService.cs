@@ -61,7 +61,16 @@ public sealed class JsonVoiceProfileService : IVoiceProfileService
             var loaded = JsonSerializer.Deserialize<VoiceProfile>(json, SerializerOptions);
             if (loaded is not null && loaded.Phonemes.Count > 0)
             {
-                return loaded;
+                // Auto-upgrade legacy uncalibrated v1 default profile to the 9-viseme default set
+                bool isLegacyUncalibrated =
+                    loaded.SchemaVersion < VoiceProfile.CurrentSchemaVersion &&
+                    string.Equals(loaded.Id, "default", StringComparison.OrdinalIgnoreCase) &&
+                    loaded.Phonemes.All(p => p.IsSilence || !p.IsCalibrated);
+
+                if (!isLegacyUncalibrated)
+                {
+                    return loaded;
+                }
             }
         }
         catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException)

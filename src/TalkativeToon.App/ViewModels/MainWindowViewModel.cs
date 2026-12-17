@@ -33,7 +33,10 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 
     public ObservableCollection<AudioInputDevice> AvailableMicrophones { get; } = new();
     public ObservableCollection<PhonemeCalibrationItemViewModel> PhonemeItems { get; } = new();
-    public IReadOnlyList<string> SamplePhonemes { get; } = new[] { "Cerrada", "A", "E", "I", "O", "U", "S/F" };
+    public IReadOnlyList<string> SamplePhonemes { get; } = new[]
+    {
+        "BMP", "AE", "CDGKNSTXYZ", "R", "TH", "O", "QW", "L", "FV"
+    };
 
     [ObservableProperty]
     private int _selectedTabIndex;
@@ -42,7 +45,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     private bool _isStageOpen;
 
     [ObservableProperty]
-    private string _activePreviewPhoneme = "Cerrada";
+    private string _activePreviewPhoneme = "BMP";
 
     [ObservableProperty]
     private AppThemePreference _selectedTheme;

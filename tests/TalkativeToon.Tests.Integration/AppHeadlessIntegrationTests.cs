@@ -102,6 +102,12 @@ public sealed class AppHeadlessIntegrationTests : IDisposable
         viewModel.StageBorderless = true;
         stage.SystemDecorations.Should().Be(SystemDecorations.None);
 
+        foreach (var viseme in viewModel.SamplePhonemes)
+        {
+            viewModel.SelectPreviewPhonemeCommand.Execute(viseme);
+            viewModel.ActivePreviewPhoneme.Should().Be(viseme);
+        }
+
         stage.Close();
         viewModel.IsStageOpen.Should().BeFalse();
     }

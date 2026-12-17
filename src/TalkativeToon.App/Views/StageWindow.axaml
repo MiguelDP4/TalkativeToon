@@ -1,6 +1,7 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:TalkativeToon.App.ViewModels"
+        xmlns:controls="using:TalkativeToon.App.Controls"
         x:Class="TalkativeToon.App.Views.StageWindow"
         x:DataType="vm:MainWindowViewModel"
         Title="{Binding Loc[Stage.Title]}"
@@ -54,16 +55,11 @@
         </Grid>
       </Border>
 
-      <!-- Independent Mouth Layer -->
-      <Border Width="{Binding MouthWidth}"
-              Height="{Binding MouthHeight}"
-              CornerRadius="24"
-              Background="#0D1224"
-              BorderBrush="#9EB3C2"
-              BorderThickness="3"
-              HorizontalAlignment="Center"
-              VerticalAlignment="Center"
-              Margin="0,95,0,0" />
+      <!-- Independent Mouth Layer (9 Default Animation Visemes) -->
+      <controls:DefaultMouthView Phoneme="{Binding ActivePreviewPhoneme}"
+                                 HorizontalAlignment="Center"
+                                 VerticalAlignment="Center"
+                                 Margin="0,104,0,0" />
 
       <!-- Active Phoneme Pill Badge (subtle helper in Phase 1) -->
       <Border Background="#CC0D1224"
