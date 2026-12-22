@@ -498,25 +498,41 @@ public sealed class NodeTreeAndColorPaletteIntegrationTests : IDisposable
         vm.IsBaseBodySelected.Should().BeTrue();
         vm.IsBodyInspectorVisible.Should().BeTrue();
 
-        // Create Group at Scene Root, then drag BaseBody inside that Group (Mouth is child of BaseBody so inherits too!)
+        // Create Group at Scene Root, then drag BaseBody inside that Group (preserving visual world transform!)
         vm.SelectBodyInspectorCommand.Execute(null);
         vm.AddGroupNodeCommand.Execute(null);
         var groupId = vm.SelectedNode!.Id;
         vm.SelectedNode.Scale = 1.5;
 
+        double bodyWorldScaleBefore = vm.AvatarNodes.First(n => n.Id == baseBodyId).WorldScale;
         vm.ReorderNodeRelativeTo(baseBodyId, groupId, TreeDropPosition.Inside).Should().BeTrue();
         var bodyVm = vm.AvatarNodes.First(n => n.Id == baseBodyId);
         bodyVm.ParentNodeId.Should().Be(groupId);
-        bodyVm.WorldScale.Should().BeApproximately(1.5, 0.01);
+        // Preserves visual world scale on reparent, and scaling Group afterwards scales BaseBody proportionally!
+        bodyVm.WorldScale.Should().BeApproximately(bodyWorldScaleBefore, 0.02);
+        vm.SelectNodeCommand.Execute(groupId);
+        vm.SelectedNode!.Scale = 3.0;
+        vm.AvatarNodes.First(n => n.Id == baseBodyId).WorldScale.Should().BeApproximately(bodyWorldScaleBefore * 2.0, 0.05);
 
-        // Drag Mouth freely out to Scene Root, then back inside BaseBody!
+        // Drag Mouth freely out to Scene Root, position it, then drag inside scaled/offset BaseBody -> keeps exact visual world coords!
         vm.ReorderNodeRelativeTo(mouthId, "__body__", TreeDropPosition.Inside).Should().BeTrue();
-        vm.AvatarNodes.First(n => n.Id == mouthId).ParentNodeId.Should().BeNull();
+        var mouthRoot = vm.AvatarNodes.First(n => n.Id == mouthId);
+        mouthRoot.ParentNodeId.Should().BeNull();
+        mouthRoot.AnchorX = 5;
+        mouthRoot.AnchorY = -60;
+        mouthRoot.Scale = 0.25;
+        double mouthWorldXBefore = mouthRoot.WorldX;
+        double mouthWorldYBefore = mouthRoot.WorldY;
+        double mouthWorldScaleBefore = mouthRoot.WorldScale;
+
         vm.ReorderNodeRelativeTo(mouthId, baseBodyId, TreeDropPosition.Inside).Should().BeTrue();
         var mouthUnderBody = vm.AvatarNodes.First(n => n.Id == mouthId);
         var bodyFinal = vm.AvatarNodes.First(n => n.Id == baseBodyId);
         mouthUnderBody.ParentNodeId.Should().Be(baseBodyId);
         mouthUnderBody.ZIndex.Should().BeGreaterThan(bodyFinal.ZIndex);
+        mouthUnderBody.WorldX.Should().BeApproximately(mouthWorldXBefore, 1.0);
+        mouthUnderBody.WorldY.Should().BeApproximately(mouthWorldYBefore, 1.0);
+        mouthUnderBody.WorldScale.Should().BeApproximately(mouthWorldScaleBefore, 0.02);
         vm.RenderOrderedNodes.IndexOf(mouthUnderBody).Should().BeGreaterThan(vm.RenderOrderedNodes.IndexOf(bodyFinal));
     }
 

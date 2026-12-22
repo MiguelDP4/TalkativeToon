@@ -441,6 +441,42 @@ public sealed partial class MainWindowViewModel
         SetSelectedNodeParent(value.NodeId);
     }
 
+    private void ConvertTransformForNewParent(AvatarNode node, string? newParentId)
+    {
+        if (string.Equals(node.ParentNodeId, newParentId, StringComparison.OrdinalIgnoreCase))
+            return;
+
+        // Evaluate current world transforms before changing parent
+        var states = _nodePhysicsEngine.Step(_avatarProfile.Nodes, _activePose?.Id, 0, 0, 0);
+        if (!states.TryGetValue(node.Id, out var oldWorld))
+            return;
+
+        double parentX = 0.0;
+        double parentY = 0.0;
+        double parentScale = 1.0;
+        double parentRot = 0.0;
+
+        if (!string.IsNullOrWhiteSpace(newParentId) && states.TryGetValue(newParentId, out var parentWorld))
+        {
+            parentX = parentWorld.WorldX;
+            parentY = parentWorld.WorldY;
+            parentScale = Math.Max(0.05, parentWorld.WorldScale);
+            parentRot = parentWorld.WorldRotationDegrees;
+        }
+
+        double dx = oldWorld.WorldX - parentX;
+        double dy = oldWorld.WorldY - parentY;
+        double rad = -parentRot * (Math.PI / 180.0);
+        double cos = Math.Cos(rad);
+        double sin = Math.Sin(rad);
+        double invScale = 1.0 / parentScale;
+
+        node.AnchorX = Math.Clamp(Math.Round((dx * cos - dy * sin) * invScale, 1), -5000, 5000);
+        node.AnchorY = Math.Clamp(Math.Round((dx * sin + dy * cos) * invScale, 1), -5000, 5000);
+        node.Scale = Math.Clamp(Math.Round(oldWorld.WorldScale * invScale, 2), 0.01, 20.0);
+        node.RotationDegrees = Math.Clamp(Math.Round(oldWorld.WorldRotationDegrees - parentRot, 1), -360, 360);
+    }
+
     public bool SetSelectedNodeParent(string? newParentId)
     {
         if (SelectedNode is null)
@@ -449,6 +485,7 @@ public sealed partial class MainWindowViewModel
         if (AvatarProfileMigrator.WouldCreateCycle(_avatarProfile.Nodes, SelectedNode.Id, newParentId))
             return false;
 
+        ConvertTransformForNewParent(SelectedNode.Model, newParentId);
         SelectedNode.Model.ParentNodeId = newParentId;
         SaveAvatarProfile();
         RebuildAvatarNodes();
@@ -517,10 +554,11 @@ public sealed partial class MainWindowViewModel
         if (dragged is null)
             return false;
 
-        // Dropping onto Scene Root ("__body__" / "__root__"): attach as direct child of Scene Root
+        // Dropping onto Scene Root ("__body__" / "__root__"): attach as direct child of Scene Root (preserving visual world position/scale)
         if (string.Equals(targetNodeId, "__body__", StringComparison.OrdinalIgnoreCase) ||
             string.Equals(targetNodeId, "__root__", StringComparison.OrdinalIgnoreCase))
         {
+            ConvertTransformForNewParent(dragged, null);
             dragged.ParentNodeId = null;
             IsBodyExpanded = true;
             SaveAvatarProfile();
@@ -543,12 +581,13 @@ public sealed partial class MainWindowViewModel
         if (targetNode is null)
             return false;
 
-        // Dropping INSIDE a target node makes dragged a child of targetNode (any node can be a branch!)
+        // Dropping INSIDE a target node makes dragged a child of targetNode (keeping exact visual world transform!)
         if (position == TreeDropPosition.Inside)
         {
             if (AvatarProfileMigrator.WouldCreateCycle(_avatarProfile.Nodes, dragged.Id, targetNode.Id))
                 return false;
 
+            ConvertTransformForNewParent(dragged, targetNode.Id);
             dragged.ParentNodeId = targetNode.Id;
             _collapsedNodeIds.Remove(targetNode.Id);
 
@@ -580,6 +619,7 @@ public sealed partial class MainWindowViewModel
             return false;
         }
 
+        ConvertTransformForNewParent(dragged, newParentId);
         dragged.ParentNodeId = newParentId;
         if (!string.IsNullOrWhiteSpace(newParentId))
             _collapsedNodeIds.Remove(newParentId);
