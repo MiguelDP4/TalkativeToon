@@ -38,25 +38,25 @@
               </TransformGroup>
             </Canvas.RenderTransform>
 
-            <!-- Regular Image Node: top-center sits exactly at (0, 0) -->
+            <!-- Regular Image Node: custom pivot (PivotX, PivotY) sits exactly at (0, 0) -->
             <Image Canvas.Left="{Binding ImageCanvasLeft}"
-                   Canvas.Top="0"
+                   Canvas.Top="{Binding ImageCanvasTop}"
                    Source="{Binding Bitmap}"
                    Width="{Binding DisplayWidth}"
                    Height="{Binding DisplayHeight}"
                    Stretch="Uniform"
                    IsVisible="{Binding IsNonClothImage}" />
 
-            <!-- Cloth Node: top-center anchor sits exactly at (0, 0) -->
+            <!-- Cloth Node: custom pivot sits exactly at (0, 0) -->
             <Image Canvas.Left="{Binding ClothCanvasLeft}"
-                   Canvas.Top="0"
+                   Canvas.Top="{Binding ClothCanvasTop}"
                    Source="{Binding ClothBitmap}"
                    Stretch="None"
                    IsVisible="{Binding IsClothMode}" />
 
-            <!-- BaseBody Node: center sits exactly at (0, 0) -->
-            <Grid Canvas.Left="-180"
-                  Canvas.Top="-190"
+            <!-- BaseBody Node: custom pivot sits exactly at (0, 0) -->
+            <Grid Canvas.Left="{Binding BaseBodyCanvasLeft}"
+                  Canvas.Top="{Binding BaseBodyCanvasTop}"
                   Width="360"
                   Height="380"
                   IsVisible="{Binding IsBaseBody}">
@@ -94,9 +94,9 @@
               </Border>
             </Grid>
 
-            <!-- Mouth Node: center sits exactly at (0, 0), supports multiple independent mouths -->
-            <Grid Canvas.Left="-60"
-                  Canvas.Top="-39"
+            <!-- Mouth Node: custom pivot sits exactly at (0, 0), supports multiple independent mouths -->
+            <Grid Canvas.Left="{Binding MouthCanvasLeft}"
+                  Canvas.Top="{Binding MouthCanvasTop}"
                   Width="120"
                   Height="78"
                   IsVisible="{Binding IsMouthNode}">

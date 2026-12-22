@@ -24,7 +24,9 @@ public sealed class AvatarNode
         AnchorX = 0,
         AnchorY = 0,
         Scale = 1.0,
-        RotationDegrees = 0
+        RotationDegrees = 0,
+        PivotX = 0.5,
+        PivotY = 0.5
     };
 
     public static AvatarNode CreateMouth(string? parentNodeId = null, string name = "Boca (Fonemas)", string? id = null) => new()
@@ -39,7 +41,9 @@ public sealed class AvatarNode
         AnchorX = 0,
         AnchorY = 48,
         Scale = 1.0,
-        RotationDegrees = 0
+        RotationDegrees = 0,
+        PivotX = 0.5,
+        PivotY = 0.5
     };
 
     public string Id { get; set; } = Guid.NewGuid().ToString("N")[..8];
@@ -57,6 +61,13 @@ public sealed class AvatarNode
     public double AnchorY { get; set; }
     public double Scale { get; set; } = 1.0;
     public double RotationDegrees { get; set; }
+
+    /// <summary>
+    /// Normalized pivot point (0.0 to 1.0) around which the node rotates, swings, and scales.
+    /// Default (0.5, 0.0) = top-center for hanging accessories; (0.5, 0.5) = center for BaseBody/Mouth.
+    /// </summary>
+    public double PivotX { get; set; } = 0.5;
+    public double PivotY { get; set; } = 0.0;
 
     // Empty = visible in all poses; non-empty = visible only when active pose is in this list
     public List<string> VisiblePoseIds { get; set; } = new();
@@ -150,6 +161,8 @@ public sealed class AvatarNode
         AnchorY = AnchorY,
         Scale = Scale,
         RotationDegrees = RotationDegrees,
+        PivotX = PivotX,
+        PivotY = PivotY,
         VisiblePoseIds = new List<string>(VisiblePoseIds),
         Gravity = Gravity,
         Stiffness = Stiffness,

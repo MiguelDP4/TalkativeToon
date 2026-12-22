@@ -1096,76 +1096,6 @@
               <!-- INSPECTOR 2: MOUTH (PHONEMES) — shown for any selected Mouth node -->
               <StackPanel Spacing="12" IsVisible="{Binding IsMouthInspectorVisible}">
                 <Border Classes="kroma-card">
-                  <StackPanel Spacing="10">
-                    <Grid ColumnDefinitions="*,Auto">
-                      <TextBlock Text="{Binding Loc[Poses.TransformTitle]}"
-                                 Foreground="{DynamicResource TextPrimaryBrush}"
-                                 FontSize="14"
-                                 FontWeight="Bold"
-                                 VerticalAlignment="Center" />
-                      <Button Grid.Column="1"
-                              Classes="kroma-secondary"
-                              Padding="8,5"
-                              FontSize="11"
-                              Content="{Binding Loc[Poses.ResetTransformBtn]}"
-                              Command="{Binding ResetMouthTransformCommand}" />
-                    </Grid>
-
-                    <Grid ColumnDefinitions="*,10,*" RowDefinitions="Auto,Auto,Auto">
-                      <controls:NumericSlider Grid.Row="0" Grid.Column="0"
-                                              Label="{Binding Loc[Poses.OffsetX]}"
-                                              Value="{Binding MouthOffsetX}"
-                                              Minimum="-5000"
-                                              Maximum="5000"
-                                              SliderMinimum="-200"
-                                              SliderMaximum="200"
-                                              DecimalPlaces="0"
-                                              UnitSuffix="px" />
-
-                      <controls:NumericSlider Grid.Row="0" Grid.Column="2"
-                                              Label="{Binding Loc[Poses.OffsetY]}"
-                                              Value="{Binding MouthOffsetY}"
-                                              Minimum="-5000"
-                                              Maximum="5000"
-                                              SliderMinimum="-200"
-                                              SliderMaximum="200"
-                                              DecimalPlaces="0"
-                                              UnitSuffix="px" />
-
-                      <controls:NumericSlider Grid.Row="1" Grid.Column="0"
-                                              Label="{Binding Loc[Poses.ScaleX]}"
-                                              Value="{Binding MouthScaleX}"
-                                              Minimum="0.01"
-                                              Maximum="20"
-                                              SliderMinimum="0.05"
-                                              SliderMaximum="5"
-                                              DecimalPlaces="2"
-                                              UnitSuffix="x" />
-
-                      <controls:NumericSlider Grid.Row="1" Grid.Column="2"
-                                              Label="{Binding Loc[Poses.ScaleY]}"
-                                              Value="{Binding MouthScaleY}"
-                                              Minimum="0.01"
-                                              Maximum="20"
-                                              SliderMinimum="0.05"
-                                              SliderMaximum="5"
-                                              DecimalPlaces="2"
-                                              UnitSuffix="x" />
-
-                      <controls:NumericSlider Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="3"
-                                              Label="{Binding Loc[Poses.Rotation]}"
-                                              Value="{Binding MouthRotationDegrees}"
-                                              Minimum="-360"
-                                              Maximum="360"
-                                              SliderMinimum="-180"
-                                              SliderMaximum="180"
-                                              DecimalPlaces="0"
-                                              UnitSuffix="°" />
-                    </Grid>
-                  </StackPanel>
-                </Border>
-
-                <Border Classes="kroma-card">
                   <StackPanel Spacing="8">
                     <TextBlock Text="{Binding Loc[Poses.MouthInheritanceTitle]}"
                                Foreground="{DynamicResource TextPrimaryBrush}"
@@ -1520,6 +1450,47 @@
                                               DecimalPlaces="0"
                                               UnitSuffix="°" />
                     </Grid>
+
+                    <!-- Pivot Point (Rotation / Hang Center) -->
+                    <StackPanel Spacing="6" IsVisible="{Binding !SelectedNode.IsGroup}">
+                      <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Grid.Column="0"
+                                   Text="{Binding Loc[Nodes.PivotTitle]}"
+                                   Foreground="{DynamicResource TextSecondaryBrush}"
+                                   FontSize="12"
+                                   VerticalAlignment="Center" />
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4">
+                          <Button Classes="kroma-secondary" Padding="7,3" FontSize="10"
+                                  Content="{Binding Loc[Nodes.PivotTop]}"
+                                  Command="{Binding SetNodeQuickPivotCommand}"
+                                  CommandParameter="top" />
+                          <Button Classes="kroma-secondary" Padding="7,3" FontSize="10"
+                                  Content="{Binding Loc[Nodes.PivotCenter]}"
+                                  Command="{Binding SetNodeQuickPivotCommand}"
+                                  CommandParameter="center" />
+                          <Button Classes="kroma-secondary" Padding="7,3" FontSize="10"
+                                  Content="{Binding Loc[Nodes.PivotBottom]}"
+                                  Command="{Binding SetNodeQuickPivotCommand}"
+                                  CommandParameter="bottom" />
+                        </StackPanel>
+                      </Grid>
+                      <Grid ColumnDefinitions="*,10,*">
+                        <controls:NumericSlider Grid.Column="0"
+                                                Label="{Binding Loc[Nodes.PivotX]}"
+                                                Value="{Binding SelectedNode.PivotXPercent}"
+                                                Minimum="0"
+                                                Maximum="100"
+                                                DecimalPlaces="0"
+                                                UnitSuffix="%" />
+                        <controls:NumericSlider Grid.Column="2"
+                                                Label="{Binding Loc[Nodes.PivotY]}"
+                                                Value="{Binding SelectedNode.PivotYPercent}"
+                                                Minimum="0"
+                                                Maximum="100"
+                                                DecimalPlaces="0"
+                                                UnitSuffix="%" />
+                      </Grid>
+                    </StackPanel>
 
                     <CheckBox IsChecked="{Binding SelectedNode.OnlyInActivePose}"
                               Content="{Binding Loc[Nodes.OnlyInActivePose]}"

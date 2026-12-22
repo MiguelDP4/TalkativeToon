@@ -358,7 +358,15 @@ public sealed partial class MainWindowViewModel
             or nameof(AvatarNodeItemViewModel.WorldRotationDegrees)
             or nameof(AvatarNodeItemViewModel.ClothBitmap)
             or nameof(AvatarNodeItemViewModel.ClothCanvasLeft)
+            or nameof(AvatarNodeItemViewModel.ClothCanvasTop)
             or nameof(AvatarNodeItemViewModel.ImageCanvasLeft)
+            or nameof(AvatarNodeItemViewModel.ImageCanvasTop)
+            or nameof(AvatarNodeItemViewModel.BaseBodyCanvasLeft)
+            or nameof(AvatarNodeItemViewModel.BaseBodyCanvasTop)
+            or nameof(AvatarNodeItemViewModel.MouthCanvasLeft)
+            or nameof(AvatarNodeItemViewModel.MouthCanvasTop)
+            or nameof(AvatarNodeItemViewModel.PivotX)
+            or nameof(AvatarNodeItemViewModel.PivotY)
             or nameof(AvatarNodeItemViewModel.Bitmap)
             or nameof(AvatarNodeItemViewModel.CurrentMouthBitmap)
             or nameof(AvatarNodeItemViewModel.ActiveMouthPhoneme)
@@ -399,6 +407,8 @@ public sealed partial class MainWindowViewModel
             or nameof(AvatarNodeItemViewModel.AnchorY)
             or nameof(AvatarNodeItemViewModel.Scale)
             or nameof(AvatarNodeItemViewModel.RotationDegrees)
+            or nameof(AvatarNodeItemViewModel.PivotXPercent)
+            or nameof(AvatarNodeItemViewModel.PivotYPercent)
             or nameof(AvatarNodeItemViewModel.Gravity)
             or nameof(AvatarNodeItemViewModel.Stiffness)
             or nameof(AvatarNodeItemViewModel.Damping)
@@ -841,6 +851,29 @@ public sealed partial class MainWindowViewModel
             return;
 
         SelectedNode.ZIndex = z;
+    }
+
+    [RelayCommand]
+    private void SetNodeQuickPivot(string preset)
+    {
+        if (SelectedNode is null)
+            return;
+
+        switch (preset?.Trim().ToLowerInvariant())
+        {
+            case "top":
+                SelectedNode.PivotXPercent = 50.0;
+                SelectedNode.PivotYPercent = 0.0;
+                break;
+            case "center":
+                SelectedNode.PivotXPercent = 50.0;
+                SelectedNode.PivotYPercent = 50.0;
+                break;
+            case "bottom":
+                SelectedNode.PivotXPercent = 50.0;
+                SelectedNode.PivotYPercent = 100.0;
+                break;
+        }
     }
 
     [RelayCommand]

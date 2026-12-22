@@ -698,6 +698,29 @@ public sealed class NodeTreeAndColorPaletteIntegrationTests : IDisposable
         ear.WorldY.Should().BeApproximately(-280.0, 0.5);
         ear.WorldScale.Should().BeApproximately(1.25, 0.02);
         ear.ImageCanvasLeft.Should().BeApproximately(-ear.DisplayWidth / 2.0, 0.01);
+        ear.ImageCanvasTop.Should().BeApproximately(0.0, 0.01);
+
+        // Custom pivot presets: center (50%, 50%), bottom (50%, 100%), top (50%, 0%), and custom (25%, 75%)
+        vm.SelectNodeCommand.Execute(earId);
+        vm.SetNodeQuickPivotCommand.Execute("center");
+        ear.PivotXPercent.Should().Be(50.0);
+        ear.PivotYPercent.Should().Be(50.0);
+        ear.ImageCanvasTop.Should().BeApproximately(-ear.DisplayHeight * 0.5, 0.01);
+
+        vm.SetNodeQuickPivotCommand.Execute("bottom");
+        ear.PivotYPercent.Should().Be(100.0);
+        ear.ImageCanvasTop.Should().BeApproximately(-ear.DisplayHeight, 0.01);
+
+        vm.SetNodeQuickPivotCommand.Execute("top");
+        ear.PivotYPercent.Should().Be(0.0);
+        ear.ImageCanvasTop.Should().BeApproximately(0.0, 0.01);
+
+        ear.PivotXPercent = 25.0;
+        ear.PivotYPercent = 75.0;
+        ear.Model.PivotX.Should().BeApproximately(0.25, 0.001);
+        ear.Model.PivotY.Should().BeApproximately(0.75, 0.001);
+        ear.ImageCanvasLeft.Should().BeApproximately(-ear.DisplayWidth * 0.25, 0.01);
+        ear.ImageCanvasTop.Should().BeApproximately(-ear.DisplayHeight * 0.75, 0.01);
     }
 
     public void Dispose()

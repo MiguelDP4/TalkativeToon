@@ -161,6 +161,12 @@ public sealed partial class AvatarNodeItemViewModel : ObservableObject, IDisposa
     private double _rotationDegrees;
 
     [ObservableProperty]
+    private double _pivotXPercent = 50.0;
+
+    [ObservableProperty]
+    private double _pivotYPercent = 0.0;
+
+    [ObservableProperty]
     private double _gravity;
 
     [ObservableProperty]
@@ -261,8 +267,16 @@ public sealed partial class AvatarNodeItemViewModel : ObservableObject, IDisposa
 
     public double DisplayWidth => _sourceSkBitmap is not null ? Math.Min(180, _sourceSkBitmap.Width) : 80;
     public double DisplayHeight => _sourceSkBitmap is not null ? Math.Min(220, _sourceSkBitmap.Height) : 120;
-    public double ImageCanvasLeft => -DisplayWidth / 2.0;
-    public double ClothCanvasLeft => ClothBitmap is not null ? -ClothBitmap.Size.Width / 2.0 : 0.0;
+    public double PivotX => Math.Clamp(PivotXPercent / 100.0, 0.0, 1.0);
+    public double PivotY => Math.Clamp(PivotYPercent / 100.0, 0.0, 1.0);
+    public double ImageCanvasLeft => -DisplayWidth * PivotX;
+    public double ImageCanvasTop => -DisplayHeight * PivotY;
+    public double BaseBodyCanvasLeft => -360.0 * PivotX;
+    public double BaseBodyCanvasTop => -380.0 * PivotY;
+    public double MouthCanvasLeft => -120.0 * PivotX;
+    public double MouthCanvasTop => -78.0 * PivotY;
+    public double ClothCanvasLeft => ClothBitmap is not null ? -ClothBitmap.Size.Width * PivotX : 0.0;
+    public double ClothCanvasTop => ClothBitmap is not null ? -ClothBitmap.Size.Height * PivotY : 0.0;
     public string ImageFileSummary => string.IsNullOrWhiteSpace(Model.ImagePath) ? "—" : Path.GetFileName(Model.ImagePath);
 
     public AvatarNodeItemViewModel(AvatarNode model, int depth = 0)
@@ -278,6 +292,8 @@ public sealed partial class AvatarNodeItemViewModel : ObservableObject, IDisposa
         _anchorY = model.AnchorY;
         _scale = model.Scale;
         _rotationDegrees = model.RotationDegrees;
+        _pivotXPercent = Math.Round(Math.Clamp(model.PivotX, 0.0, 1.0) * 100.0, 1);
+        _pivotYPercent = Math.Round(Math.Clamp(model.PivotY, 0.0, 1.0) * 100.0, 1);
         _gravity = model.Gravity;
         _stiffness = model.Stiffness;
         _damping = model.Damping;
@@ -332,6 +348,7 @@ public sealed partial class AvatarNodeItemViewModel : ObservableObject, IDisposa
         OnPropertyChanged(nameof(DisplayWidth));
         OnPropertyChanged(nameof(DisplayHeight));
         OnPropertyChanged(nameof(ImageCanvasLeft));
+        OnPropertyChanged(nameof(ImageCanvasTop));
         OnPropertyChanged(nameof(ImageFileSummary));
     }
 
@@ -375,6 +392,32 @@ public sealed partial class AvatarNodeItemViewModel : ObservableObject, IDisposa
     partial void OnAnchorYChanged(double value) => Model.AnchorY = Math.Clamp(value, -5000, 5000);
     partial void OnScaleChanged(double value) => Model.Scale = Math.Clamp(value, 0.01, 20.0);
     partial void OnRotationDegreesChanged(double value) => Model.RotationDegrees = Math.Clamp(value, -360, 360);
+
+    partial void OnPivotXPercentChanged(double value)
+    {
+        Model.PivotX = Math.Clamp(value / 100.0, 0.0, 1.0);
+        RaisePivotOffsets();
+    }
+
+    partial void OnPivotYPercentChanged(double value)
+    {
+        Model.PivotY = Math.Clamp(value / 100.0, 0.0, 1.0);
+        RaisePivotOffsets();
+    }
+
+    private void RaisePivotOffsets()
+    {
+        OnPropertyChanged(nameof(PivotX));
+        OnPropertyChanged(nameof(PivotY));
+        OnPropertyChanged(nameof(ImageCanvasLeft));
+        OnPropertyChanged(nameof(ImageCanvasTop));
+        OnPropertyChanged(nameof(BaseBodyCanvasLeft));
+        OnPropertyChanged(nameof(BaseBodyCanvasTop));
+        OnPropertyChanged(nameof(MouthCanvasLeft));
+        OnPropertyChanged(nameof(MouthCanvasTop));
+        OnPropertyChanged(nameof(ClothCanvasLeft));
+        OnPropertyChanged(nameof(ClothCanvasTop));
+    }
     partial void OnGravityChanged(double value) => Model.Gravity = Math.Clamp(value, 50, 5000);
     partial void OnStiffnessChanged(double value) => Model.Stiffness = Math.Clamp(value, 1, 200);
     partial void OnDampingChanged(double value) => Model.Damping = Math.Clamp(value, 0.5, 0.99);
@@ -451,7 +494,11 @@ public sealed partial class AvatarNodeItemViewModel : ObservableObject, IDisposa
         OnPropertyChanged(nameof(HasCustomNodeMouth));
     }
 
-    partial void OnClothBitmapChanged(WriteableBitmap? value) => OnPropertyChanged(nameof(ClothCanvasLeft));
+    partial void OnClothBitmapChanged(WriteableBitmap? value)
+    {
+        OnPropertyChanged(nameof(ClothCanvasLeft));
+        OnPropertyChanged(nameof(ClothCanvasTop));
+    }
     partial void OnCurrentMouthBitmapChanged(Bitmap? value) => OnPropertyChanged(nameof(HasCustomNodeMouth));
 
     partial void OnNodeTypeChanged(AvatarNodeType value)

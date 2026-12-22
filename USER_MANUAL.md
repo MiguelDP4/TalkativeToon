@@ -75,7 +75,8 @@ En la pestaña unificada **Avatar (Poses y Nodos)** tienes un estudio en 3 colum
    - **Si seleccionas Cuerpo (Raíz):** Carga tu cuerpo (PNG, WebP animado, APNG, GIF, Secuencia PNG o Video `.webm`/`.mp4` con Chroma Key), configura su **Hotkey Global** (*Toggle* o *Hold*) y activa **Rebote al hablar (Bounce)** o **Parpadeo aleatorio**.
    - **Si seleccionas Boca (Fonemas):** Ajusta la posición, escala y rotación de la boca por pose y asigna las bocas **Base** (con botón **`✕`** para limpiar) o sobrescrituras por **Pose**.
    - **Si seleccionas un Nodo o Grupo:**
-     - **Tipos de nodo:** *Grupo* (contenedor que hereda posición, escala, rotación y visibilidad a sus hijos), *Estático / Gafete* (fijo sin física), *Péndulo Sólido* (aretes/dijes rígidos), *Tela / Cabello* (cadena flexible Verlet) y *Flotante* (levitación suave).
+     - **Tipos de nodo:** *Cuerpo Base*, *Boca (fonemas independientes)*, *Grupo* (contenedor que hereda posición, escala, rotación y visibilidad a sus hijos), *Estático / Gafete* (fijo sin física), *Péndulo Sólido* (aretes/dijes rígidos), *Tela / Cabello* (cadena flexible Verlet) y *Flotante* (levitación suave).
+     - **Punto de pivote (`Pivote X / Y %`):** elige exactamente alrededor de qué punto gira o cuelga el nodo (botones rápidos **Arriba**, **Centro**, **Abajo** o porcentaje exacto de `0%` a `100%`).
      - **Cadenas articuladas:** Elige cualquier otro nodo como **Nodo Padre** (o usa `+ Hijo`) para encadenar accesorios que se balancean juntos.
      - **Estilos rápidos (1 clic) y Orden de capas (Z-Index):** Elige entre *Gafete estático*, *Arete / Joyería*, *Cabello largo*, *Ropa / Bufanda* o *Flotante*, y coloca el nodo *Detrás*, *Delante* o *Sobre Boca* (con opción de mostrarlo solo en la pose activa).
      - **Paleta de colores personalizable (HEX):** Haz clic en un color para etiquetar tu nodo visualmente en el árbol, presiona **`+`** para abrir el **Selector de Color HEX / RGB** y agregar nuevos colores a tu paleta, o usa **Editar** / **Quitar** para personalizarla (se guarda automáticamente).
@@ -171,7 +172,8 @@ In the unified **Avatar (Poses & Nodes)** tab you have a 3-column Studio workspa
    - **When Body (Root) is selected:** Load your body media (PNG, animated WebP, APNG, GIF, PNG Sequence, or `.webm`/`.mp4` video with Chroma Key), configure **Global Hotkeys** (*Toggle* / *Hold*), and enable **Speech Bounce** or **Random Blink**.
    - **When Mouth (Phonemes) is selected:** Fine-tune per-pose mouth transform and assign **Base** mouths (with quick **`✕`** clear button) or per-**Pose** overrides.
    - **When a Node or Group is selected:**
-     - **Node types:** *Group* (container whose position, scale, rotation, and visibility cascade to all children), *Static / Badge* (fixed, no physics), *Solid Pendulum* (rigid swing), *Cloth / Hair* (flexible Verlet chain), and *Floating* (gentle hover).
+     - **Node types:** *Base Body*, *Mouth (independent phonemes)*, *Group* (container whose position, scale, rotation, and visibility cascade to all children), *Static / Badge* (fixed, no physics), *Solid Pendulum* (rigid swing), *Cloth / Hair* (flexible Verlet chain), and *Floating* (gentle hover).
+     - **Pivot Point (`Pivot X / Y %`):** choose the exact point around which the node rotates or swings (quick **Top**, **Center**, **Bottom** buttons or exact `0%–100%` sliders).
      - **Articulated chains:** Pick any parent node under **Parent Node** (or use `+ Child`) to chain physics pieces together.
      - **1-Click Presets & Layer Order (Z-Index):** Pick *Static Badge*, *Earring / Jewelry*, *Long Hair*, *Cloth / Scarf*, or *Floating*, place it *Behind*, *In Front*, or *Over Mouth*, and optionally restrict visibility to the active pose.
      - **Customizable Color Palette (HEX):** Click a swatch to color-tag your node in the tree, click **`+`** to open the inline **HEX / RGB Color Picker** and add custom colors, or **Edit** / **Remove** swatches (saved automatically).
