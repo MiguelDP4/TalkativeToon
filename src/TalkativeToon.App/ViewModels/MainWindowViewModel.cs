@@ -828,6 +828,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         if (_activePose is not null)
         {
             ActiveBodySummary = FormatPoseMediaSummary(_activePose);
+            RebuildSceneTreeEntries();
         }
 
         foreach (var item in PhonemeItems)

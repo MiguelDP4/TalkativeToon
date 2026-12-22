@@ -17,8 +17,8 @@
       </TransformGroup>
     </Grid.RenderTransform>
 
-    <!-- LAYER 0: Nodes BEHIND Body (ZIndex < 0) -->
-    <ItemsControl ItemsSource="{Binding AvatarNodes}">
+    <!-- LAYER 0: Nodes BEHIND Body (ZIndex < 0, drawn in ascending Z-order) -->
+    <ItemsControl ItemsSource="{Binding RenderOrderedNodes}">
       <ItemsControl.ItemsPanel>
         <ItemsPanelTemplate><Grid /></ItemsPanelTemplate>
       </ItemsControl.ItemsPanel>
@@ -75,8 +75,8 @@
       </Grid>
     </Border>
 
-    <!-- LAYER 2: Nodes IN FRONT OF Body (0 <= ZIndex < 10) -->
-    <ItemsControl ItemsSource="{Binding AvatarNodes}">
+    <!-- LAYER 2: Nodes IN FRONT OF Body (0 <= ZIndex < 10, drawn in ascending Z-order) -->
+    <ItemsControl ItemsSource="{Binding RenderOrderedNodes}">
       <ItemsControl.ItemsPanel>
         <ItemsPanelTemplate><Grid /></ItemsPanelTemplate>
       </ItemsControl.ItemsPanel>
@@ -121,8 +121,8 @@
                                  IsVisible="{Binding !HasCustomMouth}" />
     </Grid>
 
-    <!-- LAYER 4: Nodes ABOVE Mouth (ZIndex >= 10) -->
-    <ItemsControl ItemsSource="{Binding AvatarNodes}">
+    <!-- LAYER 4: Nodes ABOVE Mouth (ZIndex >= 10, drawn in ascending Z-order) -->
+    <ItemsControl ItemsSource="{Binding RenderOrderedNodes}">
       <ItemsControl.ItemsPanel>
         <ItemsPanelTemplate><Grid /></ItemsPanelTemplate>
       </ItemsControl.ItemsPanel>

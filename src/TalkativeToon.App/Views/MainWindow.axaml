@@ -745,67 +745,81 @@
                             Command="{Binding TestShakeNodesCommand}" />
                   </WrapPanel>
 
-                  <!-- Built-in Root: Body -->
+                  <!-- Built-in Root: Body (Z: 0) — everything below is a child of Body -->
                   <Button Classes="kroma-secondary"
                           HorizontalAlignment="Stretch"
-                          HorizontalContentAlignment="Left"
+                          HorizontalContentAlignment="Stretch"
                           Padding="8,6"
                           Command="{Binding SelectBodyInspectorCommand}">
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                      <Border Width="4" Height="16" CornerRadius="2" Background="#1C7293" />
-                      <TextBlock Text="🧍" VerticalAlignment="Center" />
-                      <TextBlock Text="{Binding Loc[Nodes.BodyRootLabel]}"
+                    <Grid ColumnDefinitions="Auto,6,Auto,6,*,6,Auto">
+                      <Border Grid.Column="0" Width="4" Height="16" CornerRadius="2" Background="#1C7293" />
+                      <TextBlock Grid.Column="2" Text="🧍" VerticalAlignment="Center" />
+                      <TextBlock Grid.Column="4"
+                                 Text="{Binding Loc[Nodes.BodyRootLabel]}"
                                  Foreground="{DynamicResource TextPrimaryBrush}"
                                  FontWeight="Bold"
                                  FontSize="12"
+                                 TextTrimming="CharacterEllipsis"
                                  VerticalAlignment="Center" />
-                    </StackPanel>
+                      <Border Grid.Column="6"
+                              Background="{DynamicResource BgSurfaceElevatedBrush}"
+                              CornerRadius="4"
+                              Padding="5,1"
+                              VerticalAlignment="Center">
+                        <TextBlock Text="Z: 0"
+                                   Foreground="{DynamicResource TextSecondaryBrush}"
+                                   FontSize="10"
+                                   FontWeight="SemiBold" />
+                      </Border>
+                    </Grid>
                   </Button>
 
-                  <!-- Built-in Child: Mouth -->
-                  <Button Classes="kroma-secondary"
-                          HorizontalAlignment="Stretch"
-                          HorizontalContentAlignment="Left"
-                          Margin="14,0,0,0"
-                          Padding="8,6"
-                          Command="{Binding SelectMouthInspectorCommand}">
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                      <Border Width="4" Height="16" CornerRadius="2" Background="#10B981" />
-                      <TextBlock Text="👄" VerticalAlignment="Center" />
-                      <TextBlock Text="{Binding Loc[Nodes.MouthNodeLabel]}"
-                                 Foreground="{DynamicResource TextPrimaryBrush}"
-                                 FontWeight="SemiBold"
-                                 FontSize="12"
-                                 VerticalAlignment="Center" />
-                    </StackPanel>
-                  </Button>
-
-                  <!-- User Hierarchical Nodes & Groups -->
-                  <ItemsControl ItemsSource="{Binding AvatarNodes}">
+                  <!-- All Children of Body (Mouth Z:10 + User Nodes & Groups), indented and sorted by Z-Index desc (front-most at top) -->
+                  <ItemsControl ItemsSource="{Binding SceneTreeEntries}">
                     <ItemsControl.ItemTemplate>
-                      <DataTemplate x:DataType="vm:AvatarNodeItemViewModel">
+                      <DataTemplate x:DataType="vm:SceneTreeEntryViewModel">
                         <Grid ColumnDefinitions="*,4,Auto" Margin="{Binding TreeIndent}" Opacity="{Binding RowOpacity}">
                           <Button Grid.Column="0"
                                   Classes="kroma-secondary"
                                   HorizontalAlignment="Stretch"
-                                  HorizontalContentAlignment="Left"
+                                  HorizontalContentAlignment="Stretch"
                                   Padding="6,5"
                                   Margin="0,0,0,4"
-                                  Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).SelectNodeCommand}"
-                                  CommandParameter="{Binding Id}">
-                            <StackPanel Orientation="Horizontal" Spacing="6">
-                              <Border Width="5"
+                                  Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).SelectSceneTreeEntryCommand}"
+                                  CommandParameter="{Binding NodeId}">
+                            <Grid ColumnDefinitions="Auto,4,Auto,6,Auto,6,*,6,Auto">
+                              <TextBlock Grid.Column="0"
+                                         Text="└"
+                                         Foreground="{DynamicResource TextMutedBrush}"
+                                         FontSize="11"
+                                         VerticalAlignment="Center" />
+                              <Border Grid.Column="2"
+                                      Width="4"
                                       Height="16"
                                       CornerRadius="2"
                                       Background="{Binding ColorTagBrush}" />
-                              <TextBlock Text="{Binding TypeIcon}" FontSize="12" VerticalAlignment="Center" />
-                              <TextBlock Text="{Binding Name}"
+                              <TextBlock Grid.Column="4"
+                                         Text="{Binding TypeIcon}"
+                                         FontSize="12"
+                                         VerticalAlignment="Center" />
+                              <TextBlock Grid.Column="6"
+                                         Text="{Binding Name}"
                                          Foreground="{DynamicResource TextPrimaryBrush}"
                                          FontWeight="SemiBold"
                                          FontSize="12"
                                          TextTrimming="CharacterEllipsis"
                                          VerticalAlignment="Center" />
-                            </StackPanel>
+                              <Border Grid.Column="8"
+                                      Background="{DynamicResource BgSurfaceElevatedBrush}"
+                                      CornerRadius="4"
+                                      Padding="5,1"
+                                      VerticalAlignment="Center">
+                                <TextBlock Text="{Binding ZIndexLabel}"
+                                           Foreground="{DynamicResource TextSecondaryBrush}"
+                                           FontSize="10"
+                                           FontWeight="SemiBold" />
+                              </Border>
+                            </Grid>
                           </Button>
 
                           <Button Grid.Column="2"
@@ -813,9 +827,10 @@
                                   Padding="7,5"
                                   Margin="0,0,0,4"
                                   FontSize="12"
+                                  IsVisible="{Binding ShowEyeButton}"
                                   Content="{Binding EyeLabel}"
                                   Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).ToggleNodeVisibilityCommand}"
-                                  CommandParameter="{Binding Id}" />
+                                  CommandParameter="{Binding NodeId}" />
                         </Grid>
                       </DataTemplate>
                     </ItemsControl.ItemTemplate>

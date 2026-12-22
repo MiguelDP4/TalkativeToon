@@ -33,15 +33,15 @@ La solución `TalkativeToon.sln` se compone de los siguientes proyectos:
   - **Herencia real Padre → Hijo (`NodeTreePhysicsEngine`):** Mover, escalar, rotar u ocultar (ícono de ojo `👁`) un nodo padre o **Grupo** transforma u oculta proporcionalmente a todos sus hijos y nietos. Anidar nodos con física forma **cadenas articuladas** con acoplamiento de inercia.
   - **Orden de capas (Z-Index) y visibilidad por pose:** Botones rápidos (*Detrás `-10`*, *Delante `+5`*, *Sobre Boca `+20`*), Z-Index numérico exacto en avanzados y opción *Mostrar solo en la pose activa* (`VisiblePoseIds`).
 - **Pestaña unificada "Avatar (Poses y Nodos)" (3 columnas) + `AvatarStageCanvas` reutilizable:**
-  - **Izquierda:** Selector compacto de poses (`.ttoon` Export/Import) + **Árbol Visual de Nodos** indentado con etiquetas de color, ícono de tipo y botón de visibilidad (`👁` / `⊘`).
-  - **Centro:** **Vista Previa Interactiva 1:1 con Stage** (`AvatarStageCanvas`) donde arrastrar con el ratón mueve el elemento seleccionado (Cuerpo, Boca o Nodo/Grupo + hijos) y la **rueda del ratón cambia su escala**.
+  - **Izquierda:** Selector compacto de poses (`.ttoon` Export/Import) + **Árbol Visual de Nodos** con `Cuerpo (Raíz) [Z: 0]` arriba y todos sus hijos (`Boca [Z: 10]`, nodos y grupos) indentados con conector `└`, ordenados por **`Z-Index` descendente** (más adelante arriba → más atrás abajo), mostrando el badge `Z: ...`, etiqueta de color, ícono de tipo y botón de visibilidad (`👁` / `⊘`).
+  - **Centro:** **Vista Previa Interactiva 1:1 con Stage** (`AvatarStageCanvas` con orden de dibujo ascendente por `Z-Index` y pivote real alineado) donde arrastrar con el ratón mueve el elemento seleccionado (Cuerpo, Boca o Nodo/Grupo + hijos) y la **rueda del ratón cambia su escala**.
   - **Derecha:** **Inspector Contextual** que muestra únicamente los controles del elemento seleccionado.
 - **Paleta de Colores Personalizable con Color Picker HEX (`AppSettings.NodeColorPalette`):**
   - Swatches rápidos persistentes en `settings.json`, botón `+` con **Color Picker HEX (`#RRGGBB`) + deslizadores R/G/B**, edición y eliminación de colores de la paleta.
 - **Compatibilidad retroactiva `.ttoon` y `avatar.json` (`SchemaVersion = 2` + `AvatarProfileMigrator`):**
   - Cualquier archivo o paquete `.ttoon` (o `.ttoon.zip` / `.zip`) v1 con `DanglingAccessories` se migra automáticamente a nodos v2 al cargarlo o importarlo, con detección de ciclos (`WouldCreateCycle`) y saneamiento de jerarquía.
   - **Auto-creación y alerta de fonemas faltantes al importar:** Si un `.ttoon` trae bocas asignadas a fonemas personalizados que no existen aún en el Perfil de Voz local, se crean automáticamente, se muestra un banner de alerta ámbar con acceso directo a *Audio y Voz*, y todos los fonemas sin calibrar se resaltan en color ámbar llamativo (`#F59E0B`) tanto en *Audio y Voz* como en la lista de bocas de *Avatar*.
-- **Calidad y pruebas:** **127/127 pruebas en verde** (110 unitarias + 17 de integración incluyendo Avalonia Headless), **0 advertencias**, cobertura combinada del **91.02%** (`5179 / 5690` líneas).
+- **Calidad y pruebas:** **128/128 pruebas en verde** (110 unitarias + 18 de integración incluyendo Avalonia Headless), **0 advertencias**, cobertura combinada del **90.79%** (`5262 / 5796` líneas).
 
 #### [1.0.1-dev] - 2026-12-21 — Inputs Numéricos Estrictos en Todos los Sliders y Escalas Desbloqueadas
 - **Control reutilizable `NumericSlider` + `NumericInputSanitizer`:** Todos los sliders de la aplicación (Stage, Audio/Voz, Poses/Bocas y Colgantes) ahora cuentan con un campo numérico estricto a la par que bloquea letras y caracteres inválidos al escribir o pegar, normaliza comas decimales (`, → .`), y permite ingresar valores por encima o por debajo del rango cómodo del slider sin que el slider los recorte.
@@ -155,15 +155,15 @@ The `TalkativeToon.sln` solution consists of:
   - **True Parent → Child Inheritance (`NodeTreePhysicsEngine`):** Moving, scaling, rotating, or hiding (Eye icon `👁`) any parent node or **Group** proportionally transforms or hides all descendants. Nesting physics nodes forms **articulated chains** with coupled anchor inertia.
   - **Z-Index Ordering & Per-Pose Visibility:** Quick layer buttons (*Behind `-10`*, *In Front `+5`*, *Over Mouth `+20`*), exact numeric Z-Index in advanced, and *Show only in active pose* (`VisiblePoseIds`).
 - **Unified "Avatar (Poses & Nodes)" Tab (3-Column Studio) + Shared `AvatarStageCanvas`:**
-  - **Left:** Compact Poses bar (`.ttoon` Export/Import) + indented **Visual Node Tree** with color tags, type icons, and Eye visibility toggle (`👁` / `⊘`).
-  - **Center:** **1:1 Interactive Stage Live Preview** (`AvatarStageCanvas`) — **left-click drag** moves the selected item (Body, Mouth, or Node/Group + children) and **mouse wheel** scales it.
+  - **Left:** Compact Poses bar (`.ttoon` Export/Import) + **Visual Node Tree** with `Body (Root) [Z: 0]` at the root and all children (`Mouth [Z: 10]`, nodes, and groups) indented with `└` connectors, sorted by **`Z-Index` descending** (front-most at top → back-most at bottom), showing `Z: ...` badges, color tags, type icons, and Eye visibility toggles (`👁` / `⊘`).
+  - **Center:** **1:1 Interactive Stage Live Preview** (`AvatarStageCanvas` with ascending Z-Index render order and true top-center pivot marker) — **left-click drag** moves the selected item (Body, Mouth, or Node/Group + children) and **mouse wheel** scales it.
   - **Right:** **Contextual Inspector** showing only the controls for the selected item.
 - **Customizable Node Color Palette + HEX Color Picker (`AppSettings.NodeColorPalette`):**
   - Quick color swatches persisted in `settings.json`, `+` button opening an inline **HEX (`#RRGGBB`) + R/G/B Color Picker**, plus Edit and Remove actions.
 - **Backward-Compatible `.ttoon` & `avatar.json` (`SchemaVersion = 2` + `AvatarProfileMigrator`):**
   - Automatically migrates legacy v1 `.ttoon` (or `.ttoon.zip` / `.zip`) `DanglingAccessories` into v2 `Nodes` on load or import, with cycle prevention (`WouldCreateCycle`) and orphan hierarchy sanitization.
   - **Auto-create & alert missing phonemes on import:** If an imported `.ttoon` references custom phonemes not yet present in the local Voice Profile, they are created automatically, an amber warning banner with a shortcut to *Audio & Voice* is shown, and all uncalibrated phonemes are highlighted in vivid amber (`#F59E0B`) in both *Audio & Voice* and *Avatar* mouth slots.
-- **Quality & Testing:** **127/127 tests passing** (110 unit + 17 integration including Avalonia Headless), **0 warnings**, **91.02%** combined line coverage (`5179 / 5690` lines).
+- **Quality & Testing:** **128/128 tests passing** (110 unit + 18 integration including Avalonia Headless), **0 warnings**, **90.79%** combined line coverage (`5262 / 5796` lines).
 
 #### [1.0.1-dev] - 2026-12-21 — Strictly-Numeric Inputs on All Sliders & Unlocked Scale Limits
 - **Reusable `NumericSlider` + `NumericInputSanitizer`:** Every slider across the entire app (Stage, Audio/Voice, Poses/Mouths, and Dangling Physics) now includes a paired numeric input box that blocks letters/invalid characters on typing and paste, normalizes `,` to `.`, and supports typing values beyond the comfortable slider range without slider coercion.

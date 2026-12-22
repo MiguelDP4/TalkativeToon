@@ -33,6 +33,66 @@ public sealed partial class PaletteColorItemViewModel : ObservableObject
 public sealed record ParentNodeOption(string? NodeId, string DisplayName);
 
 /// <summary>
+/// Unified row item rendered inside the Scene Tree under Body (Root, Z=0).
+/// Represents either the built-in Mouth (Z=10) or a user AvatarNode, sorted by Z-Index descending
+/// (front-most at top, back-most at bottom) with hierarchical indentation under Body.
+/// </summary>
+public sealed partial class SceneTreeEntryViewModel : ObservableObject
+{
+    private static readonly IBrush MouthColorBrush = new SolidColorBrush(Color.Parse("#10B981"));
+
+    public bool IsMouth { get; }
+    public AvatarNodeItemViewModel? Node { get; }
+    public string NodeId => Node?.Id ?? "__mouth__";
+    public int Depth { get; }
+    public Thickness TreeIndent => new((Depth + 1) * 14, 0, 0, 0);
+    public string TypeIcon => IsMouth ? "👄" : Node!.TypeIcon;
+    public IBrush ColorTagBrush => IsMouth ? MouthColorBrush : Node!.ColorTagBrush;
+    public int ZIndex => IsMouth ? 10 : Node!.ZIndex;
+    public string ZIndexLabel => $"Z: {ZIndex}";
+    public string Name => IsMouth ? _mouthLabel : Node!.Name;
+    public bool ShowEyeButton => !IsMouth;
+    public string EyeLabel => Node?.EyeLabel ?? "👁";
+    public double RowOpacity => Node?.RowOpacity ?? 1.0;
+
+    private readonly string _mouthLabel;
+
+    public SceneTreeEntryViewModel(string mouthLabel)
+    {
+        IsMouth = true;
+        _mouthLabel = mouthLabel;
+        Depth = 0;
+    }
+
+    public SceneTreeEntryViewModel(AvatarNodeItemViewModel node, int depth)
+    {
+        IsMouth = false;
+        _mouthLabel = string.Empty;
+        Node = node;
+        Depth = depth;
+        node.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName is nameof(AvatarNodeItemViewModel.Name))
+                OnPropertyChanged(nameof(Name));
+            else if (e.PropertyName is nameof(AvatarNodeItemViewModel.ZIndex))
+            {
+                OnPropertyChanged(nameof(ZIndex));
+                OnPropertyChanged(nameof(ZIndexLabel));
+            }
+            else if (e.PropertyName is nameof(AvatarNodeItemViewModel.ColorHex) or nameof(AvatarNodeItemViewModel.ColorTagBrush))
+                OnPropertyChanged(nameof(ColorTagBrush));
+            else if (e.PropertyName is nameof(AvatarNodeItemViewModel.TypeIcon) or nameof(AvatarNodeItemViewModel.NodeType))
+                OnPropertyChanged(nameof(TypeIcon));
+            else if (e.PropertyName is nameof(AvatarNodeItemViewModel.IsVisible) or nameof(AvatarNodeItemViewModel.EyeLabel) or nameof(AvatarNodeItemViewModel.RowOpacity))
+            {
+                OnPropertyChanged(nameof(EyeLabel));
+                OnPropertyChanged(nameof(RowOpacity));
+            }
+        };
+    }
+}
+
+/// <summary>
 /// Runtime view model for an AvatarNode in the hierarchical Scene Tree.
 /// Supports Groups, Static badges, Solid Pendulums, Cloth Verlet, articulated Chains, and Floating props.
 /// </summary>

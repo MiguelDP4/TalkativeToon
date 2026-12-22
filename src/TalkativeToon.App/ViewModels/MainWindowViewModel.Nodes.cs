@@ -22,6 +22,8 @@ public sealed partial class MainWindowViewModel
     private string? _editingPaletteHex;
 
     public ObservableCollection<AvatarNodeItemViewModel> AvatarNodes { get; } = new();
+    public ObservableCollection<SceneTreeEntryViewModel> SceneTreeEntries { get; } = new();
+    public ObservableCollection<AvatarNodeItemViewModel> RenderOrderedNodes { get; } = new();
     public ObservableCollection<PaletteColorItemViewModel> NodeColorPalette { get; } = new();
     public ObservableCollection<ParentNodeOption> AvailableParentOptions { get; } = new();
 
@@ -172,7 +174,70 @@ public sealed partial class MainWindowViewModel
 
         RefreshNodeSelectionFlags();
         RebuildParentOptions();
+        RebuildSceneTreeEntries();
         EvaluateAvatarNodes(0, 0, 0);
+    }
+
+    private void RebuildSceneTreeEntries()
+    {
+        SceneTreeEntries.Clear();
+        RenderOrderedNodes.Clear();
+
+        var vmById = AvatarNodes.ToDictionary(n => n.Id, StringComparer.OrdinalIgnoreCase);
+        var childrenMap = new Dictionary<string, List<AvatarNodeItemViewModel>>(StringComparer.OrdinalIgnoreCase);
+        var rootNodes = new List<AvatarNodeItemViewModel>();
+
+        foreach (var node in AvatarNodes)
+        {
+            if (string.IsNullOrWhiteSpace(node.ParentNodeId) || !vmById.ContainsKey(node.ParentNodeId))
+            {
+                rootNodes.Add(node);
+            }
+            else
+            {
+                if (!childrenMap.TryGetValue(node.ParentNodeId, out var list))
+                {
+                    list = new List<AvatarNodeItemViewModel>();
+                    childrenMap[node.ParentNodeId] = list;
+                }
+
+                list.Add(node);
+            }
+        }
+
+        // Order top-level children of Body (Mouth at Z=10 + root nodes) by ZIndex descending (front-most at top)
+        var topLevelItems = new List<(int Z, bool IsMouth, AvatarNodeItemViewModel? Node)>
+        {
+            (10, true, null)
+        };
+        foreach (var rn in rootNodes)
+            topLevelItems.Add((rn.ZIndex, false, rn));
+
+        var visited = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        void AddSubtreeDesc(AvatarNodeItemViewModel node, int depth)
+        {
+            if (!visited.Add(node.Id))
+                return;
+
+            SceneTreeEntries.Add(new SceneTreeEntryViewModel(node, depth));
+            if (childrenMap.TryGetValue(node.Id, out var kids))
+            {
+                foreach (var kid in kids.OrderByDescending(k => k.ZIndex))
+                    AddSubtreeDesc(kid, depth + 1);
+            }
+        }
+
+        foreach (var item in topLevelItems.OrderByDescending(x => x.Z).ThenBy(x => x.IsMouth ? 0 : 1))
+        {
+            if (item.IsMouth)
+                SceneTreeEntries.Add(new SceneTreeEntryViewModel(Loc["Nodes.MouthNodeLabel"]));
+            else if (item.Node is not null)
+                AddSubtreeDesc(item.Node, 0);
+        }
+
+        // Render order: ascending ZIndex (back-most drawn first, front-most drawn on top)
+        foreach (var node in AvatarNodes.OrderBy(n => n.ZIndex))
+            RenderOrderedNodes.Add(node);
     }
 
     private void RebuildParentOptions()
@@ -277,6 +342,10 @@ public sealed partial class MainWindowViewModel
         {
             _nodePhysicsEngine.ResetNodeSolver(nodeVm.Id, 120.0, nodeVm.SegmentCount);
         }
+        else if (e.PropertyName == nameof(AvatarNodeItemViewModel.ZIndex))
+        {
+            RebuildSceneTreeEntries();
+        }
 
         EvaluateAvatarNodes(0, 0, 0);
         SaveAvatarProfile();
@@ -333,6 +402,18 @@ public sealed partial class MainWindowViewModel
     {
         SelectedNode = null;
         EditorSelection = EditorSelectionKind.Mouth;
+    }
+
+    [RelayCommand]
+    private void SelectSceneTreeEntry(string nodeId)
+    {
+        if (string.Equals(nodeId, "__mouth__", StringComparison.OrdinalIgnoreCase))
+        {
+            SelectMouthInspector();
+            return;
+        }
+
+        SelectNode(nodeId);
     }
 
     [RelayCommand]

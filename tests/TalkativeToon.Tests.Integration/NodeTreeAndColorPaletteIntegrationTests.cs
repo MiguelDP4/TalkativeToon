@@ -352,6 +352,61 @@ public sealed class NodeTreeAndColorPaletteIntegrationTests : IDisposable
         vm.HasUncalibratedImportAlert.Should().BeFalse();
     }
 
+    [AvaloniaFact]
+    public void SceneTreeEntries_ShouldIndentAllChildrenUnderBodyDisplayZIndexAndSortFrontMostFirst()
+    {
+        var backPng = SavePng("back_hair.png", 40, 80, SKColors.Indigo);
+        var frontPng = SavePng("earring.png", 32, 32, SKColors.Gold);
+        var overMouthPng = SavePng("glasses.png", 60, 24, SKColors.Cyan);
+
+        using var vm = new MainWindowViewModel(
+            new JsonSettingsService(Path.Combine(_tempDir, "z_settings.json")),
+            new LocalizationService(LanguagePreference.Spanish),
+            new ThemeService(),
+            uiDispatcher: action => action(),
+            avatarProfileService: new JsonAvatarProfileService(Path.Combine(_tempDir, "z_avatars")),
+            mediaDecoder: new CompositeMediaDecoder(),
+            avatarPackageService: new ZipAvatarPackageService());
+
+        vm.AddImageNodeFile(backPng).Should().BeTrue();
+        var backId = vm.SelectedNode!.Id;
+        vm.SetNodeQuickZIndexCommand.Execute("-10");
+
+        vm.AddImageNodeFile(frontPng).Should().BeTrue();
+        var frontId = vm.SelectedNode!.Id;
+        vm.SetNodeQuickZIndexCommand.Execute("5");
+
+        vm.AddImageNodeFile(overMouthPng).Should().BeTrue();
+        var overMouthId = vm.SelectedNode!.Id;
+        vm.SetNodeQuickZIndexCommand.Execute("20");
+
+        // All entries are indented under Body (TreeIndent.Left >= 14) and sorted Z descending: 20 -> Mouth(10) -> 5 -> -10
+        vm.SceneTreeEntries.Should().HaveCount(4);
+        vm.SceneTreeEntries.All(e => e.TreeIndent.Left >= 14).Should().BeTrue();
+        vm.SceneTreeEntries[0].NodeId.Should().Be(overMouthId);
+        vm.SceneTreeEntries[0].ZIndexLabel.Should().Be("Z: 20");
+        vm.SceneTreeEntries[1].IsMouth.Should().BeTrue();
+        vm.SceneTreeEntries[1].ZIndexLabel.Should().Be("Z: 10");
+        vm.SceneTreeEntries[2].NodeId.Should().Be(frontId);
+        vm.SceneTreeEntries[2].ZIndexLabel.Should().Be("Z: 5");
+        vm.SceneTreeEntries[3].NodeId.Should().Be(backId);
+        vm.SceneTreeEntries[3].ZIndexLabel.Should().Be("Z: -10");
+
+        // RenderOrderedNodes is ascending Z: -10 -> 5 -> 20 (back-most drawn first, front-most drawn on top)
+        vm.RenderOrderedNodes.Select(n => n.Id).Should().Equal(backId, frontId, overMouthId);
+
+        // Changing back node ZIndex to 30 immediately moves it to top of SceneTreeEntries and end of RenderOrderedNodes
+        vm.SelectSceneTreeEntryCommand.Execute(backId);
+        vm.SelectedNode!.ZIndex = 30;
+        vm.SceneTreeEntries[0].NodeId.Should().Be(backId);
+        vm.SceneTreeEntries[0].ZIndexLabel.Should().Be("Z: 30");
+        vm.RenderOrderedNodes[^1].Id.Should().Be(backId);
+
+        // Clicking Mouth entry selects Mouth inspector
+        vm.SelectSceneTreeEntryCommand.Execute("__mouth__");
+        vm.IsMouthSelected.Should().BeTrue();
+    }
+
     public void Dispose()
     {
         if (Directory.Exists(_tempDir))
