@@ -37,6 +37,7 @@ public sealed class PoseDefinition
 
 public sealed class AvatarProfile
 {
+    public int SchemaVersion { get; set; } = 1;
     public string Id { get; set; } = Guid.NewGuid().ToString("N");
     public string Name { get; set; } = "Default Avatar";
     public string? DefaultPoseId { get; set; }
@@ -44,9 +45,11 @@ public sealed class AvatarProfile
     public Dictionary<string, string> DefaultMouthPaths { get; set; } = new(StringComparer.OrdinalIgnoreCase);
     public List<PoseDefinition> Poses { get; set; } = new();
     public List<DanglingAccessory> DanglingAccessories { get; set; } = new();
+    public List<AvatarNode> Nodes { get; set; } = new();
 
     public static AvatarProfile CreateDefault() => new()
     {
+        SchemaVersion = Services.AvatarProfileMigrator.CurrentSchemaVersion,
         Id = "default",
         Name = "Default Avatar",
         DefaultPoseId = "normal",

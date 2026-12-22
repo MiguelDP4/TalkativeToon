@@ -30,6 +30,20 @@ public sealed partial class AppSettings
     public double StageWindowWidth { get; set; } = 640;
     public double StageWindowHeight { get; set; } = 640;
 
+    public List<string> NodeColorPalette { get; set; } = CreateDefaultNodeColorPalette();
+
+    public static List<string> CreateDefaultNodeColorPalette() => new()
+    {
+        "#1C7293", // Kroma Cerulean
+        "#10B981", // Emerald
+        "#F59E0B", // Gold
+        "#F97316", // Orange
+        "#EF4444", // Coral Red
+        "#A855F7", // Purple
+        "#EC4899", // Pink
+        "#94A3B8"  // Slate
+    };
+
     public void Normalize()
     {
         if (!Enum.IsDefined(Theme))
@@ -62,7 +76,26 @@ public sealed partial class AppSettings
         {
             StageCustomBackgroundHex = StageCustomBackgroundHex.Trim().ToUpperInvariant();
         }
+
+        if (NodeColorPalette is null || NodeColorPalette.Count == 0)
+        {
+            NodeColorPalette = CreateDefaultNodeColorPalette();
+        }
+        else
+        {
+            NodeColorPalette = NodeColorPalette
+                .Where(c => !string.IsNullOrWhiteSpace(c) && HexColorRegex().IsMatch(c.Trim()))
+                .Select(c => c.Trim().ToUpperInvariant())
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList();
+
+            if (NodeColorPalette.Count == 0)
+                NodeColorPalette = CreateDefaultNodeColorPalette();
+        }
     }
+
+    public static bool IsValidHexColor(string? hex) =>
+        !string.IsNullOrWhiteSpace(hex) && HexColorRegex().IsMatch(hex.Trim());
 
     public AppSettings Clone() => new()
     {
@@ -86,7 +119,8 @@ public sealed partial class AppSettings
         MainWindowWidth = MainWindowWidth,
         MainWindowHeight = MainWindowHeight,
         StageWindowWidth = StageWindowWidth,
-        StageWindowHeight = StageWindowHeight
+        StageWindowHeight = StageWindowHeight,
+        NodeColorPalette = new List<string>(NodeColorPalette)
     };
 
     [GeneratedRegex("^#([0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$")]

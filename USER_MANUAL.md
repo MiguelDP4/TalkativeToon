@@ -60,39 +60,29 @@ En la pestaña **Audio y Voz** (o desde el botón superior **Iniciar Micrófono*
 
 ---
 
-### 4. Poses, Cuerpos Animados y Herencia de Bocas (Capas Independientes)
-En la pestaña **Poses y Capas**:
-1. **Gestión de Poses:** Crea nuevas poses (ej. *Normal*, *Feliz*, *Enojada*), duplícalas, renómbralas o elimínalas. Haz clic en cualquier pose para activarla al instante.
-2. **Capa de Cuerpo (Loop continuo):**
-   - **Cargar PNG / WebP / APNG / GIF:** Selecciona una imagen estática o animación con transparencia (**WebP animado** y **APNG** recomendados por calidad y transparencia suave).
-   - **Cargar Secuencia PNG:** Selecciona múltiples archivos `.png` numerados y ajusta la **Velocidad de Secuencia (FPS)** (1 a 60 FPS).
-   - **Cargar Video (`.webm` / `.mp4`):** Sube loops ligeros en `.webm` (con transparencia nativa) o `.mp4` (con casilla opcional **Quitar fondo verde / Chroma Key**). *(Requiere tener `ffmpeg` instalado en tu sistema).*
-   - **Usar Avatar por Defecto:** Quita el cuerpo personalizado y regresa al avatar integrado.
-   - Si el cuerpo es animado, correrá en **bucle infinito** sin reiniciarse nunca cuando cambie la boca.
-3. **Hotkeys Globales de Pose (Toggle y Hold):**
-   - Escribe una combinación en **Hotkey Global de Pose** (ej. `Ctrl+Alt+1`, `F8`, `Shift+H`), elige **Toggle** (cambia y se queda) o **Hold** (solo activa mientras mantienes presionada la tecla y regresa a tu pose anterior al soltar) y presiona **Aplicar**. Funciona incluso mientras juegas o usas OBS.
-4. **Efectos de Pose (Rebote y Parpadeo):**
-   - **Rebote al hablar (Bounce / Squash):** Actívalo por pose y ajusta su intensidad para un rebote sutil al comenzar a hablar.
-   - **Parpadeo aleatorio automático:** Actívalo en poses estáticas (o en el avatar por defecto) y opcionalmente carga tu PNG de ojos cerrados.
-5. **Exportar e Importar Avatares (`.ttoon`):**
-   - Usa **Exportar .ttoon** para guardar todo tu avatar (poses, imágenes, secuencias, bocas, offsets y hotkeys) en un solo archivo portable entre Windows y Linux, e **Importar .ttoon** para cargarlo en cualquier equipo.
-6. **Posición y Escala de la Boca (por Pose):**
-   - Ajusta `Posición X`, `Posición Y`, `Escala X`, `Escala Y` y `Rotación (°)` independientemente para cada pose, o **arrastra la boca directamente con el ratón** sobre la vista previa en la pestaña *Escenario (Stage)*.
-7. **Bocas por Fonema (Herencia Base → Pose y Limpieza):**
-   - Presiona **Base** junto a cualquier fonema para asignar su PNG/WebP global (heredado automáticamente por todas las poses), o presiona **`✕`** para quitar la boca Base y volver a la boca vectorial integrada.
-   - Presiona **Pose** si deseas sobrescribir ese fonema solo en la pose activa, o **Heredar** para eliminar la sobrescritura.
+### 4. Estudio de Avatar: Poses, Árbol de Nodos 2D, Grupos y Cadenas
+En la pestaña unificada **Avatar (Poses y Nodos)** tienes un estudio en 3 columnas:
+1. **Columna Izquierda — Poses y Árbol Visual de Nodos:**
+   - **Poses y `.ttoon`:** Crea, duplica, elimina o cambia de pose, y exporta/importa tu avatar completo en formato portable `.ttoon` (100% compatible con versiones anteriores v1).
+   - **Árbol de Nodos:** Selecciona **Cuerpo (Raíz)**, **Boca (Fonemas)** o cualquier nodo/grupo que agregues con **`+ Nodo`**, **`+ Hijo`** (para anidar en cadena o dentro de un grupo) o **`+ Grupo`**.
+   - **Visibilidad rápida (`👁`):** Haz clic en el ícono de ojo de cualquier nodo o grupo para mostrarlo u ocultarlo al instante (ocultar un grupo oculta automáticamente a todos sus hijos).
+   - **Probar Sacudida:** Simula un movimiento brusco para ver reaccionar las físicas de tus nodos y cadenas en tiempo real.
+2. **Columna Central — Vista Previa Interactiva (idéntica al Stage):**
+   - **Arrastra con clic izquierdo** para mover el elemento seleccionado (el avatar completo si elegiste *Cuerpo*, la boca si elegiste *Boca*, o el nodo/grupo y todos sus hijos).
+   - **Usa la rueda del ratón (scroll)** para agrandar o achicar el elemento seleccionado al instante.
+3. **Columna Derecha — Inspector Contextual:**
+   - **Si seleccionas Cuerpo (Raíz):** Carga tu cuerpo (PNG, WebP animado, APNG, GIF, Secuencia PNG o Video `.webm`/`.mp4` con Chroma Key), configura su **Hotkey Global** (*Toggle* o *Hold*) y activa **Rebote al hablar (Bounce)** o **Parpadeo aleatorio**.
+   - **Si seleccionas Boca (Fonemas):** Ajusta la posición, escala y rotación de la boca por pose y asigna las bocas **Base** (con botón **`✕`** para limpiar) o sobrescrituras por **Pose**.
+   - **Si seleccionas un Nodo o Grupo:**
+     - **Tipos de nodo:** *Grupo* (contenedor que hereda posición, escala, rotación y visibilidad a sus hijos), *Estático / Gafete* (fijo sin física), *Péndulo Sólido* (aretes/dijes rígidos), *Tela / Cabello* (cadena flexible Verlet) y *Flotante* (levitación suave).
+     - **Cadenas articuladas:** Elige cualquier otro nodo como **Nodo Padre** (o usa `+ Hijo`) para encadenar accesorios que se balancean juntos.
+     - **Estilos rápidos (1 clic) y Orden de capas (Z-Index):** Elige entre *Gafete estático*, *Arete / Joyería*, *Cabello largo*, *Ropa / Bufanda* o *Flotante*, y coloca el nodo *Detrás*, *Delante* o *Sobre Boca* (con opción de mostrarlo solo en la pose activa).
+     - **Paleta de colores personalizable (HEX):** Haz clic en un color para etiquetar tu nodo visualmente en el árbol, presiona **`+`** para abrir el **Selector de Color HEX / RGB** y agregar nuevos colores a tu paleta, o usa **Editar** / **Quitar** para personalizarla (se guarda automáticamente).
+     - **Ajustes avanzados (opcionales):** Expande el panel colapsado para afinar Z-Index exacto, gravedad, rigidez, amortiguación, brisa, segmentos o flotación.
 
 ---
 
-### 5. Accesorios Colgantes con Físicas 2D (Pelo, Aretes, Ropa)
-En la pestaña **Colgantes (Físicas)** (pensada para empezar en 3 pasos sencillos):
-1. **Agrega tu pieza:** Haz clic en **Agregar Colgante (PNG / WebP)** y selecciona un PNG transparente (por ejemplo, un arete, mechón de cabello o bufanda).
-2. **Elige un estilo rápido (1 clic):** Selecciona **Arete / Joyería** *(Sólido)*, **Cabello largo** *(Tela flexible)*, **Ropa / Bufanda** *(Tela)* o **Accesorio rígido** *(Sólido)*. Puedes presionar **Probar Sacudida** para ver inmediatamente cómo se mueve en el Stage.
-3. **Coloca el ancla y la capa:** Elige si va **Detrás del cuerpo** (cabello trasero, capa) o **Delante del cuerpo** (aretes, flequillo, collar), y ajusta **Ancla X / Y** y **Tamaño**. Si quieres ajustar física a detalle, abre el panel opcional **Ajustes avanzados de física**.
-
----
-
-### 6. Configuración: Tema, Idioma y Persistencia
+### 5. Configuración: Tema, Idioma y Persistencia
 En la pestaña **Configuración**:
 - **Tema visual (Kroma Lab):** Cambia al instante entre **Oscuro (Cyber-Industrial)**, **Claro (Corporativo)** o **Seguir tema del sistema**.
 - **Idioma:** Por defecto está en **Automático (Idioma del sistema)** (si tu Windows/Linux está en español, inicia en español; en otro caso, en inglés). Puedes cambiar manualmente entre **Español** e **English** en cualquier momento sin reiniciar.
@@ -165,39 +155,29 @@ In the **Audio & Voice** tab (or using the top **Start Microphone** button):
 
 ---
 
-### 4. Poses, Animated Bodies & Mouth Inheritance (Independent Layers)
-In the **Poses & Layers** tab:
-1. **Manage Poses:** Create new poses (e.g., *Normal*, *Happy*, *Angry*), duplicate, rename, or delete them. Click any pose to switch to it immediately.
-2. **Body Layer (Continuous Loop):**
-   - **Load PNG / WebP / APNG / GIF:** Pick a static image or alpha-transparent animation (**animated WebP** and **APNG** are recommended for best quality and smooth edges).
-   - **Load PNG Sequence:** Select multiple numbered `.png` files and adjust **Sequence Speed (FPS)** (1–60 FPS).
-   - **Load Video (`.webm` / `.mp4`):** Load lightweight `.webm` loops (with native alpha transparency) or `.mp4` loops (with optional **Remove green background / Chroma Key** toggle). *(Requires `ffmpeg` installed on your system).*
-   - **Use Default Avatar:** Clear the custom body to return to the built-in avatar.
-   - Animated bodies loop seamlessly forever and never restart when your mouth changes phonemes.
-3. **Global Pose Hotkeys (Toggle & Hold):**
-   - Enter a shortcut in **Global Pose Hotkey** (e.g., `Ctrl+Alt+1`, `F8`, `Shift+H`), pick **Toggle** (switch and stay) or **Hold** (active only while held, then returns to your previous pose), and click **Apply**. Works even while gaming or using OBS.
-4. **Pose Effects (Bounce & Blink):**
-   - **Speech Bounce / Squash:** Enable per pose and tune intensity for a subtle hop when you start speaking.
-   - **Automatic random blinking:** Enable on static poses (or on the built-in default avatar) and optionally assign a closed-eyes PNG.
-5. **Export & Import Avatars (`.ttoon`):**
-   - Click **Export .ttoon** to bundle all poses, bodies, mouths, transforms, and hotkeys into a single portable file for Windows and Linux, and **Import .ttoon** to load it anywhere.
-6. **Mouth Position & Scale (Per Pose):**
-   - Tune `Offset X`, `Offset Y`, `Scale X`, `Scale Y`, and `Rotation (°)` independently per pose, or **drag the mouth directly with your mouse** on the preview canvas in the *Stage Window* tab.
-7. **Phoneme Mouths (Base → Pose Inheritance & Clear):**
-   - Click **Base** next to any phoneme to assign a default PNG/WebP sprite inherited by all poses, or click **`✕`** to clear the Base mouth and revert to the built-in vector mouth.
-   - Click **Pose** to override that phoneme only for the active pose, or **Inherit** to remove the override.
+### 4. Avatar Studio: Poses, 2D Node Tree, Groups & Articulated Chains
+In the unified **Avatar (Poses & Nodes)** tab you have a 3-column Studio workspace:
+1. **Left Column — Poses & Visual Node Tree:**
+   - **Poses & `.ttoon`:** Create, duplicate, delete, or switch poses, and export/import your full avatar as a portable `.ttoon` package (100% backward-compatible with legacy v1 packages).
+   - **Node Tree:** Select **Body (Root)**, **Mouth (Phonemes)**, or any node/group added with **`+ Node`**, **`+ Child`** (to nest into chains or groups), or **`+ Group`**.
+   - **Quick Visibility (`👁`):** Click the eye button on any node or group to show/hide it instantly (hiding a group automatically hides all its descendants).
+   - **Test Shake:** Triggers a physics impulse to preview your nodes and chains swinging live.
+2. **Center Column — Interactive Live Preview (1:1 with Stage):**
+   - **Left-click drag** to move the selected item (full avatar when *Body* is selected, mouth when *Mouth* is selected, or the selected node/group and all its children).
+   - **Mouse wheel scroll** to scale the selected item directly on the canvas.
+3. **Right Column — Contextual Inspector:**
+   - **When Body (Root) is selected:** Load your body media (PNG, animated WebP, APNG, GIF, PNG Sequence, or `.webm`/`.mp4` video with Chroma Key), configure **Global Hotkeys** (*Toggle* / *Hold*), and enable **Speech Bounce** or **Random Blink**.
+   - **When Mouth (Phonemes) is selected:** Fine-tune per-pose mouth transform and assign **Base** mouths (with quick **`✕`** clear button) or per-**Pose** overrides.
+   - **When a Node or Group is selected:**
+     - **Node types:** *Group* (container whose position, scale, rotation, and visibility cascade to all children), *Static / Badge* (fixed, no physics), *Solid Pendulum* (rigid swing), *Cloth / Hair* (flexible Verlet chain), and *Floating* (gentle hover).
+     - **Articulated chains:** Pick any parent node under **Parent Node** (or use `+ Child`) to chain physics pieces together.
+     - **1-Click Presets & Layer Order (Z-Index):** Pick *Static Badge*, *Earring / Jewelry*, *Long Hair*, *Cloth / Scarf*, or *Floating*, place it *Behind*, *In Front*, or *Over Mouth*, and optionally restrict visibility to the active pose.
+     - **Customizable Color Palette (HEX):** Click a swatch to color-tag your node in the tree, click **`+`** to open the inline **HEX / RGB Color Picker** and add custom colors, or **Edit** / **Remove** swatches (saved automatically).
+     - **Advanced physics (optional):** Expand the collapsed panel to tune exact Z-Index, gravity, stiffness, damping, breeze, segments, or float settings.
 
 ---
 
-### 5. Dangling Accessories with 2D Physics (Hair, Earrings, Clothes)
-In the **Dangling (Physics)** tab (designed as a 3-step beginner workflow):
-1. **Add your piece:** Click **Add Dangling Piece (PNG / WebP)** and pick a transparent PNG (e.g., an earring, hair strand, or scarf).
-2. **Pick a 1-click preset:** Choose **Earring / Jewelry** *(Solid)*, **Long Hair** *(Flexible Cloth)*, **Cloth / Scarf** *(Cloth)*, or **Rigid Accessory** *(Solid)*. Click **Test Shake** anytime to preview the motion live on Stage.
-3. **Set anchor & layer:** Choose **Behind body** (back hair, cape) or **In front of body** (earrings, bangs, necklace), then tune **Anchor X / Y** and **Size**. Expand the optional **Advanced physics tuning** panel only if you want fine-grained control.
-
----
-
-### 6. Settings: Theme, Language & Persistence
+### 5. Settings: Theme, Language & Persistence
 In the **Settings** tab:
 - **Visual Theme (Kroma Lab):** Switch live between **Dark (Cyber-Industrial)**, **Light (Clean Corporate)**, or **Follow System Theme**.
 - **Language:** Defaults to **Automatic (System Language)** (uses Spanish on Spanish OS installations and English otherwise). You can switch manually between **Español** and **English** live without restarting.

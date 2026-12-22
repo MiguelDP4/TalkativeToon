@@ -1,0 +1,288 @@
+using System.IO.Compression;
+using System.Text.Json;
+using Avalonia.Headless.XUnit;
+using FluentAssertions;
+using SkiaSharp;
+using TalkativeToon.App.Services;
+using TalkativeToon.App.ViewModels;
+using TalkativeToon.App.Views;
+using TalkativeToon.Core.Localization;
+using TalkativeToon.Core.Models;
+using TalkativeToon.Core.Services;
+using TalkativeToon.Media.Decoders;
+
+namespace TalkativeToon.Tests.Integration;
+
+public sealed class NodeTreeAndColorPaletteIntegrationTests : IDisposable
+{
+    private readonly string _tempDir;
+
+    public NodeTreeAndColorPaletteIntegrationTests()
+    {
+        _tempDir = Path.Combine(Path.GetTempPath(), "TalkativeToonNodeTreeInt_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(_tempDir);
+    }
+
+    private string SavePng(string name, int width, int height, SKColor color)
+    {
+        var path = Path.Combine(_tempDir, name);
+        using var bmp = new SKBitmap(width, height, SKColorType.Bgra8888, SKAlphaType.Premul);
+        using (var canvas = new SKCanvas(bmp))
+            canvas.Clear(color);
+        using var img = SKImage.FromBitmap(bmp);
+        using var data = img.Encode(SKEncodedImageFormat.Png, 100);
+        using var fs = File.OpenWrite(path);
+        data.SaveTo(fs);
+        return path;
+    }
+
+    [AvaloniaFact]
+    public void HierarchicalNodes_GroupScaleEyeToggleChainsDragWheelAndColorPalette_ShouldPersistAndRoundtrip()
+    {
+        var settingsPath = Path.Combine(_tempDir, "settings.json");
+        var avatarsDir = Path.Combine(_tempDir, "avatars");
+        var v2PackagePath = Path.Combine(_tempDir, "avatar_v2.ttoon");
+
+        var charm1Png = SavePng("charm1.png", 40, 80, SKColors.DeepSkyBlue);
+        var charm2Png = SavePng("charm2.png", 36, 60, SKColors.Gold);
+        var badgePng = SavePng("badge.png", 48, 48, SKColors.Coral);
+
+        using var vm = new MainWindowViewModel(
+            new JsonSettingsService(settingsPath),
+            new LocalizationService(LanguagePreference.Spanish),
+            new ThemeService(_ => { }),
+            uiDispatcher: action => action(),
+            avatarProfileService: new JsonAvatarProfileService(avatarsDir),
+            mediaDecoder: new CompositeMediaDecoder(),
+            avatarPackageService: new ZipAvatarPackageService());
+
+        // 1. Add Group -> Add Child Node -> Add Grandchild Chain Node
+        vm.AddGroupNodeCommand.Execute(null);
+        vm.AvatarNodes.Should().HaveCount(1);
+        var groupId = vm.SelectedNode!.Id;
+        vm.SelectedNode.IsGroup.Should().BeTrue();
+        vm.SelectedNode.Depth.Should().Be(0);
+
+        vm.AddImageNodeFile(charm1Png, attachAsChildOfSelected: true).Should().BeTrue();
+        var childId = vm.SelectedNode!.Id;
+        vm.SelectedNode.ParentNodeId.Should().Be(groupId);
+        vm.SelectedNode.Depth.Should().Be(1);
+
+        vm.AddImageNodeFile(charm2Png, attachAsChildOfSelected: true).Should().BeTrue();
+        var grandChildId = vm.SelectedNode!.Id;
+        vm.SelectedNode.ParentNodeId.Should().Be(childId);
+        vm.SelectedNode.Depth.Should().Be(2);
+
+        // 2. Scaling parent Group scales child & grandchild proportionally!
+        vm.SelectNodeCommand.Execute(groupId);
+        vm.SelectedNode!.Scale = 2.0;
+        var childVm = vm.AvatarNodes.First(n => n.Id == childId);
+        var grandChildVm = vm.AvatarNodes.First(n => n.Id == grandChildId);
+        childVm.WorldScale.Should().BeApproximately(2.0, 0.01);
+        grandChildVm.WorldScale.Should().BeApproximately(2.0, 0.01);
+
+        // 3. Eye visibility toggle on Group hides Group AND all descendants!
+        vm.ToggleNodeVisibilityCommand.Execute(groupId);
+        vm.SelectedNode.IsVisible.Should().BeFalse();
+        vm.SelectedNode.EffectiveVisible.Should().BeFalse();
+        childVm.EffectiveVisible.Should().BeFalse();
+        grandChildVm.EffectiveVisible.Should().BeFalse();
+
+        // Restore visibility
+        vm.ToggleNodeVisibilityCommand.Execute(groupId);
+        childVm.EffectiveVisible.Should().BeTrue();
+        grandChildVm.EffectiveVisible.Should().BeTrue();
+
+        // 4. Interactive Preview Drag & Mouse Wheel Scale for Node, Mouth, and Body
+        double beforeX = vm.SelectedNode.AnchorX;
+        double beforeScale = vm.SelectedNode.Scale;
+        vm.NudgeSelectedEditorTarget(20, -10);
+        vm.SelectedNode.AnchorX.Should().BeGreaterThan(beforeX);
+        vm.ScaleSelectedEditorTarget(0.25);
+        vm.SelectedNode.Scale.Should().BeApproximately(beforeScale + 0.25, 0.01);
+
+        vm.SelectMouthInspectorCommand.Execute(null);
+        vm.IsMouthSelected.Should().BeTrue();
+        double mouthXBefore = vm.MouthOffsetX;
+        double mouthScaleBefore = vm.MouthScaleX;
+        vm.NudgeSelectedEditorTarget(15, 5);
+        vm.ScaleSelectedEditorTarget(0.1);
+        vm.MouthOffsetX.Should().NotBe(mouthXBefore);
+        vm.MouthScaleX.Should().BeApproximately(mouthScaleBefore + 0.1, 0.01);
+
+        vm.SelectBodyInspectorCommand.Execute(null);
+        vm.IsBodySelected.Should().BeTrue();
+        double stageScaleBefore = vm.StageAvatarScale;
+        vm.ScaleSelectedEditorTarget(0.2);
+        vm.StageAvatarScale.Should().BeApproximately(stageScaleBefore + 0.2, 0.01);
+
+        // 5. Cycle prevention on re-parenting
+        vm.SelectNodeCommand.Execute(groupId);
+        vm.SetSelectedNodeParent(grandChildId).Should().BeFalse();
+
+        // 6. Presets, Quick Z-Index, Change Image, OnlyInActivePose, TestShake
+        vm.SelectNodeCommand.Execute(childId);
+        vm.ApplyNodePresetCommand.Execute("LongHair");
+        vm.SelectedNode!.IsClothMode.Should().BeTrue();
+        vm.SelectedNode.RenderBehindBody.Should().BeTrue();
+
+        vm.SetNodeQuickZIndexCommand.Execute("20");
+        vm.SelectedNode.RenderAboveMouth.Should().BeTrue();
+
+        vm.ChangeSelectedNodeImageFile(badgePng).Should().BeTrue();
+        vm.SelectedNode.OnlyInActivePose = true;
+
+        vm.NewPoseName = "Feliz";
+        vm.AddPoseCommand.Execute(null);
+        var childAfterPoseSwitch = vm.AvatarNodes.First(n => n.Id == childId);
+        childAfterPoseSwitch.EffectiveVisible.Should().BeFalse();
+
+        vm.TestShakeNodesCommand.Execute(null);
+        vm.AdvanceBodyAnimation(24);
+
+        // 7. Customizable Color Palette + HEX Color Picker CRUD + Persistence
+        int initialPaletteCount = vm.NodeColorPalette.Count;
+        vm.SelectNodeCommand.Execute(groupId);
+
+        vm.OpenAddColorPickerCommand.Execute(null);
+        vm.IsColorPickerOpen.Should().BeTrue();
+        vm.ColorPickerHex = "#INVALID";
+        vm.SaveColorPickerCommand.Execute(null);
+        vm.IsColorPickerOpen.Should().BeTrue(); // Stays open on invalid HEX
+
+        vm.ColorPickerR = 255;
+        vm.ColorPickerG = 85;
+        vm.ColorPickerB = 170;
+        vm.ColorPickerHex.Should().Be("#FF55AA");
+        vm.SaveColorPickerCommand.Execute(null);
+
+        vm.IsColorPickerOpen.Should().BeFalse();
+        vm.NodeColorPalette.Should().HaveCount(initialPaletteCount + 1);
+        vm.SelectedNode!.ColorHex.Should().Be("#FF55AA");
+
+        // Edit the newly added color
+        vm.OpenEditColorPickerCommand.Execute("#FF55AA");
+        vm.ColorPickerHex = "#AA55FF";
+        vm.SaveColorPickerCommand.Execute(null);
+        vm.NodeColorPalette.Any(c => c.Hex == "#AA55FF").Should().BeTrue();
+        vm.NodeColorPalette.Any(c => c.Hex == "#FF55AA").Should().BeFalse();
+
+        // Delete a palette color
+        vm.DeletePaletteColorCommand.Execute("#AA55FF");
+        vm.NodeColorPalette.Should().HaveCount(initialPaletteCount);
+
+        // Add one custom color and verify persistence in next session
+        vm.OpenAddColorPickerCommand.Execute(null);
+        vm.ColorPickerHex = "#123456";
+        vm.SaveColorPickerCommand.Execute(null);
+
+        // 8. Export & Import v2 .ttoon package preserves full node hierarchy & colors
+        vm.ExportAvatarPackage(v2PackagePath).Should().BeTrue();
+
+        using var vm2 = new MainWindowViewModel(
+            new JsonSettingsService(settingsPath),
+            new LocalizationService(LanguagePreference.English),
+            new ThemeService(_ => { }),
+            uiDispatcher: action => action(),
+            avatarProfileService: new JsonAvatarProfileService(Path.Combine(_tempDir, "avatars2")),
+            mediaDecoder: new CompositeMediaDecoder(),
+            avatarPackageService: new ZipAvatarPackageService());
+
+        // Custom color persisted in settings.json!
+        vm2.NodeColorPalette.Any(c => c.Hex == "#123456").Should().BeTrue();
+
+        vm2.ImportAvatarPackage(v2PackagePath).Should().BeTrue();
+        vm2.AvatarNodes.Should().HaveCount(3);
+        vm2.AvatarNodes[0].IsGroup.Should().BeTrue();
+        vm2.AvatarNodes[0].ColorHex.Should().Be("#123456");
+        vm2.AvatarNodes[1].Depth.Should().Be(1);
+        vm2.AvatarNodes[2].Depth.Should().Be(2);
+
+        // Deleting parent Group deletes entire subtree cleanly
+        vm2.SelectNodeCommand.Execute(vm2.AvatarNodes[0].Id);
+        vm2.DeleteSelectedNodeCommand.Execute(null);
+        vm2.AvatarNodes.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void LegacyV1TtoonPackage_ShouldImportAndAutoMigrateToV2Nodes()
+    {
+        var v1ZipPath = Path.Combine(_tempDir, "legacy_v1.ttoon");
+        var legacyPng = SavePng("legacy_earring.png", 32, 64, SKColors.HotPink);
+
+        // Craft a genuine v1 .ttoon package (SchemaVersion = 1, DanglingAccessories populated, Nodes empty)
+        var v1Profile = AvatarProfile.CreateDefault();
+        v1Profile.SchemaVersion = 1;
+        v1Profile.Nodes.Clear();
+        v1Profile.DanglingAccessories.Add(new DanglingAccessory
+        {
+            Id = "v1-ear",
+            Name = "Legacy Earring",
+            ImagePath = "assets/legacy_earring.png",
+            PhysicsMode = DanglingPhysicsMode.Solid,
+            LayerOrder = DanglingLayerOrder.InFrontOfBody,
+            AnchorX = 55,
+            AnchorY = -20
+        });
+
+        using (var zip = ZipFile.Open(v1ZipPath, ZipArchiveMode.Create))
+        {
+            zip.CreateEntryFromFile(legacyPng, "assets/legacy_earring.png");
+            var manifest = zip.CreateEntry("avatar.json");
+            using var writer = new StreamWriter(manifest.Open());
+            var jsonOpts = new JsonSerializerOptions
+            {
+                PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+                Converters = { new System.Text.Json.Serialization.JsonStringEnumConverter() }
+            };
+            writer.Write(JsonSerializer.Serialize(v1Profile, jsonOpts));
+        }
+
+        var packageService = new ZipAvatarPackageService();
+        var imported = packageService.ImportAvatar(v1ZipPath, Path.Combine(_tempDir, "imported_v1"));
+
+        imported.SchemaVersion.Should().Be(AvatarProfileMigrator.CurrentSchemaVersion);
+        imported.Nodes.Should().HaveCount(1);
+        imported.Nodes[0].Name.Should().Be("Legacy Earring");
+        imported.Nodes[0].NodeType.Should().Be(AvatarNodeType.SolidPendulum);
+        imported.Nodes[0].AnchorX.Should().Be(55);
+        File.Exists(imported.Nodes[0].ImagePath).Should().BeTrue();
+    }
+
+    [AvaloniaFact]
+    public void MainWindowAndStageWindow_WithUnifiedAvatarStudioAndNodeTree_ShouldRenderCleanly()
+    {
+        var settingsPath = Path.Combine(_tempDir, "ui_settings.json");
+        var avatarsDir = Path.Combine(_tempDir, "ui_avatars");
+        var charmPng = SavePng("ui_charm.png", 40, 80, SKColors.Cyan);
+
+        using var vm = new MainWindowViewModel(
+            new JsonSettingsService(settingsPath),
+            new LocalizationService(LanguagePreference.Spanish),
+            new ThemeService(),
+            avatarProfileService: new JsonAvatarProfileService(avatarsDir),
+            mediaDecoder: new CompositeMediaDecoder(),
+            avatarPackageService: new ZipAvatarPackageService());
+
+        var mainWindow = new MainWindow { DataContext = vm };
+        mainWindow.Show();
+
+        vm.AddGroupNodeCommand.Execute(null);
+        vm.AddImageNodeFile(charmPng, attachAsChildOfSelected: true).Should().BeTrue();
+        vm.ToggleStageWindowCommand.Execute(null);
+        vm.IsStageOpen.Should().BeTrue();
+
+        vm.OpenAddColorPickerCommand.Execute(null);
+        vm.ColorPickerHex = "#00CC99";
+        vm.SaveColorPickerCommand.Execute(null);
+
+        vm.ToggleStageWindowCommand.Execute(null);
+        mainWindow.Close();
+    }
+
+    public void Dispose()
+    {
+        if (Directory.Exists(_tempDir))
+            Directory.Delete(_tempDir, recursive: true);
+    }
+}

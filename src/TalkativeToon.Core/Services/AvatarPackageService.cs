@@ -23,6 +23,7 @@ public sealed class ZipAvatarPackageService : IAvatarPackageService
     {
         WriteIndented = true,
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        PropertyNameCaseInsensitive = true,
         Converters = { new JsonStringEnumConverter() }
     };
 
@@ -63,6 +64,7 @@ public sealed class ZipAvatarPackageService : IAvatarPackageService
         {
             var portable = new AvatarProfile
             {
+                SchemaVersion = AvatarProfileMigrator.CurrentSchemaVersion,
                 Id = avatar.Id,
                 Name = avatar.Name,
                 DefaultPoseId = avatar.DefaultPoseId,
@@ -121,6 +123,13 @@ public sealed class ZipAvatarPackageService : IAvatarPackageService
                 var accCopy = accessory.Clone();
                 accCopy.ImagePath = PackAsset(accessory.ImagePath, archive);
                 portable.DanglingAccessories.Add(accCopy);
+            }
+
+            foreach (var node in avatar.Nodes)
+            {
+                var nodeCopy = node.Clone();
+                nodeCopy.ImagePath = PackAsset(node.ImagePath, archive);
+                portable.Nodes.Add(nodeCopy);
             }
 
             var manifestEntry = archive.CreateEntry(ManifestFileName, CompressionLevel.Optimal);
@@ -209,6 +218,11 @@ public sealed class ZipAvatarPackageService : IAvatarPackageService
             accessory.ImagePath = ResolveAsset(accessory.ImagePath);
         }
 
-        return imported;
+        foreach (var node in imported.Nodes)
+        {
+            node.ImagePath = ResolveAsset(node.ImagePath);
+        }
+
+        return AvatarProfileMigrator.MigrateToCurrent(imported);
     }
 }

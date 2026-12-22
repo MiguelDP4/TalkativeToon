@@ -18,7 +18,9 @@ public sealed partial class MainWindow : Window
     private MainWindowViewModel? _viewModel;
     private StageWindow? _stageWindow;
     private bool _isDraggingMouth;
+    private bool _isDraggingEditor;
     private Point _lastDragPoint;
+    private Point _lastEditorDragPoint;
 
     public MainWindow()
     {
@@ -105,6 +107,43 @@ public sealed partial class MainWindow : Window
     private void OnMouthPreviewPointerReleased(object? sender, PointerReleasedEventArgs e)
     {
         _isDraggingMouth = false;
+    }
+
+    private void OnEditorPreviewPointerPressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
+        {
+            _isDraggingEditor = true;
+            _lastEditorDragPoint = e.GetPosition(this);
+        }
+    }
+
+    private void OnEditorPreviewPointerMoved(object? sender, PointerEventArgs e)
+    {
+        if (!_isDraggingEditor || _viewModel is null)
+            return;
+
+        var current = e.GetPosition(this);
+        double dx = current.X - _lastEditorDragPoint.X;
+        double dy = current.Y - _lastEditorDragPoint.Y;
+        _lastEditorDragPoint = current;
+
+        _viewModel.NudgeSelectedEditorTarget(dx, dy);
+    }
+
+    private void OnEditorPreviewPointerReleased(object? sender, PointerReleasedEventArgs e)
+    {
+        _isDraggingEditor = false;
+    }
+
+    private void OnEditorPreviewPointerWheelChanged(object? sender, PointerWheelEventArgs e)
+    {
+        if (_viewModel is null)
+            return;
+
+        double step = e.Delta.Y > 0 ? 0.08 : -0.08;
+        _viewModel.ScaleSelectedEditorTarget(step);
+        e.Handled = true;
     }
 
     [ExcludeFromCodeCoverage]
@@ -203,6 +242,39 @@ public sealed partial class MainWindow : Window
         if (!string.IsNullOrWhiteSpace(path))
         {
             _viewModel.AssignBodyFiles(new[] { path });
+        }
+    }
+
+    [ExcludeFromCodeCoverage]
+    private async void OnAddRootNodeClick(object? sender, RoutedEventArgs e)
+    {
+        if (_viewModel is null) return;
+        var path = await PickSingleMouthImageAsync(_viewModel.Loc["Nodes.AddNodeBtn"]);
+        if (!string.IsNullOrWhiteSpace(path))
+        {
+            _viewModel.AddImageNodeFile(path, attachAsChildOfSelected: false);
+        }
+    }
+
+    [ExcludeFromCodeCoverage]
+    private async void OnAddChildNodeClick(object? sender, RoutedEventArgs e)
+    {
+        if (_viewModel is null) return;
+        var path = await PickSingleMouthImageAsync(_viewModel.Loc["Nodes.AddChildBtn"]);
+        if (!string.IsNullOrWhiteSpace(path))
+        {
+            _viewModel.AddImageNodeFile(path, attachAsChildOfSelected: true);
+        }
+    }
+
+    [ExcludeFromCodeCoverage]
+    private async void OnChangeNodeImageClick(object? sender, RoutedEventArgs e)
+    {
+        if (_viewModel is null) return;
+        var path = await PickSingleMouthImageAsync(_viewModel.Loc["Nodes.ChangeImageBtn"]);
+        if (!string.IsNullOrWhiteSpace(path))
+        {
+            _viewModel.ChangeSelectedNodeImageFile(path);
         }
     }
 

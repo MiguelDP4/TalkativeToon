@@ -402,6 +402,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 
         RebuildPoseItems();
         RebuildDanglingAccessories();
+        RebuildAvatarNodes();
         ActivatePose(_activePose, persistSelection: false);
         SyncPoseHotkeys();
 
@@ -427,6 +428,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             PhonemeHoldTimeMs = settings.PhonemeHoldTimeMs;
             SilenceReleaseTimeMs = settings.SilenceReleaseTimeMs;
             HysteresisMargin = settings.HysteresisMargin;
+            LoadNodeColorPalette(settings.NodeColorPalette);
 
             _themeService.ApplyTheme(settings.Theme);
             Loc.ApplyPreference(settings.Language);
@@ -589,15 +591,18 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         RebuildMouthSlots();
         ResolveActiveMouthBitmap();
 
-        // Subtle inertia impulse on dangling accessories when switching poses
+        // Subtle inertia impulse on dangling accessories & physics nodes when switching poses
         if (persistSelection)
         {
             foreach (var item in DanglingAccessories)
                 item.ApplyImpulse(140.0, -40.0);
 
+            _nodePhysicsEngine.ApplyGlobalImpulse(_avatarProfile.Nodes, 140.0, -40.0);
             _avatarProfile.DefaultPoseId = pose.Id;
             SaveAvatarProfile();
         }
+
+        EvaluateAvatarNodes(0, 0, 0);
     }
 
     private void LoadActivePoseBodyMedia()
@@ -701,8 +706,8 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             }
         }
 
-        // 4. Dangling Accessories 2D Physics (Solid Pendulum & Cloth Verlet)
-        if (DanglingAccessories.Count > 0)
+        // 4. Dangling Accessories & Hierarchical Avatar Nodes 2D Physics
+        if (DanglingAccessories.Count > 0 || AvatarNodes.Count > 0)
         {
             double bounceDelta = BounceOffsetY - _previousBounceOffsetY;
             _previousBounceOffsetY = BounceOffsetY;
@@ -722,6 +727,8 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             {
                 item.StepPhysics(deltaMs, accelX, accelY);
             }
+
+            EvaluateAvatarNodes(deltaMs, accelX, accelY);
         }
     }
 
@@ -1260,6 +1267,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 
             RebuildPoseItems();
             RebuildDanglingAccessories();
+            RebuildAvatarNodes();
             ActivatePose(targetPose, persistSelection: true);
             SyncPoseHotkeys();
             StatusMessage = Loc["Poses.ImportSuccessToast"];
@@ -1692,6 +1700,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         }
 
         DanglingAccessories.Clear();
+        DisposeAvatarNodes();
         foreach (var bmp in _mouthBitmapCache.Values)
         {
             bmp.Dispose();

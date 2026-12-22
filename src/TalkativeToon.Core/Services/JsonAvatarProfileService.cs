@@ -63,7 +63,7 @@ public sealed class JsonAvatarProfileService : IAvatarProfileService
             var loaded = JsonSerializer.Deserialize<AvatarProfile>(json, SerializerOptions);
             if (loaded is not null && loaded.Poses.Count > 0)
             {
-                return loaded;
+                return AvatarProfileMigrator.MigrateToCurrent(loaded);
             }
         }
         catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException)

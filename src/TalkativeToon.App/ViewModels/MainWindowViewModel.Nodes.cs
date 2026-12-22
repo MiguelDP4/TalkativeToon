@@ -1,0 +1,686 @@
+using System.Collections.ObjectModel;
+using Avalonia.Media;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using TalkativeToon.Core.Models;
+using TalkativeToon.Core.Services;
+using TalkativeToon.Media.Effects;
+
+namespace TalkativeToon.App.ViewModels;
+
+public enum EditorSelectionKind
+{
+    Body = 0,
+    Mouth = 1,
+    Node = 2
+}
+
+public sealed partial class MainWindowViewModel
+{
+    private readonly NodeTreePhysicsEngine _nodePhysicsEngine = new();
+    private bool _isSyncingColorPicker;
+    private string? _editingPaletteHex;
+
+    public ObservableCollection<AvatarNodeItemViewModel> AvatarNodes { get; } = new();
+    public ObservableCollection<PaletteColorItemViewModel> NodeColorPalette { get; } = new();
+    public ObservableCollection<ParentNodeOption> AvailableParentOptions { get; } = new();
+
+    [ObservableProperty]
+    private EditorSelectionKind _editorSelection = EditorSelectionKind.Body;
+
+    [ObservableProperty]
+    private AvatarNodeItemViewModel? _selectedNode;
+
+    [ObservableProperty]
+    private ParentNodeOption? _selectedParentOption;
+
+    [ObservableProperty]
+    private bool _isColorPickerOpen;
+
+    [ObservableProperty]
+    private string _colorPickerHex = "#1C7293";
+
+    [ObservableProperty]
+    private int _colorPickerR = 28;
+
+    [ObservableProperty]
+    private int _colorPickerG = 114;
+
+    [ObservableProperty]
+    private int _colorPickerB = 147;
+
+    [ObservableProperty]
+    private double _selectedAnchorWorldX;
+
+    [ObservableProperty]
+    private double _selectedAnchorWorldY;
+
+    public bool IsBodySelected => EditorSelection == EditorSelectionKind.Body;
+    public bool IsMouthSelected => EditorSelection == EditorSelectionKind.Mouth;
+    public bool IsNodeSelected => EditorSelection == EditorSelectionKind.Node && SelectedNode is not null;
+    public bool ShowSelectedAnchorMarker => IsNodeSelected && SelectedNode is { EffectiveVisible: true };
+    public bool HasSelectedNode => SelectedNode is not null;
+    public bool CanDeleteSelectedPaletteColor => NodeColorPalette.Count > 1;
+
+    public IBrush ColorPickerPreviewBrush => Color.TryParse(ColorPickerHex, out var c)
+        ? new SolidColorBrush(c)
+        : new SolidColorBrush(Color.FromRgb((byte)ColorPickerR, (byte)ColorPickerG, (byte)ColorPickerB));
+
+    private void LoadNodeColorPalette(IEnumerable<string> paletteColors)
+    {
+        NodeColorPalette.Clear();
+        foreach (var hex in paletteColors)
+        {
+            if (AppSettings.IsValidHexColor(hex))
+                NodeColorPalette.Add(new PaletteColorItemViewModel(hex.Trim().ToUpperInvariant()));
+        }
+
+        if (NodeColorPalette.Count == 0)
+        {
+            foreach (var def in AppSettings.CreateDefaultNodeColorPalette())
+                NodeColorPalette.Add(new PaletteColorItemViewModel(def));
+        }
+
+        RefreshPaletteSelection();
+        OnPropertyChanged(nameof(CanDeleteSelectedPaletteColor));
+    }
+
+    private void PersistNodeColorPalette()
+    {
+        var list = NodeColorPalette.Select(p => p.Hex).ToList();
+        _settingsService.Update(s => s.NodeColorPalette = list);
+        OnPropertyChanged(nameof(CanDeleteSelectedPaletteColor));
+    }
+
+    private void RefreshPaletteSelection()
+    {
+        var activeHex = SelectedNode?.ColorHex;
+        foreach (var item in NodeColorPalette)
+        {
+            item.IsSelected = !string.IsNullOrWhiteSpace(activeHex) &&
+                              string.Equals(item.Hex, activeHex, StringComparison.OrdinalIgnoreCase);
+        }
+    }
+
+    private void RebuildAvatarNodes()
+    {
+        var previousSelectedId = SelectedNode?.Id;
+
+        foreach (var existing in AvatarNodes)
+        {
+            existing.PropertyChanged -= OnAvatarNodeItemPropertyChanged;
+            existing.Dispose();
+        }
+
+        AvatarNodes.Clear();
+        AvatarProfileMigrator.MigrateToCurrent(_avatarProfile);
+
+        // Build depth-first indented tree order (parents always before children)
+        var byId = _avatarProfile.Nodes.ToDictionary(n => n.Id, StringComparer.OrdinalIgnoreCase);
+        var childrenMap = new Dictionary<string, List<AvatarNode>>(StringComparer.OrdinalIgnoreCase);
+        var roots = new List<AvatarNode>();
+
+        foreach (var node in _avatarProfile.Nodes)
+        {
+            if (string.IsNullOrWhiteSpace(node.ParentNodeId) || !byId.ContainsKey(node.ParentNodeId))
+            {
+                roots.Add(node);
+            }
+            else
+            {
+                if (!childrenMap.TryGetValue(node.ParentNodeId, out var list))
+                {
+                    list = new List<AvatarNode>();
+                    childrenMap[node.ParentNodeId] = list;
+                }
+
+                list.Add(node);
+            }
+        }
+
+        var visited = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        void AddSubtree(AvatarNode node, int depth)
+        {
+            if (!visited.Add(node.Id))
+                return;
+
+            var vm = new AvatarNodeItemViewModel(node, depth);
+            vm.OnlyInActivePose = node.VisiblePoseIds.Count > 0;
+            vm.PropertyChanged += OnAvatarNodeItemPropertyChanged;
+            AvatarNodes.Add(vm);
+
+            if (childrenMap.TryGetValue(node.Id, out var kids))
+            {
+                foreach (var kid in kids)
+                    AddSubtree(kid, depth + 1);
+            }
+        }
+
+        foreach (var root in roots)
+            AddSubtree(root, 0);
+
+        if (!string.IsNullOrWhiteSpace(previousSelectedId))
+        {
+            SelectedNode = AvatarNodes.FirstOrDefault(n =>
+                string.Equals(n.Id, previousSelectedId, StringComparison.OrdinalIgnoreCase));
+        }
+
+        if (EditorSelection == EditorSelectionKind.Node && SelectedNode is null)
+        {
+            EditorSelection = EditorSelectionKind.Body;
+        }
+
+        RefreshNodeSelectionFlags();
+        RebuildParentOptions();
+        EvaluateAvatarNodes(0, 0, 0);
+    }
+
+    private void RebuildParentOptions()
+    {
+        AvailableParentOptions.Clear();
+        AvailableParentOptions.Add(new ParentNodeOption(null, Loc["Nodes.BodyRootLabel"]));
+
+        if (SelectedNode is null)
+        {
+            SelectedParentOption = AvailableParentOptions[0];
+            return;
+        }
+
+        foreach (var candidate in AvatarNodes)
+        {
+            if (AvatarProfileMigrator.WouldCreateCycle(_avatarProfile.Nodes, SelectedNode.Id, candidate.Id))
+                continue;
+
+            var prefix = new string(' ', candidate.Depth * 2);
+            AvailableParentOptions.Add(new ParentNodeOption(candidate.Id, $"{prefix}{candidate.TypeIcon} {candidate.Name}"));
+        }
+
+        SelectedParentOption = AvailableParentOptions.FirstOrDefault(o =>
+            string.Equals(o.NodeId, SelectedNode.ParentNodeId, StringComparison.OrdinalIgnoreCase))
+            ?? AvailableParentOptions[0];
+    }
+
+    private void RefreshNodeSelectionFlags()
+    {
+        foreach (var node in AvatarNodes)
+        {
+            node.IsSelected = EditorSelection == EditorSelectionKind.Node &&
+                              SelectedNode is not null &&
+                              string.Equals(node.Id, SelectedNode.Id, StringComparison.OrdinalIgnoreCase);
+        }
+
+        OnPropertyChanged(nameof(IsBodySelected));
+        OnPropertyChanged(nameof(IsMouthSelected));
+        OnPropertyChanged(nameof(IsNodeSelected));
+        OnPropertyChanged(nameof(HasSelectedNode));
+        OnPropertyChanged(nameof(ShowSelectedAnchorMarker));
+        RefreshPaletteSelection();
+    }
+
+    private void EvaluateAvatarNodes(double deltaMs, double accelX, double accelY)
+    {
+        if (AvatarNodes.Count == 0)
+            return;
+
+        var states = _nodePhysicsEngine.Step(_avatarProfile.Nodes, _activePose?.Id, deltaMs, accelX, accelY);
+        foreach (var nodeVm in AvatarNodes)
+        {
+            if (states.TryGetValue(nodeVm.Id, out var state))
+            {
+                nodeVm.ApplyWorldState(state);
+            }
+        }
+
+        if (SelectedNode is not null && states.TryGetValue(SelectedNode.Id, out var selState))
+        {
+            SelectedAnchorWorldX = selState.WorldX;
+            SelectedAnchorWorldY = selState.WorldY;
+        }
+
+        OnPropertyChanged(nameof(ShowSelectedAnchorMarker));
+    }
+
+    private void OnAvatarNodeItemPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (sender is not AvatarNodeItemViewModel nodeVm)
+            return;
+
+        if (e.PropertyName is nameof(AvatarNodeItemViewModel.EffectiveVisible)
+            or nameof(AvatarNodeItemViewModel.WorldX)
+            or nameof(AvatarNodeItemViewModel.WorldY)
+            or nameof(AvatarNodeItemViewModel.WorldScale)
+            or nameof(AvatarNodeItemViewModel.WorldRotationDegrees)
+            or nameof(AvatarNodeItemViewModel.ClothBitmap)
+            or nameof(AvatarNodeItemViewModel.Bitmap)
+            or nameof(AvatarNodeItemViewModel.IsSelected))
+        {
+            return;
+        }
+
+        if (e.PropertyName == nameof(AvatarNodeItemViewModel.OnlyInActivePose))
+        {
+            nodeVm.Model.VisiblePoseIds.Clear();
+            if (nodeVm.OnlyInActivePose && _activePose is not null)
+            {
+                nodeVm.Model.VisiblePoseIds.Add(_activePose.Id);
+            }
+        }
+        else if (e.PropertyName == nameof(AvatarNodeItemViewModel.SegmentCount))
+        {
+            _nodePhysicsEngine.ResetNodeSolver(nodeVm.Id, 120.0, nodeVm.SegmentCount);
+        }
+
+        EvaluateAvatarNodes(0, 0, 0);
+        SaveAvatarProfile();
+    }
+
+    partial void OnEditorSelectionChanged(EditorSelectionKind value) => RefreshNodeSelectionFlags();
+
+    partial void OnSelectedNodeChanged(AvatarNodeItemViewModel? value)
+    {
+        if (value is not null)
+        {
+            EditorSelection = EditorSelectionKind.Node;
+        }
+
+        RefreshNodeSelectionFlags();
+        RebuildParentOptions();
+        EvaluateAvatarNodes(0, 0, 0);
+    }
+
+    partial void OnSelectedParentOptionChanged(ParentNodeOption? value)
+    {
+        if (SelectedNode is null || value is null)
+            return;
+
+        if (string.Equals(SelectedNode.Model.ParentNodeId, value.NodeId, StringComparison.OrdinalIgnoreCase))
+            return;
+
+        SetSelectedNodeParent(value.NodeId);
+    }
+
+    public bool SetSelectedNodeParent(string? newParentId)
+    {
+        if (SelectedNode is null)
+            return false;
+
+        if (AvatarProfileMigrator.WouldCreateCycle(_avatarProfile.Nodes, SelectedNode.Id, newParentId))
+            return false;
+
+        SelectedNode.Model.ParentNodeId = newParentId;
+        SaveAvatarProfile();
+        RebuildAvatarNodes();
+        return true;
+    }
+
+    [RelayCommand]
+    private void SelectBodyInspector()
+    {
+        SelectedNode = null;
+        EditorSelection = EditorSelectionKind.Body;
+    }
+
+    [RelayCommand]
+    private void SelectMouthInspector()
+    {
+        SelectedNode = null;
+        EditorSelection = EditorSelectionKind.Mouth;
+    }
+
+    [RelayCommand]
+    private void SelectNode(string nodeId)
+    {
+        var found = AvatarNodes.FirstOrDefault(n => string.Equals(n.Id, nodeId, StringComparison.OrdinalIgnoreCase));
+        if (found is not null)
+        {
+            SelectedNode = found;
+            EditorSelection = EditorSelectionKind.Node;
+        }
+    }
+
+    [RelayCommand]
+    private void ToggleNodeVisibility(string nodeId)
+    {
+        var found = AvatarNodes.FirstOrDefault(n => string.Equals(n.Id, nodeId, StringComparison.OrdinalIgnoreCase));
+        if (found is not null)
+        {
+            found.IsVisible = !found.IsVisible;
+        }
+    }
+
+    [RelayCommand]
+    private void AddGroupNode()
+    {
+        var parentId = EditorSelection == EditorSelectionKind.Node ? SelectedNode?.Id : null;
+        var color = NodeColorPalette.FirstOrDefault()?.Hex ?? AvatarNode.DefaultColorHex;
+        var group = new AvatarNode
+        {
+            ParentNodeId = parentId,
+            Name = $"Grupo {_avatarProfile.Nodes.Count(n => n.NodeType == AvatarNodeType.Group) + 1}",
+            NodeType = AvatarNodeType.Group,
+            ColorHex = color,
+            ZIndex = 5
+        };
+
+        _avatarProfile.Nodes.Add(group);
+        SaveAvatarProfile();
+        RebuildAvatarNodes();
+        SelectNode(group.Id);
+        StatusMessage = Loc["Nodes.GroupAddedToast"];
+    }
+
+    public bool AddImageNodeFile(string filePath, bool attachAsChildOfSelected = false)
+    {
+        if (string.IsNullOrWhiteSpace(filePath) || !File.Exists(filePath))
+            return false;
+
+        string? parentId = attachAsChildOfSelected && SelectedNode is not null ? SelectedNode.Id : null;
+        string color = SelectedNode?.ColorHex ?? NodeColorPalette.FirstOrDefault()?.Hex ?? AvatarNode.DefaultColorHex;
+
+        var node = new AvatarNode
+        {
+            ParentNodeId = parentId,
+            Name = Path.GetFileNameWithoutExtension(filePath),
+            ImagePath = filePath,
+            ColorHex = color,
+            AnchorY = parentId is not null ? 60.0 : -40.0
+        };
+        node.ApplyPreset(NodePreset.EarringJewelry);
+
+        _avatarProfile.Nodes.Add(node);
+        SaveAvatarProfile();
+        RebuildAvatarNodes();
+        SelectNode(node.Id);
+        StatusMessage = Loc["Nodes.NodeAddedToast"];
+        return true;
+    }
+
+    public bool ChangeSelectedNodeImageFile(string filePath)
+    {
+        if (SelectedNode is null || string.IsNullOrWhiteSpace(filePath) || !File.Exists(filePath))
+            return false;
+
+        SelectedNode.LoadImage(filePath);
+        if (SelectedNode.IsGroup)
+            SelectedNode.NodeType = AvatarNodeType.Static;
+
+        SaveAvatarProfile();
+        EvaluateAvatarNodes(0, 0, 0);
+        return true;
+    }
+
+    [RelayCommand]
+    private void DeleteSelectedNode()
+    {
+        if (SelectedNode is null)
+            return;
+
+        // Collect selected node and all its descendants
+        var toRemove = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { SelectedNode.Id };
+        bool added;
+        do
+        {
+            added = false;
+            foreach (var n in _avatarProfile.Nodes)
+            {
+                if (!string.IsNullOrWhiteSpace(n.ParentNodeId) && toRemove.Contains(n.ParentNodeId) && toRemove.Add(n.Id))
+                {
+                    added = true;
+                }
+            }
+        } while (added);
+
+        _avatarProfile.Nodes.RemoveAll(n => toRemove.Contains(n.Id));
+        SelectedNode = null;
+        EditorSelection = EditorSelectionKind.Body;
+        SaveAvatarProfile();
+        RebuildAvatarNodes();
+    }
+
+    [RelayCommand]
+    private void ApplyNodePreset(string presetName)
+    {
+        if (SelectedNode is null || !Enum.TryParse<NodePreset>(presetName, ignoreCase: true, out var preset))
+            return;
+
+        SelectedNode.ApplyPreset(preset);
+        _nodePhysicsEngine.ResetNodeSolver(SelectedNode.Id, 120.0, Math.Clamp(SelectedNode.SegmentCount, 3, 12));
+        _nodePhysicsEngine.ApplyGlobalImpulse(new[] { SelectedNode.Model }, 180.0, -50.0);
+        SaveAvatarProfile();
+        EvaluateAvatarNodes(16, 0, 0);
+    }
+
+    [RelayCommand]
+    private void SetNodeQuickZIndex(string zIndexText)
+    {
+        if (SelectedNode is null || !int.TryParse(zIndexText, out int z))
+            return;
+
+        SelectedNode.ZIndex = z;
+    }
+
+    [RelayCommand]
+    private void TestShakeNodes()
+    {
+        _nodePhysicsEngine.ApplyGlobalImpulse(_avatarProfile.Nodes, 260.0, -80.0);
+        EvaluateAvatarNodes(16, 120, -40);
+    }
+
+    // Interactive Editor Preview manipulation (Drag to move, Wheel to scale selected target!)
+    public void NudgeSelectedEditorTarget(double deltaX, double deltaY)
+    {
+        if (StageFlipHorizontal)
+            deltaX = -deltaX;
+
+        switch (EditorSelection)
+        {
+            case EditorSelectionKind.Mouth:
+                NudgeMouthPosition(deltaX, deltaY);
+                break;
+
+            case EditorSelectionKind.Node when SelectedNode is not null:
+                double invScale = 1.0 / Math.Max(0.05, StageAvatarScale);
+                if (!string.IsNullOrWhiteSpace(SelectedNode.ParentNodeId))
+                {
+                    var parent = AvatarNodes.FirstOrDefault(n =>
+                        string.Equals(n.Id, SelectedNode.ParentNodeId, StringComparison.OrdinalIgnoreCase));
+                    if (parent is not null)
+                        invScale /= Math.Max(0.05, parent.WorldScale);
+                }
+
+                SelectedNode.AnchorX = Math.Clamp(Math.Round(SelectedNode.AnchorX + deltaX * invScale, 1), -5000, 5000);
+                SelectedNode.AnchorY = Math.Clamp(Math.Round(SelectedNode.AnchorY + deltaY * invScale, 1), -5000, 5000);
+                break;
+
+            default:
+                NudgeStageAvatarPosition(StageFlipHorizontal ? -deltaX : deltaX, deltaY);
+                break;
+        }
+    }
+
+    public void ScaleSelectedEditorTarget(double delta)
+    {
+        switch (EditorSelection)
+        {
+            case EditorSelectionKind.Mouth:
+                MouthScaleX = Math.Clamp(Math.Round(MouthScaleX + delta, 2), 0.01, 20.0);
+                MouthScaleY = Math.Clamp(Math.Round(MouthScaleY + delta, 2), 0.01, 20.0);
+                break;
+
+            case EditorSelectionKind.Node when SelectedNode is not null:
+                SelectedNode.Scale = Math.Clamp(Math.Round(SelectedNode.Scale + delta, 2), 0.01, 20.0);
+                break;
+
+            default:
+                AdjustStageAvatarScale(delta);
+                break;
+        }
+    }
+
+    // Customizable Node Color Palette + HEX Color Picker
+    [RelayCommand]
+    private void AssignNodeColor(string hex)
+    {
+        if (SelectedNode is null || !AppSettings.IsValidHexColor(hex))
+            return;
+
+        SelectedNode.ColorHex = hex.Trim().ToUpperInvariant();
+        RefreshPaletteSelection();
+    }
+
+    [RelayCommand]
+    private void OpenAddColorPicker()
+    {
+        _editingPaletteHex = null;
+        SetColorPickerFromHex(SelectedNode?.ColorHex ?? "#1C7293");
+        IsColorPickerOpen = true;
+    }
+
+    [RelayCommand]
+    private void OpenEditColorPicker(string hex)
+    {
+        if (!AppSettings.IsValidHexColor(hex))
+            return;
+
+        _editingPaletteHex = hex.Trim().ToUpperInvariant();
+        SetColorPickerFromHex(_editingPaletteHex);
+        IsColorPickerOpen = true;
+    }
+
+    [RelayCommand]
+    private void SaveColorPicker()
+    {
+        if (!AppSettings.IsValidHexColor(ColorPickerHex))
+        {
+            StatusMessage = Loc["Nodes.ColorInvalidHex"];
+            return;
+        }
+
+        var normalized = ColorPickerHex.Trim().ToUpperInvariant();
+        if (!string.IsNullOrWhiteSpace(_editingPaletteHex))
+        {
+            var existing = NodeColorPalette.FirstOrDefault(p =>
+                string.Equals(p.Hex, _editingPaletteHex, StringComparison.OrdinalIgnoreCase));
+            if (existing is not null)
+            {
+                existing.Hex = normalized;
+            }
+        }
+        else if (!NodeColorPalette.Any(p => string.Equals(p.Hex, normalized, StringComparison.OrdinalIgnoreCase)))
+        {
+            NodeColorPalette.Add(new PaletteColorItemViewModel(normalized));
+        }
+
+        if (SelectedNode is not null)
+        {
+            SelectedNode.ColorHex = normalized;
+        }
+
+        PersistNodeColorPalette();
+        RefreshPaletteSelection();
+        IsColorPickerOpen = false;
+        _editingPaletteHex = null;
+    }
+
+    [RelayCommand]
+    private void CancelColorPicker()
+    {
+        IsColorPickerOpen = false;
+        _editingPaletteHex = null;
+    }
+
+    [RelayCommand]
+    private void DeletePaletteColor(string hex)
+    {
+        if (NodeColorPalette.Count <= 1)
+            return;
+
+        var item = NodeColorPalette.FirstOrDefault(p => string.Equals(p.Hex, hex, StringComparison.OrdinalIgnoreCase));
+        if (item is not null)
+        {
+            NodeColorPalette.Remove(item);
+            PersistNodeColorPalette();
+            RefreshPaletteSelection();
+        }
+    }
+
+    private void SetColorPickerFromHex(string hex)
+    {
+        _isSyncingColorPicker = true;
+        try
+        {
+            ColorPickerHex = hex.Trim().ToUpperInvariant();
+            if (Color.TryParse(ColorPickerHex, out var c))
+            {
+                ColorPickerR = c.R;
+                ColorPickerG = c.G;
+                ColorPickerB = c.B;
+            }
+        }
+        finally
+        {
+            _isSyncingColorPicker = false;
+        }
+
+        OnPropertyChanged(nameof(ColorPickerPreviewBrush));
+    }
+
+    partial void OnColorPickerRChanged(int value) => SyncColorPickerHexFromRgb();
+    partial void OnColorPickerGChanged(int value) => SyncColorPickerHexFromRgb();
+    partial void OnColorPickerBChanged(int value) => SyncColorPickerHexFromRgb();
+
+    partial void OnColorPickerHexChanged(string value)
+    {
+        OnPropertyChanged(nameof(ColorPickerPreviewBrush));
+        if (_isSyncingColorPicker || !AppSettings.IsValidHexColor(value))
+            return;
+
+        _isSyncingColorPicker = true;
+        try
+        {
+            if (Color.TryParse(value.Trim(), out var c))
+            {
+                ColorPickerR = c.R;
+                ColorPickerG = c.G;
+                ColorPickerB = c.B;
+            }
+        }
+        finally
+        {
+            _isSyncingColorPicker = false;
+        }
+    }
+
+    private void SyncColorPickerHexFromRgb()
+    {
+        if (_isSyncingColorPicker)
+            return;
+
+        _isSyncingColorPicker = true;
+        try
+        {
+            byte r = (byte)Math.Clamp(ColorPickerR, 0, 255);
+            byte g = (byte)Math.Clamp(ColorPickerG, 0, 255);
+            byte b = (byte)Math.Clamp(ColorPickerB, 0, 255);
+            ColorPickerHex = $"#{r:X2}{g:X2}{b:X2}";
+        }
+        finally
+        {
+            _isSyncingColorPicker = false;
+        }
+
+        OnPropertyChanged(nameof(ColorPickerPreviewBrush));
+    }
+
+    private void DisposeAvatarNodes()
+    {
+        foreach (var node in AvatarNodes)
+        {
+            node.PropertyChanged -= OnAvatarNodeItemPropertyChanged;
+            node.Dispose();
+        }
+
+        AvatarNodes.Clear();
+        _nodePhysicsEngine.Clear();
+    }
+}

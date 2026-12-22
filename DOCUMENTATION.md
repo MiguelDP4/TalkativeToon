@@ -27,6 +27,21 @@ La solución `TalkativeToon.sln` se compone de los siguientes proyectos:
 
 ### 4. Registro de Cambios (Changelog Técnico)
 
+#### [1.2.0-feat] - 2026-12-22 — Rama `feature/node-tree-system`: Sistema Jerárquico de Nodos 2D, Estudio Unificado de Avatar y Paleta de Colores HEX
+- **Nuevo paradigma de Árbol de Escena 2D (`AvatarNode`, `AvatarNodeType`, `NodePreset`):**
+  - Reemplaza el concepto plano de "colgantes" por nodos jerárquicos universales: **Grupo** (`Group`), **Estático / Gafete** (`Static`), **Péndulo Sólido** (`SolidPendulum`), **Tela / Cabello** (`Cloth` Verlet con malla de triángulos SkiaSharp) y **Flotante** (`Floating`).
+  - **Herencia real Padre → Hijo (`NodeTreePhysicsEngine`):** Mover, escalar, rotar u ocultar (ícono de ojo `👁`) un nodo padre o **Grupo** transforma u oculta proporcionalmente a todos sus hijos y nietos. Anidar nodos con física forma **cadenas articuladas** con acoplamiento de inercia.
+  - **Orden de capas (Z-Index) y visibilidad por pose:** Botones rápidos (*Detrás `-10`*, *Delante `+5`*, *Sobre Boca `+20`*), Z-Index numérico exacto en avanzados y opción *Mostrar solo en la pose activa* (`VisiblePoseIds`).
+- **Pestaña unificada "Avatar (Poses y Nodos)" (3 columnas) + `AvatarStageCanvas` reutilizable:**
+  - **Izquierda:** Selector compacto de poses (`.ttoon` Export/Import) + **Árbol Visual de Nodos** indentado con etiquetas de color, ícono de tipo y botón de visibilidad (`👁` / `⊘`).
+  - **Centro:** **Vista Previa Interactiva 1:1 con Stage** (`AvatarStageCanvas`) donde arrastrar con el ratón mueve el elemento seleccionado (Cuerpo, Boca o Nodo/Grupo + hijos) y la **rueda del ratón cambia su escala**.
+  - **Derecha:** **Inspector Contextual** que muestra únicamente los controles del elemento seleccionado.
+- **Paleta de Colores Personalizable con Color Picker HEX (`AppSettings.NodeColorPalette`):**
+  - Swatches rápidos persistentes en `settings.json`, botón `+` con **Color Picker HEX (`#RRGGBB`) + deslizadores R/G/B**, edición y eliminación de colores de la paleta.
+- **Compatibilidad retroactiva `.ttoon` y `avatar.json` (`SchemaVersion = 2` + `AvatarProfileMigrator`):**
+  - Cualquier archivo o paquete `.ttoon` v1 con `DanglingAccessories` se migra automáticamente a nodos v2 al cargarlo o importarlo, con detección de ciclos (`WouldCreateCycle`) y saneamiento de jerarquía.
+- **Calidad y pruebas:** **126/126 pruebas en verde** (110 unitarias + 16 de integración incluyendo Avalonia Headless), **0 advertencias**, cobertura combinada del **91.07%** (`5070 / 5567` líneas).
+
 #### [1.0.1-dev] - 2026-12-21 — Inputs Numéricos Estrictos en Todos los Sliders y Escalas Desbloqueadas
 - **Control reutilizable `NumericSlider` + `NumericInputSanitizer`:** Todos los sliders de la aplicación (Stage, Audio/Voz, Poses/Bocas y Colgantes) ahora cuentan con un campo numérico estricto a la par que bloquea letras y caracteres inválidos al escribir o pegar, normaliza comas decimales (`, → .`), y permite ingresar valores por encima o por debajo del rango cómodo del slider sin que el slider los recorte.
 - **Límites de escala y posición ampliados:** Escalas de boca, avatar en Stage y colgantes desbloqueadas de `0.01x` hasta `20.0x` (antes `0.2x–3.0x`), y desplazamientos `Offset / Anchor` hasta `±5000 px`.
@@ -132,6 +147,21 @@ The `TalkativeToon.sln` solution consists of:
   - Linux x64: `dotnet publish src/TalkativeToon.App -c Release -r linux-x64 --self-contained false -o out/linux-x64`
 
 ### 4. Technical Changelog
+
+#### [1.2.0-feat] - 2026-12-22 — Branch `feature/node-tree-system`: Hierarchical 2D Node Tree System, Unified Avatar Studio & Custom HEX Color Palette
+- **Universal 2D Scene Tree Paradigm (`AvatarNode`, `AvatarNodeType`, `NodePreset`):**
+  - Replaces flat dangling accessories with hierarchical nodes: **Group** (`Group`), **Static / Badge** (`Static`), **Solid Pendulum** (`SolidPendulum`), **Cloth / Hair** (`Cloth` Verlet + SkiaSharp triangle-strip mesh), and **Floating** (`Floating`).
+  - **True Parent → Child Inheritance (`NodeTreePhysicsEngine`):** Moving, scaling, rotating, or hiding (Eye icon `👁`) any parent node or **Group** proportionally transforms or hides all descendants. Nesting physics nodes forms **articulated chains** with coupled anchor inertia.
+  - **Z-Index Ordering & Per-Pose Visibility:** Quick layer buttons (*Behind `-10`*, *In Front `+5`*, *Over Mouth `+20`*), exact numeric Z-Index in advanced, and *Show only in active pose* (`VisiblePoseIds`).
+- **Unified "Avatar (Poses & Nodes)" Tab (3-Column Studio) + Shared `AvatarStageCanvas`:**
+  - **Left:** Compact Poses bar (`.ttoon` Export/Import) + indented **Visual Node Tree** with color tags, type icons, and Eye visibility toggle (`👁` / `⊘`).
+  - **Center:** **1:1 Interactive Stage Live Preview** (`AvatarStageCanvas`) — **left-click drag** moves the selected item (Body, Mouth, or Node/Group + children) and **mouse wheel** scales it.
+  - **Right:** **Contextual Inspector** showing only the controls for the selected item.
+- **Customizable Node Color Palette + HEX Color Picker (`AppSettings.NodeColorPalette`):**
+  - Quick color swatches persisted in `settings.json`, `+` button opening an inline **HEX (`#RRGGBB`) + R/G/B Color Picker**, plus Edit and Remove actions.
+- **Backward-Compatible `.ttoon` & `avatar.json` (`SchemaVersion = 2` + `AvatarProfileMigrator`):**
+  - Automatically migrates legacy v1 `DanglingAccessories` into v2 `Nodes` on load or `.ttoon` import, with cycle prevention (`WouldCreateCycle`) and orphan hierarchy sanitization.
+- **Quality & Testing:** **126/126 tests passing** (110 unit + 16 integration including Avalonia Headless), **0 warnings**, **91.07%** combined line coverage (`5070 / 5567` lines).
 
 #### [1.0.1-dev] - 2026-12-21 — Strictly-Numeric Inputs on All Sliders & Unlocked Scale Limits
 - **Reusable `NumericSlider` + `NumericInputSanitizer`:** Every slider across the entire app (Stage, Audio/Voice, Poses/Mouths, and Dangling Physics) now includes a paired numeric input box that blocks letters/invalid characters on typing and paste, normalizes `,` to `.`, and supports typing values beyond the comfortable slider range without slider coercion.

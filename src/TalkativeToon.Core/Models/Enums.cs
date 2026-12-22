@@ -59,3 +59,21 @@ public enum DanglingPreset
     ClothScarf = 2,
     RigidAccessory = 3
 }
+
+public enum AvatarNodeType
+{
+    Group = 0,
+    Static = 1,
+    SolidPendulum = 2,
+    Cloth = 3,
+    Floating = 4
+}
+
+public enum NodePreset
+{
+    StaticBadge = 0,
+    EarringJewelry = 1,
+    LongHair = 2,
+    ClothScarf = 3,
+    FloatingProp = 4
+}

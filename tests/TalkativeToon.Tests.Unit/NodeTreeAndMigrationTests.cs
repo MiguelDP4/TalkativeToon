@@ -1,0 +1,247 @@
+using FluentAssertions;
+using TalkativeToon.Core.Models;
+using TalkativeToon.Core.Services;
+using TalkativeToon.Media.Effects;
+
+namespace TalkativeToon.Tests.Unit;
+
+public sealed class NodeTreeAndMigrationTests
+{
+    [Theory]
+    [InlineData(NodePreset.StaticBadge, AvatarNodeType.Static, 5)]
+    [InlineData(NodePreset.EarringJewelry, AvatarNodeType.SolidPendulum, 5)]
+    [InlineData(NodePreset.LongHair, AvatarNodeType.Cloth, -10)]
+    [InlineData(NodePreset.ClothScarf, AvatarNodeType.Cloth, 5)]
+    [InlineData(NodePreset.FloatingProp, AvatarNodeType.Floating, 15)]
+    public void AvatarNode_ApplyPreset_ShouldConfigureTypeAndZIndex(
+        NodePreset preset, AvatarNodeType expectedType, int expectedZ)
+    {
+        var node = new AvatarNode { Name = "Accessory" };
+        node.ApplyPreset(preset);
+
+        node.NodeType.Should().Be(expectedType);
+        node.ZIndex.Should().Be(expectedZ);
+
+        var clone = node.Clone();
+        clone.Id.Should().Be(node.Id);
+        clone.Name.Should().Be("Accessory");
+        clone.NodeType.Should().Be(expectedType);
+        clone.ZIndex.Should().Be(expectedZ);
+    }
+
+    [Fact]
+    public void AvatarNode_IsVisibleInPose_ShouldRespectGlobalAndPoseScopedVisibility()
+    {
+        var node = new AvatarNode { IsVisible = true };
+        node.IsVisibleInPose("pose-a").Should().BeTrue();
+        node.IsVisibleInPose(null).Should().BeTrue();
+
+        node.VisiblePoseIds.Add("pose-a");
+        node.IsVisibleInPose("pose-a").Should().BeTrue();
+        node.IsVisibleInPose("pose-b").Should().BeFalse();
+        node.IsVisibleInPose("POSE-A").Should().BeTrue();
+    }
+
+    [Fact]
+    public void Migrator_ShouldMigrateLegacyV1DanglingAccessoriesToV2Nodes()
+    {
+        var profile = new AvatarProfile
+        {
+            SchemaVersion = 1,
+            DanglingAccessories = new List<DanglingAccessory>
+            {
+                new()
+                {
+                    Id = "ear-1",
+                    Name = "Arete",
+                    ImagePath = "ear.png",
+                    PhysicsMode = DanglingPhysicsMode.Solid,
+                    LayerOrder = DanglingLayerOrder.InFrontOfBody,
+                    AnchorX = 42,
+                    AnchorY = -15,
+                    Scale = 1.25
+                },
+                new()
+                {
+                    Id = "hair-1",
+                    Name = "Cabello",
+                    ImagePath = "hair.png",
+                    PhysicsMode = DanglingPhysicsMode.Cloth,
+                    LayerOrder = DanglingLayerOrder.BehindBody,
+                    AnchorX = -30,
+                    AnchorY = -80,
+                    SegmentCount = 8
+                }
+            }
+        };
+
+        var migrated = AvatarProfileMigrator.MigrateToCurrent(profile);
+
+        migrated.Should().BeSameAs(profile);
+        profile.SchemaVersion.Should().Be(AvatarProfileMigrator.CurrentSchemaVersion);
+        profile.Nodes.Should().HaveCount(2);
+
+        profile.Nodes[0].Id.Should().Be("ear-1");
+        profile.Nodes[0].NodeType.Should().Be(AvatarNodeType.SolidPendulum);
+        profile.Nodes[0].ZIndex.Should().BeGreaterThanOrEqualTo(0);
+        profile.Nodes[0].AnchorX.Should().Be(42);
+        profile.Nodes[0].Scale.Should().Be(1.25);
+
+        profile.Nodes[1].Id.Should().Be("hair-1");
+        profile.Nodes[1].NodeType.Should().Be(AvatarNodeType.Cloth);
+        profile.Nodes[1].ZIndex.Should().BeLessThan(0);
+        profile.Nodes[1].SegmentCount.Should().Be(8);
+
+        // Running migration again is idempotent (keeps the exact 2 nodes without duplicating)
+        AvatarProfileMigrator.MigrateToCurrent(profile);
+        profile.Nodes.Should().HaveCount(2);
+    }
+
+    [Fact]
+    public void Migrator_ShouldDetectCyclesAndSanitizeOrphanParents()
+    {
+        var a = new AvatarNode { Id = "a", Name = "A" };
+        var b = new AvatarNode { Id = "b", Name = "B", ParentNodeId = "a" };
+        var c = new AvatarNode { Id = "c", Name = "C", ParentNodeId = "b" };
+        var orphan = new AvatarNode { Id = "d", Name = "D", ParentNodeId = "missing-id" };
+        var list = new List<AvatarNode> { a, b, c, orphan };
+
+        AvatarProfileMigrator.WouldCreateCycle(list, "a", "a").Should().BeTrue();
+        AvatarProfileMigrator.WouldCreateCycle(list, "a", "b").Should().BeTrue();
+        AvatarProfileMigrator.WouldCreateCycle(list, "a", "c").Should().BeTrue();
+        AvatarProfileMigrator.WouldCreateCycle(list, "c", "a").Should().BeFalse();
+        AvatarProfileMigrator.WouldCreateCycle(list, "c", null).Should().BeFalse();
+
+        // Introduce an explicit cycle + orphan and verify SanitizeHierarchy cleans both
+        a.ParentNodeId = "c";
+        AvatarProfileMigrator.SanitizeHierarchy(list);
+
+        orphan.ParentNodeId.Should().BeNull();
+        AvatarProfileMigrator.WouldCreateCycle(list, "a", a.ParentNodeId).Should().BeFalse();
+    }
+
+    [Fact]
+    public void NodeTreePhysicsEngine_ShouldPropagateParentGroupScalePositionRotationAndVisibility()
+    {
+        var engine = new NodeTreePhysicsEngine();
+        var group = new AvatarNode
+        {
+            Id = "grp",
+            Name = "Cabeza",
+            NodeType = AvatarNodeType.Group,
+            AnchorX = 100,
+            AnchorY = -50,
+            Scale = 2.0,
+            RotationDegrees = 90.0,
+            IsVisible = true
+        };
+
+        var child = new AvatarNode
+        {
+            Id = "badge",
+            ParentNodeId = "grp",
+            Name = "Gafete",
+            NodeType = AvatarNodeType.Static,
+            AnchorX = 20,
+            AnchorY = 0,
+            Scale = 0.5,
+            RotationDegrees = 15.0,
+            IsVisible = true
+        };
+
+        var grandchild = new AvatarNode
+        {
+            Id = "sub",
+            ParentNodeId = "badge",
+            Name = "Sub",
+            NodeType = AvatarNodeType.Static,
+            AnchorX = 0,
+            AnchorY = 10,
+            Scale = 1.5,
+            IsVisible = true
+        };
+
+        var nodes = new[] { group, child, grandchild };
+        var states = engine.Step(nodes, "pose-1", 16, 0, 0);
+
+        states["grp"].EffectiveVisible.Should().BeTrue();
+        states["grp"].WorldScale.Should().BeApproximately(2.0, 0.001);
+
+        // Child local (20, 0) scaled by 2.0 = (40, 0), rotated 90 deg -> (0, 40), plus group (100, -50) = (100, -10)
+        states["badge"].WorldX.Should().BeApproximately(100.0, 0.01);
+        states["badge"].WorldY.Should().BeApproximately(-10.0, 0.01);
+        states["badge"].WorldScale.Should().BeApproximately(1.0, 0.001);
+        states["badge"].WorldRotationDegrees.Should().BeApproximately(105.0, 0.01);
+        states["badge"].EffectiveVisible.Should().BeTrue();
+
+        // Grandchild inherits cumulative scale: 2.0 * 0.5 * 1.5 = 1.5
+        states["sub"].WorldScale.Should().BeApproximately(1.5, 0.001);
+        states["sub"].EffectiveVisible.Should().BeTrue();
+
+        // Hiding parent Group hides all descendants!
+        group.IsVisible = false;
+        var hiddenStates = engine.Step(nodes, "pose-1", 16, 0, 0);
+        hiddenStates["grp"].EffectiveVisible.Should().BeFalse();
+        hiddenStates["badge"].EffectiveVisible.Should().BeFalse();
+        hiddenStates["sub"].EffectiveVisible.Should().BeFalse();
+    }
+
+    [Fact]
+    public void NodeTreePhysicsEngine_ShouldSimulateArticulatedChainsClothAndFloating()
+    {
+        var engine = new NodeTreePhysicsEngine();
+        var chainTop = new AvatarNode { Id = "c1", Name = "Chain1", AnchorX = 0, AnchorY = 0 };
+        chainTop.ApplyPreset(NodePreset.EarringJewelry);
+        chainTop.BreezeStrength = 0;
+
+        var chainBottom = new AvatarNode { Id = "c2", ParentNodeId = "c1", Name = "Chain2", AnchorX = 0, AnchorY = 60 };
+        chainBottom.ApplyPreset(NodePreset.EarringJewelry);
+        chainBottom.BreezeStrength = 0;
+
+        var clothNode = new AvatarNode { Id = "cloth", Name = "Hair" };
+        clothNode.ApplyPreset(NodePreset.LongHair);
+
+        var floatNode = new AvatarNode { Id = "flt", Name = "Star", AnchorX = 50, AnchorY = -100 };
+        floatNode.ApplyPreset(NodePreset.FloatingProp);
+
+        var nodes = new[] { chainTop, chainBottom, clothNode, floatNode };
+
+        engine.Step(nodes, "pose-1", 16, 0, 0);
+        engine.ApplyGlobalImpulse(nodes, 300.0, -50.0);
+        var s1 = engine.Step(nodes, "pose-1", 24, 100, 0);
+        var s2 = engine.Step(nodes, "pose-1", 24, 0, 0);
+
+        Math.Abs(s2["c1"].WorldRotationDegrees).Should().BeGreaterThan(0.5);
+        Math.Abs(s2["c2"].WorldRotationDegrees).Should().BeGreaterThan(0.5);
+        s2["cloth"].Solver.Should().NotBeNull();
+        s2["flt"].WorldY.Should().NotBe(floatNode.AnchorY);
+
+        engine.ResetNodeSolver("cloth", 120, 6);
+        engine.Clear();
+    }
+
+    [Fact]
+    public void AppSettings_NodeColorPalette_ShouldValidateNormalizeAndDeduplicateHexColors()
+    {
+        AppSettings.IsValidHexColor("#1C7293").Should().BeTrue();
+        AppSettings.IsValidHexColor("#ff00aa").Should().BeTrue();
+        AppSettings.IsValidHexColor("1C7293").Should().BeFalse();
+        AppSettings.IsValidHexColor("#12345").Should().BeFalse();
+        AppSettings.IsValidHexColor("#GGGGGG").Should().BeFalse();
+        AppSettings.IsValidHexColor(null).Should().BeFalse();
+
+        var settings = new AppSettings
+        {
+            NodeColorPalette = new List<string> { " #ff00aa ", "#FF00AA", "invalid", "#00ff00" }
+        };
+        settings.Normalize();
+
+        settings.NodeColorPalette.Should().Equal("#FF00AA", "#00FF00");
+        settings.Clone().NodeColorPalette.Should().Equal("#FF00AA", "#00FF00");
+
+        // Empty list restores default palette
+        settings.NodeColorPalette.Clear();
+        settings.Normalize();
+        settings.NodeColorPalette.Should().HaveCount(8);
+    }
+}
