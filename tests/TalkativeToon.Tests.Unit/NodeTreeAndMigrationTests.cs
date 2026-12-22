@@ -244,4 +244,63 @@ public sealed class NodeTreeAndMigrationTests
         settings.Normalize();
         settings.NodeColorPalette.Should().HaveCount(8);
     }
+
+    [Fact]
+    public void AvatarHistoryStack_ShouldUndoRedoCoalesceAndEnforceMaxCapacity()
+    {
+        var stack = new AvatarHistoryStack(maxCapacity: 4);
+        var profile = AvatarProfile.CreateDefault();
+        stack.Initialize(profile);
+
+        stack.CanUndo.Should().BeFalse();
+        stack.CanRedo.Should().BeFalse();
+
+        // Identical state is ignored
+        stack.RecordState(profile).Should().BeFalse();
+
+        var t0 = new DateTime(2026, 12, 22, 12, 0, 0, DateTimeKind.Utc);
+        profile.Nodes.Add(new AvatarNode { Id = "n1", Name = "Node 1", ZIndex = 5 });
+        stack.RecordState(profile, nowUtc: t0).Should().BeTrue();
+        stack.CanUndo.Should().BeTrue();
+        stack.UndoCount.Should().Be(1);
+
+        // Coalesced rapid slider/drag updates within 450ms collapse into a single undo step
+        profile.Nodes[0].AnchorX = 10;
+        stack.RecordState(profile, coalesceKey: "drag-n1", nowUtc: t0.AddMilliseconds(50)).Should().BeTrue();
+        profile.Nodes[0].AnchorX = 25;
+        stack.RecordState(profile, coalesceKey: "drag-n1", nowUtc: t0.AddMilliseconds(150)).Should().BeTrue();
+        profile.Nodes[0].AnchorX = 40;
+        stack.RecordState(profile, coalesceKey: "drag-n1", nowUtc: t0.AddMilliseconds(250)).Should().BeTrue();
+
+        // Only 2 undo steps total (Add Node + Coalesced Drag to 40)
+        stack.UndoCount.Should().Be(2);
+
+        // Undo drag -> AnchorX reverts to 0
+        stack.TryUndo(out var afterUndoDrag).Should().BeTrue();
+        afterUndoDrag!.Nodes[0].AnchorX.Should().Be(0);
+        stack.CanRedo.Should().BeTrue();
+        stack.RedoCount.Should().Be(1);
+
+        // Redo drag -> AnchorX returns to 40
+        stack.TryRedo(out var afterRedoDrag).Should().BeTrue();
+        afterRedoDrag!.Nodes[0].AnchorX.Should().Be(40);
+        stack.CanRedo.Should().BeFalse();
+
+        // Undo twice -> back to initial empty nodes
+        stack.TryUndo(out _).Should().BeTrue();
+        stack.TryUndo(out var backToInitial).Should().BeTrue();
+        backToInitial!.Nodes.Should().BeEmpty();
+        stack.CanUndo.Should().BeFalse();
+        stack.TryUndo(out _).Should().BeFalse();
+
+        // Recording a new edit after Undo clears the Redo branch and enforces maxCapacity (4)
+        for (int i = 1; i <= 6; i++)
+        {
+            profile.Name = $"V{i}";
+            stack.RecordState(profile, nowUtc: t0.AddSeconds(i));
+        }
+
+        stack.CanRedo.Should().BeFalse();
+        stack.UndoCount.Should().Be(3); // capacity 4 => max 3 undo steps
+    }
 }

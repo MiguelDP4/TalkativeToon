@@ -25,6 +25,8 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     private readonly IVoiceProfileService? _voiceProfileService;
     private readonly IAvatarProfileService? _avatarProfileService;
     private readonly IAvatarPackageService _avatarPackageService;
+    private readonly AvatarHistoryStack _historyStack = new(maxCapacity: 50);
+    private bool _isApplyingHistory;
     private readonly IMediaDecoder _mediaDecoder;
     private readonly PhonemeAudioEngine? _audioEngine;
     private readonly HotkeyPoseCoordinator? _hotkeyCoordinator;
@@ -405,6 +407,8 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         RebuildAvatarNodes();
         ActivatePose(_activePose, persistSelection: false);
         SyncPoseHotkeys();
+        _historyStack.Initialize(_avatarProfile);
+        RefreshHistoryFlags();
 
         StatusMessage = Loc["Status.Ready"];
     }
@@ -756,9 +760,72 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(HasCustomMouth));
     }
 
-    private void SaveAvatarProfile()
+    public bool CanUndo => _historyStack.CanUndo;
+    public bool CanRedo => _historyStack.CanRedo;
+
+    private void RefreshHistoryFlags()
+    {
+        OnPropertyChanged(nameof(CanUndo));
+        OnPropertyChanged(nameof(CanRedo));
+        UndoCommand.NotifyCanExecuteChanged();
+        RedoCommand.NotifyCanExecuteChanged();
+    }
+
+    private void SaveAvatarProfile(string? coalesceKey = null)
     {
         _avatarProfileService?.Save(_avatarProfile);
+        if (!_isApplyingHistory)
+        {
+            _historyStack.RecordState(_avatarProfile, coalesceKey);
+            RefreshHistoryFlags();
+        }
+    }
+
+    [RelayCommand(CanExecute = nameof(CanUndo))]
+    private void Undo()
+    {
+        if (_historyStack.TryUndo(out var restored) && restored is not null)
+        {
+            ApplyHistorySnapshot(restored);
+            StatusMessage = Loc["History.UndoToast"];
+        }
+    }
+
+    [RelayCommand(CanExecute = nameof(CanRedo))]
+    private void Redo()
+    {
+        if (_historyStack.TryRedo(out var restored) && restored is not null)
+        {
+            ApplyHistorySnapshot(restored);
+            StatusMessage = Loc["History.RedoToast"];
+        }
+    }
+
+    private void ApplyHistorySnapshot(AvatarProfile restored)
+    {
+        _isApplyingHistory = true;
+        try
+        {
+            var previousPoseId = _activePose?.Id;
+            _avatarProfile = restored;
+            var targetPose = _avatarProfile.Poses.FirstOrDefault(p =>
+                                 string.Equals(p.Id, previousPoseId, StringComparison.OrdinalIgnoreCase))
+                             ?? _avatarProfile.Poses.FirstOrDefault(p =>
+                                 string.Equals(p.Id, _avatarProfile.DefaultPoseId, StringComparison.OrdinalIgnoreCase))
+                             ?? _avatarProfile.Poses[0];
+
+            RebuildPoseItems();
+            RebuildDanglingAccessories();
+            RebuildAvatarNodes();
+            ActivatePose(targetPose, persistSelection: false);
+            SyncPoseHotkeys();
+            _avatarProfileService?.Save(_avatarProfile);
+        }
+        finally
+        {
+            _isApplyingHistory = false;
+            RefreshHistoryFlags();
+        }
     }
 
     private void OnPhonemeDetected(object? sender, PhonemeDetectionResult result)

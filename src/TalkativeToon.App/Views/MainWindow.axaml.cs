@@ -33,6 +33,7 @@ public sealed partial class MainWindow : Window
         DataContextChanged += OnDataContextChanged;
         Closing += OnMainWindowClosing;
 
+        AddHandler(KeyDownEvent, OnWindowKeyDown, RoutingStrategies.Tunnel);
         AddHandler(PointerPressedEvent, OnTreeEntryPointerPressed, RoutingStrategies.Tunnel);
         AddHandler(PointerMovedEvent, OnTreeEntryPointerMoved, RoutingStrategies.Tunnel);
         AddHandler(PointerReleasedEvent, OnTreeEntryPointerReleased, RoutingStrategies.Tunnel);
@@ -378,6 +379,39 @@ public sealed partial class MainWindow : Window
         });
 
         return files.FirstOrDefault()?.TryGetLocalPath();
+    }
+
+    [ExcludeFromCodeCoverage]
+    private void OnWindowKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (_viewModel is null)
+            return;
+
+        // Let TextBox handle its own native text Undo/Redo while typing
+        if (FocusManager?.GetFocusedElement() is TextBox)
+            return;
+
+        var mods = e.KeyModifiers;
+        bool ctrlOnly = mods.HasFlag(KeyModifiers.Control) && !mods.HasFlag(KeyModifiers.Alt);
+        if (!ctrlOnly)
+            return;
+
+        if (e.Key == Key.Z && !mods.HasFlag(KeyModifiers.Shift))
+        {
+            if (_viewModel.CanUndo)
+            {
+                _viewModel.UndoCommand.Execute(null);
+                e.Handled = true;
+            }
+        }
+        else if (e.Key == Key.Y || (e.Key == Key.Z && mods.HasFlag(KeyModifiers.Shift)))
+        {
+            if (_viewModel.CanRedo)
+            {
+                _viewModel.RedoCommand.Execute(null);
+                e.Handled = true;
+            }
+        }
     }
 
     [ExcludeFromCodeCoverage]

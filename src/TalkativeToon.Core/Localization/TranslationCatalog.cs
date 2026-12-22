@@ -228,7 +228,11 @@ public static class TranslationCatalog
         ["Settings.ResetButton"] = "Restablecer valores por defecto",
         ["Settings.SavedToast"] = "Configuración guardada automáticamente",
 
-        ["Status.Ready"] = "Listo • Configuración persistente activa"
+        ["Status.Ready"] = "Listo • Configuración persistente activa",
+        ["History.UndoTooltip"] = "Deshacer (Ctrl+Z)",
+        ["History.RedoTooltip"] = "Rehacer (Ctrl+Y)",
+        ["History.UndoToast"] = "Deshacer aplicado",
+        ["History.RedoToast"] = "Rehacer aplicado"
     };
 
     private static readonly IReadOnlyDictionary<string, string> English = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
@@ -454,7 +458,11 @@ public static class TranslationCatalog
         ["Settings.ResetButton"] = "Reset to defaults",
         ["Settings.SavedToast"] = "Settings saved automatically",
 
-        ["Status.Ready"] = "Ready • Persistent settings active"
+        ["Status.Ready"] = "Ready • Persistent settings active",
+        ["History.UndoTooltip"] = "Undo (Ctrl+Z)",
+        ["History.RedoTooltip"] = "Redo (Ctrl+Y)",
+        ["History.UndoToast"] = "Undo applied",
+        ["History.RedoToast"] = "Redo applied"
     };
 
     public static IReadOnlyDictionary<string, string> GetDictionary(string languageCode) =>

@@ -376,7 +376,19 @@ public sealed partial class MainWindowViewModel
         }
 
         EvaluateAvatarNodes(0, 0, 0);
-        SaveAvatarProfile();
+        string? coalesceKey = e.PropertyName is nameof(AvatarNodeItemViewModel.AnchorX)
+            or nameof(AvatarNodeItemViewModel.AnchorY)
+            or nameof(AvatarNodeItemViewModel.Scale)
+            or nameof(AvatarNodeItemViewModel.RotationDegrees)
+            or nameof(AvatarNodeItemViewModel.Gravity)
+            or nameof(AvatarNodeItemViewModel.Stiffness)
+            or nameof(AvatarNodeItemViewModel.Damping)
+            or nameof(AvatarNodeItemViewModel.BreezeStrength)
+            or nameof(AvatarNodeItemViewModel.FloatAmplitude)
+            or nameof(AvatarNodeItemViewModel.FloatSpeed)
+            ? $"node:{nodeVm.Id}:{e.PropertyName}"
+            : null;
+        SaveAvatarProfile(coalesceKey);
     }
 
     partial void OnEditorSelectionChanged(EditorSelectionKind value) => RefreshNodeSelectionFlags();

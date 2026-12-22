@@ -41,7 +41,9 @@ La solución `TalkativeToon.sln` se compone de los siguientes proyectos:
 - **Compatibilidad retroactiva `.ttoon` y `avatar.json` (`SchemaVersion = 2` + `AvatarProfileMigrator`):**
   - Cualquier archivo o paquete `.ttoon` (o `.ttoon.zip` / `.zip`) v1 con `DanglingAccessories` se migra automáticamente a nodos v2 al cargarlo o importarlo, con detección de ciclos (`WouldCreateCycle`) y saneamiento de jerarquía.
   - **Auto-creación y alerta de fonemas faltantes al importar:** Si un `.ttoon` trae bocas asignadas a fonemas personalizados que no existen aún en el Perfil de Voz local, se crean automáticamente, se muestra un banner de alerta ámbar con acceso directo a *Audio y Voz*, y todos los fonemas sin calibrar se resaltan en color ámbar llamativo (`#F59E0B`) tanto en *Audio y Voz* como en la lista de bocas de *Avatar*.
-- **Calidad y pruebas:** **129/129 pruebas en verde** (110 unitarias + 19 de integración incluyendo Avalonia Headless), **0 advertencias**, cobertura combinada del **90.32%** (`5404 / 5983` líneas).
+- **Pila de Historial Deshacer / Rehacer (`AvatarHistoryStack`, `Ctrl+Z` / `Ctrl+Y` / `Ctrl+Shift+Z`):**
+  - Historial de hasta 50 pasos con *coalescing* temporal (450 ms) para movimientos continuos de sliders y arrastres, cubriendo poses, bocas, transformaciones, nodos, reordenamiento de `Z-Index`, colores y visibilidad, con botones `↶` / `↷` en la barra superior.
+- **Calidad y pruebas:** **131/131 pruebas en verde** (111 unitarias + 20 de integración incluyendo Avalonia Headless), **0 advertencias**, cobertura combinada del **90.42%** (`5539 / 6126` líneas).
 
 #### [1.0.1-dev] - 2026-12-21 — Inputs Numéricos Estrictos en Todos los Sliders y Escalas Desbloqueadas
 - **Control reutilizable `NumericSlider` + `NumericInputSanitizer`:** Todos los sliders de la aplicación (Stage, Audio/Voz, Poses/Bocas y Colgantes) ahora cuentan con un campo numérico estricto a la par que bloquea letras y caracteres inválidos al escribir o pegar, normaliza comas decimales (`, → .`), y permite ingresar valores por encima o por debajo del rango cómodo del slider sin que el slider los recorte.
@@ -163,7 +165,9 @@ The `TalkativeToon.sln` solution consists of:
 - **Backward-Compatible `.ttoon` & `avatar.json` (`SchemaVersion = 2` + `AvatarProfileMigrator`):**
   - Automatically migrates legacy v1 `.ttoon` (or `.ttoon.zip` / `.zip`) `DanglingAccessories` into v2 `Nodes` on load or import, with cycle prevention (`WouldCreateCycle`) and orphan hierarchy sanitization.
   - **Auto-create & alert missing phonemes on import:** If an imported `.ttoon` references custom phonemes not yet present in the local Voice Profile, they are created automatically, an amber warning banner with a shortcut to *Audio & Voice* is shown, and all uncalibrated phonemes are highlighted in vivid amber (`#F59E0B`) in both *Audio & Voice* and *Avatar* mouth slots.
-- **Quality & Testing:** **129/129 tests passing** (110 unit + 19 integration including Avalonia Headless), **0 warnings**, **90.32%** combined line coverage (`5404 / 5983` lines).
+- **Undo / Redo Action History Stack (`AvatarHistoryStack`, `Ctrl+Z` / `Ctrl+Y` / `Ctrl+Shift+Z`):**
+  - 50-step snapshot history with time-based coalescing (450 ms) for continuous drags and slider adjustments, covering poses, mouths, transforms, nodes, `Z-Index` drag-drop, colors, and visibility, plus `↶` / `↷` buttons in the top bar.
+- **Quality & Testing:** **131/131 tests passing** (111 unit + 20 integration including Avalonia Headless), **0 warnings**, **90.42%** combined line coverage (`5539 / 6126` lines).
 
 #### [1.0.1-dev] - 2026-12-21 — Strictly-Numeric Inputs on All Sliders & Unlocked Scale Limits
 - **Reusable `NumericSlider` + `NumericInputSanitizer`:** Every slider across the entire app (Stage, Audio/Voice, Poses/Mouths, and Dangling Physics) now includes a paired numeric input box that blocks letters/invalid characters on typing and paste, normalizes `,` to `.`, and supports typing values beyond the comfortable slider range without slider coercion.

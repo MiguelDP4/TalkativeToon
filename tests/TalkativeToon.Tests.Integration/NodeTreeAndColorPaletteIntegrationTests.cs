@@ -485,6 +485,63 @@ public sealed class NodeTreeAndColorPaletteIntegrationTests : IDisposable
         vm.SceneTreeEntries.Should().HaveCount(4);
     }
 
+    [AvaloniaFact]
+    public void UndoAndRedoCommands_ShouldRestoreNodeCreationZIndexDragDropAndDeletion()
+    {
+        var png = SavePng("undo_item.png", 40, 40, SKColors.MediumPurple);
+
+        using var vm = new MainWindowViewModel(
+            new JsonSettingsService(Path.Combine(_tempDir, "undo_settings.json")),
+            new LocalizationService(LanguagePreference.Spanish),
+            new ThemeService(),
+            uiDispatcher: action => action(),
+            avatarProfileService: new JsonAvatarProfileService(Path.Combine(_tempDir, "undo_avatars")),
+            mediaDecoder: new CompositeMediaDecoder(),
+            avatarPackageService: new ZipAvatarPackageService());
+
+        vm.CanUndo.Should().BeFalse();
+        vm.CanRedo.Should().BeFalse();
+
+        // Step 1: Add node
+        vm.AddImageNodeFile(png).Should().BeTrue();
+        var nodeId = vm.SelectedNode!.Id;
+        vm.AvatarNodes.Should().HaveCount(1);
+        vm.CanUndo.Should().BeTrue();
+
+        // Step 2: Reorder node above Mouth (changes ZIndex > 10)
+        vm.ReorderNodeRelativeTo(nodeId, "__mouth__", TreeDropPosition.Above).Should().BeTrue();
+        int elevatedZ = vm.AvatarNodes[0].ZIndex;
+        elevatedZ.Should().BeGreaterThan(10);
+
+        // Step 3: Delete node
+        vm.SelectNodeCommand.Execute(nodeId);
+        vm.DeleteSelectedNodeCommand.Execute(null);
+        vm.AvatarNodes.Should().BeEmpty();
+
+        // Undo #1 -> restores deleted node with elevated ZIndex
+        vm.UndoCommand.Execute(null);
+        vm.AvatarNodes.Should().HaveCount(1);
+        vm.AvatarNodes[0].ZIndex.Should().Be(elevatedZ);
+        vm.CanRedo.Should().BeTrue();
+
+        // Undo #2 -> reverts ZIndex back to default (5)
+        vm.UndoCommand.Execute(null);
+        vm.AvatarNodes.Should().HaveCount(1);
+        vm.AvatarNodes[0].ZIndex.Should().Be(5);
+
+        // Undo #3 -> removes added node
+        vm.UndoCommand.Execute(null);
+        vm.AvatarNodes.Should().BeEmpty();
+
+        // Redo #1 -> brings node back
+        vm.RedoCommand.Execute(null);
+        vm.AvatarNodes.Should().HaveCount(1);
+
+        // Redo #2 -> brings elevated ZIndex back
+        vm.RedoCommand.Execute(null);
+        vm.AvatarNodes[0].ZIndex.Should().Be(elevatedZ);
+    }
+
     public void Dispose()
     {
         if (Directory.Exists(_tempDir))
