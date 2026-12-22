@@ -36,32 +36,30 @@ public sealed partial class PaletteColorItemViewModel : ObservableObject
 public sealed record ParentNodeOption(string? NodeId, string DisplayName);
 
 /// <summary>
-/// Unified row item rendered inside the Scene Tree under Body (Root, Z=0).
-/// Represents either the built-in Mouth (Z=10) or a user AvatarNode, sorted by Z-Index descending
-/// (front-most at top, back-most at bottom) with hierarchical indentation under Body.
+/// Unified row item rendered inside the Scene Tree under Scene Root.
+/// Every item wraps a real AvatarNode (BaseBody, Mouth, Group, Static, SolidPendulum, Cloth, Floating),
+/// sorted by Z-Index descending (front-most at top, back-most at bottom).
 /// </summary>
 public sealed partial class SceneTreeEntryViewModel : ObservableObject
 {
-    private static readonly IBrush MouthColorBrush = new SolidColorBrush(Color.Parse("#10B981"));
-
-    public bool IsMouth { get; }
-    public AvatarNodeItemViewModel? Node { get; }
-    public string NodeId => Node?.Id ?? "__mouth__";
+    public AvatarNodeItemViewModel Node { get; }
+    public bool IsMouth => Node.IsMouthNode;
+    public string NodeId => Node.Id;
     public int Depth { get; }
     public bool HasChildren { get; }
-    public bool IsExpanded => Node?.IsExpanded ?? true;
+    public bool IsExpanded => Node.IsExpanded;
     public string ExpandToggleIcon => IsExpanded ? "▾" : "▸";
     public Thickness TreeIndent => new(Depth * 14, 0, 0, 0);
     public bool ShowConnector => Depth > 0;
-    public string TypeIcon => IsMouth ? "👄" : Node!.TypeIcon;
-    public IBrush ColorTagBrush => IsMouth ? MouthColorBrush : Node!.ColorTagBrush;
-    public int ZIndex => IsMouth ? 10 : Node!.ZIndex;
+    public string TypeIcon => Node.TypeIcon;
+    public IBrush ColorTagBrush => Node.ColorTagBrush;
+    public int ZIndex => Node.ZIndex;
     public string ZIndexLabel => $"Z: {ZIndex}";
-    public string Name => IsMouth ? _mouthLabel : Node!.Name;
-    public bool ShowEyeButton => !IsMouth;
-    public bool CanDrag => !IsMouth;
-    public string EyeLabel => Node?.EyeLabel ?? "👁";
-    public double RowOpacity => Node?.RowOpacity ?? 1.0;
+    public string Name => Node.Name;
+    public bool ShowEyeButton => true;
+    public bool CanDrag => true;
+    public string EyeLabel => Node.EyeLabel;
+    public double RowOpacity => Node.RowOpacity;
 
     [ObservableProperty]
     private bool _isDropAbove;
@@ -72,20 +70,8 @@ public sealed partial class SceneTreeEntryViewModel : ObservableObject
     [ObservableProperty]
     private bool _isDropBelow;
 
-    private readonly string _mouthLabel;
-
-    public SceneTreeEntryViewModel(string mouthLabel)
-    {
-        IsMouth = true;
-        _mouthLabel = mouthLabel;
-        Depth = 0;
-        HasChildren = false;
-    }
-
     public SceneTreeEntryViewModel(AvatarNodeItemViewModel node, int depth, bool hasChildren)
     {
-        IsMouth = false;
-        _mouthLabel = string.Empty;
         Node = node;
         Depth = depth;
         HasChildren = hasChildren;
@@ -130,6 +116,7 @@ public sealed partial class SceneTreeEntryViewModel : ObservableObject
 public sealed partial class AvatarNodeItemViewModel : ObservableObject, IDisposable
 {
     private readonly DanglingMeshRenderer _meshRenderer = new();
+    private readonly Dictionary<string, Bitmap> _mouthBitmapCache = new(StringComparer.OrdinalIgnoreCase);
     private SKBitmap? _sourceSkBitmap;
     private bool _disposed;
 
@@ -219,10 +206,19 @@ public sealed partial class AvatarNodeItemViewModel : ObservableObject, IDisposa
     [ObservableProperty]
     private WriteableBitmap? _clothBitmap;
 
+    [ObservableProperty]
+    private Bitmap? _currentMouthBitmap;
+
+    [ObservableProperty]
+    private string _activeMouthPhoneme = "BMP";
+
+    public bool HasCustomNodeMouth => CurrentMouthBitmap is not null;
+
     public Thickness TreeIndent => new(Depth * 16, 0, 0, 0);
     public bool IsGroup => NodeType == AvatarNodeType.Group;
     public bool IsBaseBody => NodeType == AvatarNodeType.BaseBody;
-    public bool IsImageNode => NodeType is not AvatarNodeType.Group and not AvatarNodeType.BaseBody;
+    public bool IsMouthNode => NodeType == AvatarNodeType.Mouth;
+    public bool IsImageNode => NodeType is not AvatarNodeType.Group and not AvatarNodeType.BaseBody and not AvatarNodeType.Mouth;
     public bool IsClothMode => NodeType == AvatarNodeType.Cloth;
     public bool IsNonClothImage => IsImageNode && !IsClothMode;
     public bool IsPhysicsNode => NodeType is AvatarNodeType.SolidPendulum or AvatarNodeType.Cloth;
@@ -232,6 +228,7 @@ public sealed partial class AvatarNodeItemViewModel : ObservableObject, IDisposa
     public bool RenderFrontOfBody => IsImageNode && EffectiveVisible && ZIndex >= 0 && ZIndex < 10;
     public bool RenderBelowMouth => (IsImageNode || IsBaseBody) && EffectiveVisible && ZIndex < 10;
     public bool RenderAboveMouth => (IsImageNode || IsBaseBody) && EffectiveVisible && ZIndex >= 10;
+    public bool RenderInCanvas => EffectiveVisible && (IsImageNode || IsBaseBody || IsMouthNode);
 
     public string EyeLabel => IsVisible ? "👁" : "⊘";
     public double RowOpacity => IsVisible ? 1.0 : 0.45;
@@ -244,6 +241,7 @@ public sealed partial class AvatarNodeItemViewModel : ObservableObject, IDisposa
         AvatarNodeType.Cloth => "〰",
         AvatarNodeType.Floating => "✦",
         AvatarNodeType.BaseBody => "🧍",
+        AvatarNodeType.Mouth => "👄",
         _ => "•"
     };
 
@@ -403,12 +401,62 @@ public sealed partial class AvatarNodeItemViewModel : ObservableObject, IDisposa
 
     partial void OnEffectiveVisibleChanged(bool value) => RaiseLayerFlags();
 
+    public void ResolveNodeMouthBitmap(string phonemeId, string phonemeName, PoseDefinition? activePose, AvatarProfile? profile)
+    {
+        if (_disposed || !IsMouthNode)
+            return;
+
+        ActiveMouthPhoneme = string.IsNullOrWhiteSpace(phonemeName) ? "BMP" : phonemeName;
+        string? resolvedPath = null;
+
+        bool isPrimaryMouth = string.Equals(Id, AvatarNode.DefaultMouthId, StringComparison.OrdinalIgnoreCase);
+        if (isPrimaryMouth && activePose is not null &&
+            activePose.MouthOverrides.TryGetValue(phonemeId, out var poseOverride) &&
+            !string.IsNullOrWhiteSpace(poseOverride))
+        {
+            resolvedPath = poseOverride;
+        }
+        else if (Model.MouthPaths.TryGetValue(phonemeId, out var nodeMouth) && !string.IsNullOrWhiteSpace(nodeMouth))
+        {
+            resolvedPath = nodeMouth;
+        }
+        else if (isPrimaryMouth && profile is not null &&
+                 profile.DefaultMouthPaths.TryGetValue(phonemeId, out var profileDefault) &&
+                 !string.IsNullOrWhiteSpace(profileDefault))
+        {
+            resolvedPath = profileDefault;
+        }
+
+        if (string.IsNullOrWhiteSpace(resolvedPath) || !File.Exists(resolvedPath))
+        {
+            CurrentMouthBitmap = null;
+            OnPropertyChanged(nameof(HasCustomNodeMouth));
+            return;
+        }
+
+        if (!_mouthBitmapCache.TryGetValue(resolvedPath, out var bmp))
+        {
+            var loaded = AvaloniaBitmapConverter.TryLoadBitmap(resolvedPath);
+            if (loaded is not null)
+            {
+                _mouthBitmapCache[resolvedPath] = loaded;
+                bmp = loaded;
+            }
+        }
+
+        CurrentMouthBitmap = bmp;
+        OnPropertyChanged(nameof(HasCustomNodeMouth));
+    }
+
+    partial void OnCurrentMouthBitmapChanged(Bitmap? value) => OnPropertyChanged(nameof(HasCustomNodeMouth));
+
     partial void OnNodeTypeChanged(AvatarNodeType value)
     {
         Model.NodeType = value;
         OnPropertyChanged(nameof(NodeTypeIndex));
         OnPropertyChanged(nameof(IsGroup));
         OnPropertyChanged(nameof(IsBaseBody));
+        OnPropertyChanged(nameof(IsMouthNode));
         OnPropertyChanged(nameof(IsImageNode));
         OnPropertyChanged(nameof(IsClothMode));
         OnPropertyChanged(nameof(IsNonClothImage));
@@ -424,6 +472,7 @@ public sealed partial class AvatarNodeItemViewModel : ObservableObject, IDisposa
         OnPropertyChanged(nameof(RenderFrontOfBody));
         OnPropertyChanged(nameof(RenderBelowMouth));
         OnPropertyChanged(nameof(RenderAboveMouth));
+        OnPropertyChanged(nameof(RenderInCanvas));
     }
 
     public void Dispose()
@@ -436,5 +485,9 @@ public sealed partial class AvatarNodeItemViewModel : ObservableObject, IDisposa
         Bitmap = null;
         ClothBitmap?.Dispose();
         ClothBitmap = null;
+        CurrentMouthBitmap = null;
+        foreach (var cached in _mouthBitmapCache.Values)
+            cached.Dispose();
+        _mouthBitmapCache.Clear();
     }
 }

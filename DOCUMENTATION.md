@@ -29,7 +29,7 @@ La solución `TalkativeToon.sln` se compone de los siguientes proyectos:
 
 #### [1.2.0-feat] - 2026-12-22 — Rama `feature/node-tree-system`: Sistema Jerárquico de Nodos 2D, Estudio Unificado de Avatar y Paleta de Colores HEX
 - **Nuevo paradigma de Árbol de Escena 2D (`AvatarNode`, `AvatarNodeType`, `NodePreset`):**
-  - Reemplaza el concepto plano de "colgantes" por nodos jerárquicos universales: **Cuerpo Base** (`BaseBody`, ubicable en cualquier parte del árbol y con su propio `Z-Index`, padre, escala, rotación y visibilidad), **Grupo** (`Group`), **Estático / Gafete** (`Static`), **Péndulo Sólido** (`SolidPendulum`), **Tela / Cabello** (`Cloth` Verlet con malla de triángulos SkiaSharp) y **Flotante** (`Floating`).
+  - Reemplaza el concepto plano de "colgantes" por nodos jerárquicos universales (árbol puro donde **todo es un nodo**): **Cuerpo Base** (`BaseBody`), **Boca** (`Mouth`, con soporte para **múltiples bocas independientes**, cada una con su propio mapa de sprites por fonema `MouthPaths`, empaquetado en `.ttoon`), **Grupo** (`Group`), **Estático / Gafete** (`Static`), **Péndulo Sólido** (`SolidPendulum`), **Tela / Cabello** (`Cloth` Verlet con malla de triángulos SkiaSharp) y **Flotante** (`Floating`).
   - **Herencia real Padre → Hijo (`NodeTreePhysicsEngine`):** Mover, escalar, rotar u ocultar (ícono de ojo `👁`) un nodo padre o **Grupo** transforma u oculta proporcionalmente a todos sus hijos y nietos. Anidar nodos con física forma **cadenas articuladas** con acoplamiento de inercia.
   - **Orden de capas (Z-Index) y visibilidad por pose:** Botones rápidos (*Detrás `-10`*, *Delante `+5`*, *Sobre Boca `+20`*), Z-Index numérico exacto en avanzados y opción *Mostrar solo en la pose activa* (`VisiblePoseIds`).
 - **Pestaña unificada "Avatar (Poses y Nodos)" (3 columnas) + `AvatarStageCanvas` reutilizable:**
@@ -43,7 +43,7 @@ La solución `TalkativeToon.sln` se compone de los siguientes proyectos:
   - **Auto-creación y alerta de fonemas faltantes al importar:** Si un `.ttoon` trae bocas asignadas a fonemas personalizados que no existen aún en el Perfil de Voz local, se crean automáticamente, se muestra un banner de alerta ámbar con acceso directo a *Audio y Voz*, y todos los fonemas sin calibrar se resaltan en color ámbar llamativo (`#F59E0B`) tanto en *Audio y Voz* como en la lista de bocas de *Avatar*.
 - **Pila de Historial Deshacer / Rehacer (`AvatarHistoryStack`, `Ctrl+Z` / `Ctrl+Y` / `Ctrl+Shift+Z`):**
   - Historial de hasta 50 pasos con *coalescing* temporal (450 ms) para movimientos continuos de sliders y arrastres, cubriendo poses, bocas, transformaciones, nodos, reordenamiento de `Z-Index`, colores y visibilidad, con botones `↶` / `↷` en la barra superior.
-- **Calidad y pruebas:** **131/131 pruebas en verde** (111 unitarias + 20 de integración incluyendo Avalonia Headless), **0 advertencias**, cobertura combinada del **90.42%** (`5539 / 6126` líneas).
+- **Calidad y pruebas:** **132/132 pruebas en verde** (111 unitarias + 21 de integración incluyendo Avalonia Headless), **0 advertencias**, cobertura combinada del **90.63%** (`5659 / 6244` líneas).
 
 #### [1.0.1-dev] - 2026-12-21 — Inputs Numéricos Estrictos en Todos los Sliders y Escalas Desbloqueadas
 - **Control reutilizable `NumericSlider` + `NumericInputSanitizer`:** Todos los sliders de la aplicación (Stage, Audio/Voz, Poses/Bocas y Colgantes) ahora cuentan con un campo numérico estricto a la par que bloquea letras y caracteres inválidos al escribir o pegar, normaliza comas decimales (`, → .`), y permite ingresar valores por encima o por debajo del rango cómodo del slider sin que el slider los recorte.
@@ -153,7 +153,7 @@ The `TalkativeToon.sln` solution consists of:
 
 #### [1.2.0-feat] - 2026-12-22 — Branch `feature/node-tree-system`: Hierarchical 2D Node Tree System, Unified Avatar Studio & Custom HEX Color Palette
 - **Universal 2D Scene Tree Paradigm (`AvatarNode`, `AvatarNodeType`, `NodePreset`):**
-  - Replaces flat dangling accessories with hierarchical nodes: **Base Body** (`BaseBody`, placeable anywhere in the tree with its own `Z-Index`, parent, scale, rotation, and visibility), **Group** (`Group`), **Static / Badge** (`Static`), **Solid Pendulum** (`SolidPendulum`), **Cloth / Hair** (`Cloth` Verlet + SkiaSharp triangle-strip mesh), and **Floating** (`Floating`).
+  - Replaces flat dangling accessories with universal hierarchical nodes (pure scene graph where **everything is a node**): **Base Body** (`BaseBody`), **Mouth** (`Mouth`, supporting **multiple independent mouths**, each with its own per-phoneme sprite map `MouthPaths` bundled in `.ttoon`), **Group** (`Group`), **Static / Badge** (`Static`), **Solid Pendulum** (`SolidPendulum`), **Cloth / Hair** (`Cloth` Verlet + SkiaSharp triangle-strip mesh), and **Floating** (`Floating`).
   - **True Parent → Child Inheritance (`NodeTreePhysicsEngine`):** Moving, scaling, rotating, or hiding (Eye icon `👁`) any parent node or **Group** proportionally transforms or hides all descendants. Nesting physics nodes forms **articulated chains** with coupled anchor inertia.
   - **Z-Index Ordering & Per-Pose Visibility:** Quick layer buttons (*Behind `-10`*, *In Front `+5`*, *Over Mouth `+20`*), exact numeric Z-Index in advanced, and *Show only in active pose* (`VisiblePoseIds`).
 - **Unified "Avatar (Poses & Nodes)" Tab (3-Column Studio) + Shared `AvatarStageCanvas`:**
@@ -167,7 +167,7 @@ The `TalkativeToon.sln` solution consists of:
   - **Auto-create & alert missing phonemes on import:** If an imported `.ttoon` references custom phonemes not yet present in the local Voice Profile, they are created automatically, an amber warning banner with a shortcut to *Audio & Voice* is shown, and all uncalibrated phonemes are highlighted in vivid amber (`#F59E0B`) in both *Audio & Voice* and *Avatar* mouth slots.
 - **Undo / Redo Action History Stack (`AvatarHistoryStack`, `Ctrl+Z` / `Ctrl+Y` / `Ctrl+Shift+Z`):**
   - 50-step snapshot history with time-based coalescing (450 ms) for continuous drags and slider adjustments, covering poses, mouths, transforms, nodes, `Z-Index` drag-drop, colors, and visibility, plus `↶` / `↷` buttons in the top bar.
-- **Quality & Testing:** **131/131 tests passing** (111 unit + 20 integration including Avalonia Headless), **0 warnings**, **90.42%** combined line coverage (`5539 / 6126` lines).
+- **Quality & Testing:** **132/132 tests passing** (111 unit + 21 integration including Avalonia Headless), **0 warnings**, **90.63%** combined line coverage (`5659 / 6244` lines).
 
 #### [1.0.1-dev] - 2026-12-21 — Strictly-Numeric Inputs on All Sliders & Unlocked Scale Limits
 - **Reusable `NumericSlider` + `NumericInputSanitizer`:** Every slider across the entire app (Stage, Audio/Voice, Poses/Mouths, and Dangling Physics) now includes a paired numeric input box that blocks letters/invalid characters on typing and paste, normalizes `,` to `.`, and supports typing values beyond the comfortable slider range without slider coercion.

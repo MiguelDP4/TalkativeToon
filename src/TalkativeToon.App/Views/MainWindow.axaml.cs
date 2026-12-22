@@ -488,14 +488,11 @@ public sealed partial class MainWindow : Window
     }
 
     [ExcludeFromCodeCoverage]
-    private static TreeDropPosition ComputeDropPosition(Control rowControl, DragEventArgs e, bool targetIsMouth)
+    private static TreeDropPosition ComputeDropPosition(Control rowControl, DragEventArgs e)
     {
         double h = Math.Max(1.0, rowControl.Bounds.Height);
         double y = e.GetPosition(rowControl).Y;
         double ratio = y / h;
-
-        if (targetIsMouth)
-            return ratio < 0.5 ? TreeDropPosition.Above : TreeDropPosition.Below;
 
         if (ratio < 0.30)
             return TreeDropPosition.Above;
@@ -535,7 +532,7 @@ public sealed partial class MainWindow : Window
 
         if (entry is not null)
         {
-            var dropPos = ComputeDropPosition(rowControl, e, entry.IsMouth);
+            var dropPos = ComputeDropPosition(rowControl, e);
             entry.IsDropAbove = dropPos == TreeDropPosition.Above;
             entry.IsDropInside = dropPos == TreeDropPosition.Inside;
             entry.IsDropBelow = dropPos == TreeDropPosition.Below;
@@ -555,7 +552,7 @@ public sealed partial class MainWindow : Window
             return;
 
         var draggedId = e.Data.Get(TreeNodeDragFormat) as string;
-        var (rowControl, targetId, entry) = ResolveTreeDropTarget(e.Source);
+        var (rowControl, targetId, _) = ResolveTreeDropTarget(e.Source);
         _viewModel.ClearAllTreeDropIndicators();
 
         if (rowControl is null || string.IsNullOrWhiteSpace(targetId) || string.IsNullOrWhiteSpace(draggedId))
@@ -563,7 +560,7 @@ public sealed partial class MainWindow : Window
 
         var pos = string.Equals(targetId, "__body__", StringComparison.OrdinalIgnoreCase)
             ? TreeDropPosition.Inside
-            : ComputeDropPosition(rowControl, e, entry?.IsMouth ?? false);
+            : ComputeDropPosition(rowControl, e);
 
         _viewModel.ReorderNodeRelativeTo(draggedId, targetId, pos);
         e.Handled = true;

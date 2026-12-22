@@ -28,9 +28,35 @@ public static class AvatarProfileMigrator
         }
 
         // Ensure every profile has a BaseBody node so the body is a first-class node anywhere in the tree
-        if (!profile.Nodes.Any(n => n.NodeType == AvatarNodeType.BaseBody))
+        var baseBody = profile.Nodes.FirstOrDefault(n => n.NodeType == AvatarNodeType.BaseBody);
+        if (baseBody is null)
         {
-            profile.Nodes.Insert(0, AvatarNode.CreateBaseBody());
+            baseBody = AvatarNode.CreateBaseBody();
+            profile.Nodes.Insert(0, baseBody);
+        }
+
+        // Ensure every profile has at least one Mouth node (default child of BaseBody, freely movable anywhere!)
+        if (!profile.Nodes.Any(n => n.NodeType == AvatarNodeType.Mouth))
+        {
+            var defaultPose = profile.Poses.FirstOrDefault(p =>
+                                  string.Equals(p.Id, profile.DefaultPoseId, StringComparison.OrdinalIgnoreCase))
+                              ?? profile.Poses.FirstOrDefault();
+
+            var mouth = AvatarNode.CreateMouth(parentNodeId: baseBody.Id);
+            if (defaultPose is not null)
+            {
+                mouth.AnchorX = defaultPose.MouthTransform.OffsetX;
+                mouth.AnchorY = defaultPose.MouthTransform.OffsetY;
+                mouth.Scale = defaultPose.MouthTransform.ScaleX;
+                mouth.RotationDegrees = defaultPose.MouthTransform.RotationDegrees;
+            }
+
+            foreach (var kv in profile.DefaultMouthPaths)
+            {
+                mouth.MouthPaths[kv.Key] = kv.Value;
+            }
+
+            profile.Nodes.Add(mouth);
         }
 
         SanitizeHierarchy(profile.Nodes);

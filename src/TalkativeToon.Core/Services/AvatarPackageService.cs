@@ -129,6 +129,12 @@ public sealed class ZipAvatarPackageService : IAvatarPackageService
             {
                 var nodeCopy = node.Clone();
                 nodeCopy.ImagePath = PackAsset(node.ImagePath, archive);
+                var packedMouths = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                foreach (var kv in node.MouthPaths)
+                {
+                    packedMouths[kv.Key] = PackAsset(kv.Value, archive);
+                }
+                nodeCopy.MouthPaths = packedMouths;
                 portable.Nodes.Add(nodeCopy);
             }
 
@@ -221,6 +227,12 @@ public sealed class ZipAvatarPackageService : IAvatarPackageService
         foreach (var node in imported.Nodes)
         {
             node.ImagePath = ResolveAsset(node.ImagePath);
+            var resolvedNodeMouths = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var kv in node.MouthPaths)
+            {
+                resolvedNodeMouths[kv.Key] = ResolveAsset(kv.Value);
+            }
+            node.MouthPaths = resolvedNodeMouths;
         }
 
         return AvatarProfileMigrator.MigrateToCurrent(imported);

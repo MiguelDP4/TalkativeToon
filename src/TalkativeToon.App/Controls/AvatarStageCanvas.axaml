@@ -17,14 +17,14 @@
       </TransformGroup>
     </Grid.RenderTransform>
 
-    <!-- BAND 1: All Nodes with ZIndex < 10 (including BaseBody at its exact Z-Index, ascending Z-order) -->
+    <!-- UNIFIED SCENE GRAPH: Every node (BaseBody, Mouth(s), Image/Physics/Cloth) drawn in exact ascending Z-Index order -->
     <ItemsControl ItemsSource="{Binding RenderOrderedNodes}">
       <ItemsControl.ItemsPanel>
         <ItemsPanelTemplate><Grid /></ItemsPanelTemplate>
       </ItemsControl.ItemsPanel>
       <ItemsControl.ItemTemplate>
         <DataTemplate x:DataType="vm:AvatarNodeItemViewModel">
-          <Grid IsVisible="{Binding RenderBelowMouth}" HorizontalAlignment="Center" VerticalAlignment="Center">
+          <Grid IsVisible="{Binding RenderInCanvas}" HorizontalAlignment="Center" VerticalAlignment="Center">
             <!-- Regular Image / Cloth Node (top-center pivot 50%,0%) -->
             <Grid IsVisible="{Binding IsImageNode}" HorizontalAlignment="Center" VerticalAlignment="Center" RenderTransformOrigin="50%,0%">
               <Grid.RenderTransform>
@@ -80,42 +80,9 @@
                 </Grid>
               </Border>
             </Grid>
-          </Grid>
-        </DataTemplate>
-      </ItemsControl.ItemTemplate>
-    </ItemsControl>
 
-    <!-- BAND 2: Phoneme Mouth Layer (ZIndex = 10) -->
-    <Grid HorizontalAlignment="Center"
-          VerticalAlignment="Center"
-          RenderTransformOrigin="50%,50%">
-      <Grid.RenderTransform>
-        <TransformGroup>
-          <ScaleTransform ScaleX="{Binding MouthScaleX}" ScaleY="{Binding MouthScaleY}" />
-          <RotateTransform Angle="{Binding MouthRotationDegrees}" />
-          <TranslateTransform X="{Binding MouthOffsetX}" Y="{Binding MouthOffsetY}" />
-        </TransformGroup>
-      </Grid.RenderTransform>
-
-      <Image Source="{Binding CurrentMouthBitmap}"
-             Stretch="Uniform"
-             Width="120"
-             Height="78"
-             IsVisible="{Binding HasCustomMouth}" />
-
-      <controls:DefaultMouthView Phoneme="{Binding ActivePreviewPhoneme}"
-                                 IsVisible="{Binding !HasCustomMouth}" />
-    </Grid>
-
-    <!-- BAND 3: All Nodes with ZIndex >= 10 (including BaseBody if moved above Mouth, ascending Z-order) -->
-    <ItemsControl ItemsSource="{Binding RenderOrderedNodes}">
-      <ItemsControl.ItemsPanel>
-        <ItemsPanelTemplate><Grid /></ItemsPanelTemplate>
-      </ItemsControl.ItemsPanel>
-      <ItemsControl.ItemTemplate>
-        <DataTemplate x:DataType="vm:AvatarNodeItemViewModel">
-          <Grid IsVisible="{Binding RenderAboveMouth}" HorizontalAlignment="Center" VerticalAlignment="Center">
-            <Grid IsVisible="{Binding IsImageNode}" HorizontalAlignment="Center" VerticalAlignment="Center" RenderTransformOrigin="50%,0%">
+            <!-- Mouth Node (center pivot 50%,50%, supports multiple independent mouths with their own phonemes!) -->
+            <Grid IsVisible="{Binding IsMouthNode}" HorizontalAlignment="Center" VerticalAlignment="Center" RenderTransformOrigin="50%,50%">
               <Grid.RenderTransform>
                 <TransformGroup>
                   <ScaleTransform ScaleX="{Binding WorldScale}" ScaleY="{Binding WorldScale}" />
@@ -123,50 +90,13 @@
                   <TranslateTransform X="{Binding WorldX}" Y="{Binding WorldY}" />
                 </TransformGroup>
               </Grid.RenderTransform>
-              <Image Source="{Binding Bitmap}" Width="{Binding DisplayWidth}" Height="{Binding DisplayHeight}" Stretch="Uniform" IsVisible="{Binding IsNonClothImage}" />
-              <Image Source="{Binding ClothBitmap}" Stretch="None" IsVisible="{Binding IsClothMode}" />
-            </Grid>
-
-            <Grid IsVisible="{Binding IsBaseBody}" Width="360" Height="380" HorizontalAlignment="Center" VerticalAlignment="Center" RenderTransformOrigin="50%,50%">
-              <Grid.RenderTransform>
-                <TransformGroup>
-                  <ScaleTransform ScaleX="{Binding WorldScale}" ScaleY="{Binding WorldScale}" />
-                  <RotateTransform Angle="{Binding WorldRotationDegrees}" />
-                  <TranslateTransform X="{Binding WorldX}" Y="{Binding WorldY}" />
-                </TransformGroup>
-              </Grid.RenderTransform>
-              <Image Source="{Binding $parent[controls:AvatarStageCanvas].((vm:MainWindowViewModel)DataContext).CurrentBodyBitmap}"
+              <Image Source="{Binding CurrentMouthBitmap}"
                      Stretch="Uniform"
-                     IsVisible="{Binding $parent[controls:AvatarStageCanvas].((vm:MainWindowViewModel)DataContext).HasCustomBody}"
-                     HorizontalAlignment="Center"
-                     VerticalAlignment="Center" />
-              <Border Width="240"
-                      Height="260"
-                      CornerRadius="120,120,76,76"
-                      Background="#1B3B6F"
-                      BorderBrush="#1C7293"
-                      BorderThickness="4"
-                      IsVisible="{Binding !$parent[controls:AvatarStageCanvas].((vm:MainWindowViewModel)DataContext).HasCustomBody}"
-                      VerticalAlignment="Center"
-                      HorizontalAlignment="Center">
-                <Grid>
-                  <Grid IsVisible="{Binding !$parent[controls:AvatarStageCanvas].((vm:MainWindowViewModel)DataContext).IsBlinking}">
-                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,78,0,0" Spacing="56">
-                      <Ellipse Width="26" Height="32" Fill="#FFFFFF" />
-                      <Ellipse Width="26" Height="32" Fill="#FFFFFF" />
-                    </StackPanel>
-                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="4,86,0,0" Spacing="56">
-                      <Ellipse Width="12" Height="14" Fill="#0D1224" />
-                      <Ellipse Width="12" Height="14" Fill="#0D1224" />
-                    </StackPanel>
-                  </Grid>
-                  <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,94,0,0" Spacing="52"
-                              IsVisible="{Binding $parent[controls:AvatarStageCanvas].((vm:MainWindowViewModel)DataContext).IsBlinking}">
-                    <Border Width="30" Height="5" CornerRadius="3" Background="#FFFFFF" />
-                    <Border Width="30" Height="5" CornerRadius="3" Background="#FFFFFF" />
-                  </StackPanel>
-                </Grid>
-              </Border>
+                     Width="120"
+                     Height="78"
+                     IsVisible="{Binding HasCustomNodeMouth}" />
+              <controls:DefaultMouthView Phoneme="{Binding ActiveMouthPhoneme}"
+                                         IsVisible="{Binding !HasCustomNodeMouth}" />
             </Grid>
           </Grid>
         </DataTemplate>

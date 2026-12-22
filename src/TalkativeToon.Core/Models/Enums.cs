@@ -67,7 +67,8 @@ public enum AvatarNodeType
     SolidPendulum = 2,
     Cloth = 3,
     Floating = 4,
-    BaseBody = 5
+    BaseBody = 5,
+    Mouth = 6
 }
 
 public enum NodePreset

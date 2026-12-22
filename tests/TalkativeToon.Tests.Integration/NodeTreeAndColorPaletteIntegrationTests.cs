@@ -56,10 +56,11 @@ public sealed class NodeTreeAndColorPaletteIntegrationTests : IDisposable
             mediaDecoder: new CompositeMediaDecoder(),
             avatarPackageService: new ZipAvatarPackageService());
 
-        // 1. Starts with built-in BaseBody node -> Add Group -> Add Child Node -> Add Grandchild Chain Node
+        // 1. Starts with built-in BaseBody + Mouth nodes -> Add Group -> Add Child Node -> Add Grandchild Chain Node
         vm.AvatarNodes.Should().ContainSingle(n => n.IsBaseBody);
+        vm.AvatarNodes.Should().ContainSingle(n => n.IsMouthNode);
         vm.AddGroupNodeCommand.Execute(null);
-        vm.AvatarNodes.Should().HaveCount(2);
+        vm.AvatarNodes.Should().HaveCount(3);
         var groupId = vm.SelectedNode!.Id;
         vm.SelectedNode.IsGroup.Should().BeTrue();
         vm.SelectedNode.Depth.Should().Be(0);
@@ -199,16 +200,18 @@ public sealed class NodeTreeAndColorPaletteIntegrationTests : IDisposable
         vm2.NodeColorPalette.Any(c => c.Hex == "#123456").Should().BeTrue();
 
         vm2.ImportAvatarPackage(v2PackagePath).Should().BeTrue();
-        vm2.AvatarNodes.Should().HaveCount(4); // BaseBody + Group + Child + Grandchild
+        vm2.AvatarNodes.Should().HaveCount(5); // BaseBody + Mouth + Group + Child + Grandchild
         var importedGroup = vm2.AvatarNodes.First(n => n.IsGroup);
         importedGroup.ColorHex.Should().Be("#123456");
         vm2.AvatarNodes.First(n => n.Id == childId).Depth.Should().Be(1);
         vm2.AvatarNodes.First(n => n.Id == grandChildId).Depth.Should().Be(2);
 
-        // Deleting parent Group deletes entire subtree cleanly (leaving BaseBody)
+        // Deleting parent Group deletes entire subtree cleanly (leaving BaseBody + Mouth)
         vm2.SelectNodeCommand.Execute(importedGroup.Id);
         vm2.DeleteSelectedNodeCommand.Execute(null);
+        vm2.AvatarNodes.Should().HaveCount(2);
         vm2.AvatarNodes.Should().ContainSingle(n => n.IsBaseBody);
+        vm2.AvatarNodes.Should().ContainSingle(n => n.IsMouthNode);
     }
 
     [Fact]
@@ -249,7 +252,7 @@ public sealed class NodeTreeAndColorPaletteIntegrationTests : IDisposable
         var imported = packageService.ImportAvatar(v1ZipPath, Path.Combine(_tempDir, "imported_v1"));
 
         imported.SchemaVersion.Should().Be(AvatarProfileMigrator.CurrentSchemaVersion);
-        imported.Nodes.Should().HaveCount(2); // Auto-inserted BaseBody + migrated Legacy Earring
+        imported.Nodes.Should().HaveCount(3); // Auto-inserted BaseBody + Mouth + migrated Legacy Earring
         var migratedEarring = imported.Nodes.First(n => n.Name == "Legacy Earring");
         migratedEarring.NodeType.Should().Be(AvatarNodeType.SolidPendulum);
         migratedEarring.AnchorX.Should().Be(55);
@@ -381,22 +384,24 @@ public sealed class NodeTreeAndColorPaletteIntegrationTests : IDisposable
         var overMouthId = vm.SelectedNode!.Id;
         vm.SetNodeQuickZIndexCommand.Execute("20");
 
-        // All entries sorted Z descending: 20 -> Mouth(10) -> 5 -> BaseBody(0) -> -10
+        // All entries sorted Z descending: 20 -> 5 -> BaseBody(0) [child: Mouth(10)] -> -10
         vm.SceneTreeEntries.Should().HaveCount(5);
         vm.SceneTreeEntries[0].NodeId.Should().Be(overMouthId);
         vm.SceneTreeEntries[0].ZIndexLabel.Should().Be("Z: 20");
-        vm.SceneTreeEntries[1].IsMouth.Should().BeTrue();
-        vm.SceneTreeEntries[1].ZIndexLabel.Should().Be("Z: 10");
-        vm.SceneTreeEntries[2].NodeId.Should().Be(frontId);
-        vm.SceneTreeEntries[2].ZIndexLabel.Should().Be("Z: 5");
-        vm.SceneTreeEntries[3].Node!.IsBaseBody.Should().BeTrue();
-        vm.SceneTreeEntries[3].ZIndexLabel.Should().Be("Z: 0");
+        vm.SceneTreeEntries[1].NodeId.Should().Be(frontId);
+        vm.SceneTreeEntries[1].ZIndexLabel.Should().Be("Z: 5");
+        vm.SceneTreeEntries[2].Node.IsBaseBody.Should().BeTrue();
+        vm.SceneTreeEntries[2].ZIndexLabel.Should().Be("Z: 0");
+        vm.SceneTreeEntries[3].IsMouth.Should().BeTrue();
+        vm.SceneTreeEntries[3].Depth.Should().Be(1); // Default Mouth is child of BaseBody!
+        vm.SceneTreeEntries[3].ZIndexLabel.Should().Be("Z: 10");
         vm.SceneTreeEntries[4].NodeId.Should().Be(backId);
         vm.SceneTreeEntries[4].ZIndexLabel.Should().Be("Z: -10");
 
-        // RenderOrderedNodes is ascending Z: -10 -> BaseBody(0) -> 5 -> 20
+        // RenderOrderedNodes is ascending Z: -10 -> BaseBody(0) -> 5 -> Mouth(10) -> 20
         var baseBodyId = vm.AvatarNodes.First(n => n.IsBaseBody).Id;
-        vm.RenderOrderedNodes.Select(n => n.Id).Should().Equal(backId, baseBodyId, frontId, overMouthId);
+        var mouthId = vm.AvatarNodes.First(n => n.IsMouthNode).Id;
+        vm.RenderOrderedNodes.Select(n => n.Id).Should().Equal(backId, baseBodyId, frontId, mouthId, overMouthId);
 
         // Changing back node ZIndex to 30 immediately moves it to top of SceneTreeEntries and end of RenderOrderedNodes
         vm.SelectSceneTreeEntryCommand.Execute(backId);
@@ -438,11 +443,10 @@ public sealed class NodeTreeAndColorPaletteIntegrationTests : IDisposable
         var cId = vm.SelectedNode!.Id;
         vm.SetNodeQuickZIndexCommand.Execute("6");
 
-        // 1. Drag A (Z=-10) ABOVE Mouth (Z=10) -> Z automatically becomes > 10 and A moves to index 0!
+        // 1. Drag A (Z=-10) ABOVE Mouth (Z=10) -> Z automatically becomes > 10 and A is at top of RenderOrderedNodes!
         vm.ReorderNodeRelativeTo(aId, "__mouth__", TreeDropPosition.Above).Should().BeTrue();
         var aAfterAboveMouth = vm.AvatarNodes.First(n => n.Id == aId);
         aAfterAboveMouth.ZIndex.Should().BeGreaterThan(10);
-        vm.SceneTreeEntries[0].NodeId.Should().Be(aId);
         vm.RenderOrderedNodes[^1].Id.Should().Be(aId);
 
         // 2. Drag A between C (6) and B (5) (adjacent Zs -> triggers clean respace!)
@@ -476,24 +480,25 @@ public sealed class NodeTreeAndColorPaletteIntegrationTests : IDisposable
         vm.ReorderNodeRelativeTo(bId, "__body__", TreeDropPosition.Inside).Should().BeTrue();
         vm.AvatarNodes.First(n => n.Id == bId).ParentNodeId.Should().BeNull();
 
-        // 6. Collapse Scene root -> tree UI collapses, Stage still renders all nodes (BaseBody + 3)!
+        // 6. Collapse Scene root -> tree UI collapses, Stage still renders all nodes (BaseBody + Mouth + 3)!
         vm.ToggleBodyExpandedCommand.Execute(null);
         vm.IsBodyExpanded.Should().BeFalse();
         vm.BodyExpandIcon.Should().Be("▸");
         vm.SceneTreeEntries.Should().BeEmpty();
-        vm.RenderOrderedNodes.Should().HaveCount(4);
+        vm.RenderOrderedNodes.Should().HaveCount(5);
 
         vm.ToggleBodyExpandedCommand.Execute(null);
         vm.IsBodyExpanded.Should().BeTrue();
         vm.SceneTreeEntries.Should().HaveCount(5);
 
-        // 7. BaseBody is a first-class node: can be nested inside a root Group, scaled by Group, and moved above Mouth!
+        // 7. BaseBody & Mouth are both first-class draggable nodes!
         var baseBodyId = vm.AvatarNodes.First(n => n.IsBaseBody).Id;
+        var mouthId = vm.AvatarNodes.First(n => n.IsMouthNode).Id;
         vm.SelectNodeCommand.Execute(baseBodyId);
         vm.IsBaseBodySelected.Should().BeTrue();
         vm.IsBodyInspectorVisible.Should().BeTrue();
 
-        // Create Group at Scene Root, then drag BaseBody inside that Group
+        // Create Group at Scene Root, then drag BaseBody inside that Group (Mouth is child of BaseBody so inherits too!)
         vm.SelectBodyInspectorCommand.Execute(null);
         vm.AddGroupNodeCommand.Execute(null);
         var groupId = vm.SelectedNode!.Id;
@@ -504,9 +509,70 @@ public sealed class NodeTreeAndColorPaletteIntegrationTests : IDisposable
         bodyVm.ParentNodeId.Should().Be(groupId);
         bodyVm.WorldScale.Should().BeApproximately(1.5, 0.01);
 
-        vm.ReorderNodeRelativeTo(baseBodyId, "__mouth__", TreeDropPosition.Above).Should().BeTrue();
-        vm.AvatarNodes.First(n => n.Id == baseBodyId).ZIndex.Should().BeGreaterThan(10);
-        vm.AvatarNodes.First(n => n.Id == baseBodyId).RenderAboveMouth.Should().BeTrue();
+        // Drag Mouth freely out to Scene Root, then back inside BaseBody!
+        vm.ReorderNodeRelativeTo(mouthId, "__body__", TreeDropPosition.Inside).Should().BeTrue();
+        vm.AvatarNodes.First(n => n.Id == mouthId).ParentNodeId.Should().BeNull();
+        vm.ReorderNodeRelativeTo(mouthId, baseBodyId, TreeDropPosition.Inside).Should().BeTrue();
+        vm.AvatarNodes.First(n => n.Id == mouthId).ParentNodeId.Should().Be(baseBodyId);
+    }
+
+    [AvaloniaFact]
+    public void MultipleMouthNodes_ShouldSupportIndependentPhonemeSpritesAndTtoonRoundtrip()
+    {
+        var mouth1AePng = SavePng("mouth1_ae.png", 48, 32, SKColors.Crimson);
+        var mouth2AePng = SavePng("mouth2_ae.png", 48, 32, SKColors.LimeGreen);
+        var pkgPath = Path.Combine(_tempDir, "multi_mouth.ttoon");
+
+        using var vm = new MainWindowViewModel(
+            new JsonSettingsService(Path.Combine(_tempDir, "mm_settings.json")),
+            new LocalizationService(LanguagePreference.Spanish),
+            new ThemeService(),
+            uiDispatcher: action => action(),
+            avatarProfileService: new JsonAvatarProfileService(Path.Combine(_tempDir, "mm_avatars")),
+            mediaDecoder: new CompositeMediaDecoder(),
+            avatarPackageService: new ZipAvatarPackageService());
+
+        var mouth1Id = vm.AvatarNodes.First(n => n.IsMouthNode).Id;
+        vm.SelectNodeCommand.Execute(mouth1Id);
+        vm.IsMouthNodeSelected.Should().BeTrue();
+        vm.IsMouthInspectorVisible.Should().BeTrue();
+        vm.AssignBaseMouthFile("ae", mouth1AePng);
+
+        // Add a 2nd independent Mouth node and assign a DIFFERENT sprite for phoneme "ae"
+        vm.SelectBodyInspectorCommand.Execute(null);
+        vm.AddMouthNodeCommand.Execute(null);
+        var mouth2Id = vm.SelectedNode!.Id;
+        mouth2Id.Should().NotBe(mouth1Id);
+        vm.SelectedNode.IsMouthNode.Should().BeTrue();
+        vm.AssignBaseMouthFile("ae", mouth2AePng);
+
+        // Trigger phoneme AE -> BOTH mouths resolve their own distinct sprites!
+        vm.SelectPreviewPhonemeCommand.Execute("AE");
+        var m1 = vm.AvatarNodes.First(n => n.Id == mouth1Id);
+        var m2 = vm.AvatarNodes.First(n => n.Id == mouth2Id);
+        m1.HasCustomNodeMouth.Should().BeTrue();
+        m2.HasCustomNodeMouth.Should().BeTrue();
+        m1.Model.MouthPaths["ae"].Should().Be(mouth1AePng);
+        m2.Model.MouthPaths["ae"].Should().Be(mouth2AePng);
+
+        // Export & re-import .ttoon -> both mouths & their independent phoneme sprites survive!
+        vm.ExportAvatarPackage(pkgPath).Should().BeTrue();
+
+        using var vm2 = new MainWindowViewModel(
+            new JsonSettingsService(Path.Combine(_tempDir, "mm_settings2.json")),
+            new LocalizationService(LanguagePreference.English),
+            new ThemeService(),
+            uiDispatcher: action => action(),
+            avatarProfileService: new JsonAvatarProfileService(Path.Combine(_tempDir, "mm_avatars2")),
+            mediaDecoder: new CompositeMediaDecoder(),
+            avatarPackageService: new ZipAvatarPackageService());
+
+        vm2.ImportAvatarPackage(pkgPath).Should().BeTrue();
+        var importedMouths = vm2.AvatarNodes.Where(n => n.IsMouthNode).ToList();
+        importedMouths.Should().HaveCount(2);
+        File.Exists(importedMouths[0].Model.MouthPaths["ae"]).Should().BeTrue();
+        File.Exists(importedMouths[1].Model.MouthPaths["ae"]).Should().BeTrue();
+        importedMouths[0].Model.MouthPaths["ae"].Should().NotBe(importedMouths[1].Model.MouthPaths["ae"]);
     }
 
     [AvaloniaFact]
@@ -526,10 +592,10 @@ public sealed class NodeTreeAndColorPaletteIntegrationTests : IDisposable
         vm.CanUndo.Should().BeFalse();
         vm.CanRedo.Should().BeFalse();
 
-        // Step 1: Add node (in addition to BaseBody)
+        // Step 1: Add node (in addition to BaseBody + Mouth)
         vm.AddImageNodeFile(png).Should().BeTrue();
         var nodeId = vm.SelectedNode!.Id;
-        vm.AvatarNodes.Should().HaveCount(2);
+        vm.AvatarNodes.Should().HaveCount(3);
         vm.CanUndo.Should().BeTrue();
 
         // Step 2: Reorder node above Mouth (changes ZIndex > 10)
@@ -540,26 +606,26 @@ public sealed class NodeTreeAndColorPaletteIntegrationTests : IDisposable
         // Step 3: Delete node
         vm.SelectNodeCommand.Execute(nodeId);
         vm.DeleteSelectedNodeCommand.Execute(null);
-        vm.AvatarNodes.Should().ContainSingle(n => n.IsBaseBody);
+        vm.AvatarNodes.Should().HaveCount(2);
 
         // Undo #1 -> restores deleted node with elevated ZIndex
         vm.UndoCommand.Execute(null);
-        vm.AvatarNodes.Should().HaveCount(2);
+        vm.AvatarNodes.Should().HaveCount(3);
         vm.AvatarNodes.First(n => n.Id == nodeId).ZIndex.Should().Be(elevatedZ);
         vm.CanRedo.Should().BeTrue();
 
         // Undo #2 -> reverts ZIndex back to default (5)
         vm.UndoCommand.Execute(null);
-        vm.AvatarNodes.Should().HaveCount(2);
+        vm.AvatarNodes.Should().HaveCount(3);
         vm.AvatarNodes.First(n => n.Id == nodeId).ZIndex.Should().Be(5);
 
-        // Undo #3 -> removes added node (leaving BaseBody)
+        // Undo #3 -> removes added node (leaving BaseBody + Mouth)
         vm.UndoCommand.Execute(null);
-        vm.AvatarNodes.Should().ContainSingle(n => n.IsBaseBody);
+        vm.AvatarNodes.Should().HaveCount(2);
 
         // Redo #1 -> brings node back
         vm.RedoCommand.Execute(null);
-        vm.AvatarNodes.Should().HaveCount(2);
+        vm.AvatarNodes.Should().HaveCount(3);
 
         // Redo #2 -> brings elevated ZIndex back
         vm.RedoCommand.Execute(null);

@@ -9,6 +9,8 @@ public sealed class AvatarNode
 {
     public const string DefaultColorHex = "#1C7293";
     public const string DefaultBaseBodyId = "base_body";
+    public const string DefaultMouthId = "mouth";
+    public const string DefaultMouthColorHex = "#10B981";
 
     public static AvatarNode CreateBaseBody(string name = "Cuerpo Base") => new()
     {
@@ -21,6 +23,21 @@ public sealed class AvatarNode
         ZIndex = 0,
         AnchorX = 0,
         AnchorY = 0,
+        Scale = 1.0,
+        RotationDegrees = 0
+    };
+
+    public static AvatarNode CreateMouth(string? parentNodeId = null, string name = "Boca (Fonemas)", string? id = null) => new()
+    {
+        Id = string.IsNullOrWhiteSpace(id) ? DefaultMouthId : id,
+        ParentNodeId = parentNodeId,
+        Name = name,
+        NodeType = AvatarNodeType.Mouth,
+        IsVisible = true,
+        ColorHex = DefaultMouthColorHex,
+        ZIndex = 10,
+        AnchorX = 0,
+        AnchorY = 48,
         Scale = 1.0,
         RotationDegrees = 0
     };
@@ -52,6 +69,11 @@ public sealed class AvatarNode
     public int SegmentCount { get; set; } = 6;
     public double FloatAmplitude { get; set; } = 8.0;
     public double FloatSpeed { get; set; } = 2.0;
+
+    /// <summary>
+    /// Per-node phoneme-to-sprite map for Mouth nodes (enables multiple independent mouths!).
+    /// </summary>
+    public Dictionary<string, string> MouthPaths { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 
     public bool IsVisibleInPose(string? poseId)
     {
@@ -135,7 +157,8 @@ public sealed class AvatarNode
         BreezeStrength = BreezeStrength,
         SegmentCount = SegmentCount,
         FloatAmplitude = FloatAmplitude,
-        FloatSpeed = FloatSpeed
+        FloatSpeed = FloatSpeed,
+        MouthPaths = new Dictionary<string, string>(MouthPaths, StringComparer.OrdinalIgnoreCase)
     };
 
     public static AvatarNode FromLegacyDangling(DanglingAccessory legacy)

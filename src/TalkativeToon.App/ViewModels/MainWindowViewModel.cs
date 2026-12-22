@@ -530,10 +530,22 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             ? PhonemeItems.Select(p => (p.PhonemeId, p.PhonemeName, NeedsCal: p.NeedsCalibration)).ToList()
             : _avatarProfile.Phonemes.Select(p => (p.Id, p.Name, NeedsCal: !p.IsSilence)).ToList();
 
+        var selectedMouth = SelectedNode is { IsMouthNode: true } m ? m : null;
+        bool isPrimaryOrDefault = selectedMouth is null ||
+                                  string.Equals(selectedMouth.Id, AvatarNode.DefaultMouthId, StringComparison.OrdinalIgnoreCase);
+
         foreach (var (id, name, needsCal) in phonemes)
         {
-            _avatarProfile.DefaultMouthPaths.TryGetValue(id, out var basePath);
-            _activePose.MouthOverrides.TryGetValue(id, out var overridePath);
+            string? basePath = null;
+            if (selectedMouth is not null && selectedMouth.Model.MouthPaths.TryGetValue(id, out var nodePath))
+                basePath = nodePath;
+            else if (isPrimaryOrDefault)
+                _avatarProfile.DefaultMouthPaths.TryGetValue(id, out basePath);
+
+            string? overridePath = null;
+            if (isPrimaryOrDefault)
+                _activePose.MouthOverrides.TryGetValue(id, out overridePath);
+
             MouthSlots.Add(new MouthSlotViewModel(Loc, id, name, basePath, overridePath, needsCal));
         }
     }
@@ -738,6 +750,8 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 
     private void ResolveActiveMouthBitmap()
     {
+        SyncAllMouthNodeBitmaps(_activePhonemeId, ActivePreviewPhoneme);
+
         var path = _avatarProfile.ResolveMouthPath(_activePose.Id, _activePhonemeId);
         if (string.IsNullOrWhiteSpace(path))
         {
@@ -1358,6 +1372,15 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             }
         }
 
+        foreach (var node in imported.Nodes)
+        {
+            foreach (var key in node.MouthPaths.Keys)
+            {
+                if (!string.IsNullOrWhiteSpace(key) && !desired.ContainsKey(key.Trim()))
+                    desired[key.Trim()] = (key.Trim().Replace('_', ' ').ToUpperInvariant(), false);
+            }
+        }
+
         var newlyCreated = new List<string>();
         foreach (var (rawId, info) in desired)
         {
@@ -1501,7 +1524,21 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         if (string.IsNullOrWhiteSpace(phonemeId) || string.IsNullOrWhiteSpace(filePath) || !File.Exists(filePath))
             return;
 
-        _avatarProfile.DefaultMouthPaths[phonemeId] = filePath;
+        if (SelectedNode is { IsMouthNode: true } selectedMouth)
+        {
+            selectedMouth.Model.MouthPaths[phonemeId] = filePath;
+            if (string.Equals(selectedMouth.Id, AvatarNode.DefaultMouthId, StringComparison.OrdinalIgnoreCase))
+                _avatarProfile.DefaultMouthPaths[phonemeId] = filePath;
+        }
+        else
+        {
+            _avatarProfile.DefaultMouthPaths[phonemeId] = filePath;
+            var primaryMouth = _avatarProfile.Nodes.FirstOrDefault(n =>
+                string.Equals(n.Id, AvatarNode.DefaultMouthId, StringComparison.OrdinalIgnoreCase));
+            if (primaryMouth is not null)
+                primaryMouth.MouthPaths[phonemeId] = filePath;
+        }
+
         _mouthBitmapCache.Remove(filePath);
 
         var slot = MouthSlots.FirstOrDefault(s => string.Equals(s.PhonemeId, phonemeId, StringComparison.OrdinalIgnoreCase));
@@ -1639,7 +1676,20 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         if (string.IsNullOrWhiteSpace(phonemeId))
             return;
 
-        _avatarProfile.DefaultMouthPaths.Remove(phonemeId);
+        if (SelectedNode is { IsMouthNode: true } selectedMouth)
+        {
+            selectedMouth.Model.MouthPaths.Remove(phonemeId);
+            if (string.Equals(selectedMouth.Id, AvatarNode.DefaultMouthId, StringComparison.OrdinalIgnoreCase))
+                _avatarProfile.DefaultMouthPaths.Remove(phonemeId);
+        }
+        else
+        {
+            _avatarProfile.DefaultMouthPaths.Remove(phonemeId);
+            var primaryMouth = _avatarProfile.Nodes.FirstOrDefault(n =>
+                string.Equals(n.Id, AvatarNode.DefaultMouthId, StringComparison.OrdinalIgnoreCase));
+            primaryMouth?.MouthPaths.Remove(phonemeId);
+        }
+
         var slot = MouthSlots.FirstOrDefault(s => string.Equals(s.PhonemeId, phonemeId, StringComparison.OrdinalIgnoreCase));
         if (slot is not null)
             slot.BasePath = null;
