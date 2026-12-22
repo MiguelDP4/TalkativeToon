@@ -280,6 +280,72 @@ public sealed class NodeTreeAndColorPaletteIntegrationTests : IDisposable
         mainWindow.Close();
     }
 
+    [AvaloniaFact]
+    public void ImportingTtoonZipWithUnknownPhonemes_ShouldAutoCreatePhonemesRaiseAlertAndHighlightUncalibrated()
+    {
+        var zipPath = Path.Combine(_tempDir, "lesly_avatar.ttoon.zip");
+        var mouthPng = SavePng("ch_sh.png", 40, 30, SKColors.OrangeRed);
+        var overridePng = SavePng("zz.png", 40, 30, SKColors.MediumSlateBlue);
+
+        var customProfile = AvatarProfile.CreateDefault();
+        customProfile.DefaultMouthPaths["ch_sh"] = "assets/ch_sh.png";
+        customProfile.Poses[0].MouthOverrides["zz_custom"] = "assets/zz.png";
+
+        using (var zip = ZipFile.Open(zipPath, ZipArchiveMode.Create))
+        {
+            zip.CreateEntryFromFile(mouthPng, "assets/ch_sh.png");
+            zip.CreateEntryFromFile(overridePng, "assets/zz.png");
+            var manifest = zip.CreateEntry("avatar.json");
+            using var writer = new StreamWriter(manifest.Open());
+            var jsonOpts = new JsonSerializerOptions
+            {
+                PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+                Converters = { new System.Text.Json.Serialization.JsonStringEnumConverter() }
+            };
+            writer.Write(JsonSerializer.Serialize(customProfile, jsonOpts));
+        }
+
+        using var vm = new MainWindowViewModel(
+            new JsonSettingsService(Path.Combine(_tempDir, "zip_settings.json")),
+            new LocalizationService(LanguagePreference.Spanish),
+            new ThemeService(),
+            uiDispatcher: action => action(),
+            avatarProfileService: new JsonAvatarProfileService(Path.Combine(_tempDir, "zip_avatars")),
+            mediaDecoder: new CompositeMediaDecoder(),
+            avatarPackageService: new ZipAvatarPackageService());
+
+        vm.HasUncalibratedImportAlert.Should().BeFalse();
+        vm.ImportAvatarPackage(zipPath).Should().BeTrue();
+
+        // Missing phonemes auto-created & highlighted as uncalibrated
+        var chShItem = vm.PhonemeItems.FirstOrDefault(p => p.PhonemeId == "ch_sh");
+        var zzItem = vm.PhonemeItems.FirstOrDefault(p => p.PhonemeId == "zz_custom");
+        chShItem.Should().NotBeNull();
+        zzItem.Should().NotBeNull();
+        chShItem!.NeedsCalibration.Should().BeTrue();
+        chShItem.StatusBadge.Should().Contain("⚠");
+        chShItem.CardBorderBrush.Should().NotBeNull();
+        chShItem.CardBackgroundBrush.Should().NotBeNull();
+        chShItem.StatusBadgeBrush.Should().NotBeNull();
+
+        var chShSlot = vm.MouthSlots.FirstOrDefault(s => s.PhonemeId == "ch_sh");
+        chShSlot.Should().NotBeNull();
+        chShSlot!.HasBase.Should().BeTrue();
+        chShSlot.NeedsCalibration.Should().BeTrue();
+        chShSlot.SlotBorderBrush.Should().NotBeNull();
+
+        // Alert raised with newly created phoneme names, navigable to Audio tab & dismissible
+        vm.HasUncalibratedImportAlert.Should().BeTrue();
+        vm.UncalibratedImportAlertMessage.Should().Contain("CH SH");
+        vm.UncalibratedImportAlertMessage.Should().Contain("ZZ CUSTOM");
+
+        vm.GoToAudioTabCommand.Execute(null);
+        vm.SelectedTabIndex.Should().Be(1);
+
+        vm.DismissUncalibratedImportAlertCommand.Execute(null);
+        vm.HasUncalibratedImportAlert.Should().BeFalse();
+    }
+
     public void Dispose()
     {
         if (Directory.Exists(_tempDir))

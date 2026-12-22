@@ -523,14 +523,14 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     {
         MouthSlots.Clear();
         var phonemes = PhonemeItems.Count > 0
-            ? PhonemeItems.Select(p => (p.PhonemeId, p.PhonemeName)).ToList()
-            : _avatarProfile.Phonemes.Select(p => (p.Id, p.Name)).ToList();
+            ? PhonemeItems.Select(p => (p.PhonemeId, p.PhonemeName, NeedsCal: p.NeedsCalibration)).ToList()
+            : _avatarProfile.Phonemes.Select(p => (p.Id, p.Name, NeedsCal: !p.IsSilence)).ToList();
 
-        foreach (var (id, name) in phonemes)
+        foreach (var (id, name, needsCal) in phonemes)
         {
             _avatarProfile.DefaultMouthPaths.TryGetValue(id, out var basePath);
             _activePose.MouthOverrides.TryGetValue(id, out var overridePath);
-            MouthSlots.Add(new MouthSlotViewModel(Loc, id, name, basePath, overridePath));
+            MouthSlots.Add(new MouthSlotViewModel(Loc, id, name, basePath, overridePath, needsCal));
         }
     }
 
@@ -1250,6 +1250,98 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         }
     }
 
+    [ObservableProperty]
+    private bool _hasUncalibratedImportAlert;
+
+    [ObservableProperty]
+    private string _uncalibratedImportAlertMessage = string.Empty;
+
+    [RelayCommand]
+    private void DismissUncalibratedImportAlert() => HasUncalibratedImportAlert = false;
+
+    [RelayCommand]
+    private void GoToAudioTab()
+    {
+        SelectedTabIndex = 1;
+    }
+
+    private List<string> EnsureImportedPhonemesExist(AvatarProfile imported)
+    {
+        var desired = new Dictionary<string, (string Name, bool IsSilence)>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var p in imported.Phonemes)
+        {
+            if (!string.IsNullOrWhiteSpace(p.Id))
+                desired[p.Id.Trim()] = (string.IsNullOrWhiteSpace(p.Name) ? p.Id.Trim().ToUpperInvariant() : p.Name.Trim(), p.IsSilence);
+        }
+
+        foreach (var key in imported.DefaultMouthPaths.Keys)
+        {
+            if (!string.IsNullOrWhiteSpace(key) && !desired.ContainsKey(key.Trim()))
+                desired[key.Trim()] = (key.Trim().Replace('_', ' ').ToUpperInvariant(), false);
+        }
+
+        foreach (var pose in imported.Poses)
+        {
+            foreach (var key in pose.MouthOverrides.Keys)
+            {
+                if (!string.IsNullOrWhiteSpace(key) && !desired.ContainsKey(key.Trim()))
+                    desired[key.Trim()] = (key.Trim().Replace('_', ' ').ToUpperInvariant(), false);
+            }
+        }
+
+        var newlyCreated = new List<string>();
+        foreach (var (rawId, info) in desired)
+        {
+            var id = rawId.ToLowerInvariant();
+            if (_audioEngine is not null)
+            {
+                bool exists = _audioEngine.VoiceProfile.Phonemes.Any(p =>
+                    string.Equals(p.PhonemeId, id, StringComparison.OrdinalIgnoreCase));
+                if (!exists)
+                {
+                    _audioEngine.VoiceProfile.Phonemes.Add(new PhonemeSample
+                    {
+                        PhonemeId = id,
+                        PhonemeName = info.Name,
+                        IsSilence = info.IsSilence
+                    });
+                    if (!info.IsSilence)
+                        newlyCreated.Add(info.Name);
+                }
+            }
+            else
+            {
+                bool exists = PhonemeItems.Any(p =>
+                    string.Equals(p.PhonemeId, id, StringComparison.OrdinalIgnoreCase));
+                if (!exists)
+                {
+                    PhonemeItems.Add(new PhonemeCalibrationItemViewModel(Loc, id, info.Name, info.IsSilence, false));
+                    if (!info.IsSilence)
+                        newlyCreated.Add(info.Name);
+                }
+            }
+
+            if (!imported.Phonemes.Any(p => string.Equals(p.Id, id, StringComparison.OrdinalIgnoreCase)))
+            {
+                imported.Phonemes.Add(new PhonemeDefinition
+                {
+                    Id = id,
+                    Name = info.Name,
+                    IsSilence = info.IsSilence
+                });
+            }
+        }
+
+        if (newlyCreated.Count > 0 && _audioEngine is not null)
+        {
+            _voiceProfileService?.Save(_audioEngine.VoiceProfile);
+            RebuildPhonemeItems();
+        }
+
+        return newlyCreated;
+    }
+
     public bool ImportAvatarPackage(string ttoonPath)
     {
         try
@@ -1259,6 +1351,8 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             var imported = _avatarPackageService.ImportAvatar(ttoonPath, extractRoot);
             if (imported.Poses.Count == 0)
                 return false;
+
+            var createdPhonemes = EnsureImportedPhonemesExist(imported);
 
             _avatarProfile = imported;
             var targetPose = _avatarProfile.Poses.FirstOrDefault(p =>
@@ -1270,7 +1364,20 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             RebuildAvatarNodes();
             ActivatePose(targetPose, persistSelection: true);
             SyncPoseHotkeys();
-            StatusMessage = Loc["Poses.ImportSuccessToast"];
+
+            if (createdPhonemes.Count > 0)
+            {
+                UncalibratedImportAlertMessage = string.Format(
+                    Loc["Audio.UncalibratedAlertBody"],
+                    string.Join(", ", createdPhonemes));
+                HasUncalibratedImportAlert = true;
+                StatusMessage = UncalibratedImportAlertMessage;
+            }
+            else
+            {
+                StatusMessage = Loc["Poses.ImportSuccessToast"];
+            }
+
             return true;
         }
         catch
@@ -1570,6 +1677,14 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         if (succeeded)
         {
             item.IsCalibrated = true;
+            var slot = MouthSlots.FirstOrDefault(s =>
+                string.Equals(s.PhonemeId, phonemeId, StringComparison.OrdinalIgnoreCase));
+            if (slot is not null)
+                slot.NeedsCalibration = false;
+
+            if (!PhonemeItems.Any(p => p.NeedsCalibration))
+                HasUncalibratedImportAlert = false;
+
             _voiceProfileService?.Save(_audioEngine.VoiceProfile);
             StatusMessage = Loc["Audio.CalibrationSuccess"];
         }

@@ -63,7 +63,7 @@ En la pestaña **Audio y Voz** (o desde el botón superior **Iniciar Micrófono*
 ### 4. Estudio de Avatar: Poses, Árbol de Nodos 2D, Grupos y Cadenas
 En la pestaña unificada **Avatar (Poses y Nodos)** tienes un estudio en 3 columnas:
 1. **Columna Izquierda — Poses y Árbol Visual de Nodos:**
-   - **Poses y `.ttoon`:** Crea, duplica, elimina o cambia de pose, y exporta/importa tu avatar completo en formato portable `.ttoon` (100% compatible con versiones anteriores v1).
+   - **Poses y `.ttoon`:** Crea, duplica, elimina o cambia de pose, y exporta/importa tu avatar completo en formato portable `.ttoon` (también acepta `.ttoon.zip` / `.zip` y es 100% compatible con v1). Si el avatar importado trae fonemas personalizados que aún no existen en tu Perfil de Voz, se crean automáticamente con una alerta ámbar para recordarte calibrarlos en *Audio y Voz*, donde todos los fonemas sin calibrar aparecen resaltados en ámbar (`⚠ Sin calibrar`).
    - **Árbol de Nodos:** Selecciona **Cuerpo (Raíz)**, **Boca (Fonemas)** o cualquier nodo/grupo que agregues con **`+ Nodo`**, **`+ Hijo`** (para anidar en cadena o dentro de un grupo) o **`+ Grupo`**.
    - **Visibilidad rápida (`👁`):** Haz clic en el ícono de ojo de cualquier nodo o grupo para mostrarlo u ocultarlo al instante (ocultar un grupo oculta automáticamente a todos sus hijos).
    - **Probar Sacudida:** Simula un movimiento brusco para ver reaccionar las físicas de tus nodos y cadenas en tiempo real.
@@ -158,7 +158,7 @@ In the **Audio & Voice** tab (or using the top **Start Microphone** button):
 ### 4. Avatar Studio: Poses, 2D Node Tree, Groups & Articulated Chains
 In the unified **Avatar (Poses & Nodes)** tab you have a 3-column Studio workspace:
 1. **Left Column — Poses & Visual Node Tree:**
-   - **Poses & `.ttoon`:** Create, duplicate, delete, or switch poses, and export/import your full avatar as a portable `.ttoon` package (100% backward-compatible with legacy v1 packages).
+   - **Poses & `.ttoon`:** Create, duplicate, delete, or switch poses, and export/import your full avatar as a portable `.ttoon` package (also accepts `.ttoon.zip` / `.zip` and is 100% backward-compatible with v1). If an imported avatar includes custom phonemes not yet in your Voice Profile, they are auto-created with an amber alert banner reminding you to calibrate them in *Audio & Voice*, where all uncalibrated phonemes are highlighted in amber (`⚠ Uncalibrated`).
    - **Node Tree:** Select **Body (Root)**, **Mouth (Phonemes)**, or any node/group added with **`+ Node`**, **`+ Child`** (to nest into chains or groups), or **`+ Group`**.
    - **Quick Visibility (`👁`):** Click the eye button on any node or group to show/hide it instantly (hiding a group automatically hides all its descendants).
    - **Test Shake:** Triggers a physics impulse to preview your nodes and chains swinging live.

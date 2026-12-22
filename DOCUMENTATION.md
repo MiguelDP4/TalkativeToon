@@ -39,8 +39,9 @@ La solución `TalkativeToon.sln` se compone de los siguientes proyectos:
 - **Paleta de Colores Personalizable con Color Picker HEX (`AppSettings.NodeColorPalette`):**
   - Swatches rápidos persistentes en `settings.json`, botón `+` con **Color Picker HEX (`#RRGGBB`) + deslizadores R/G/B**, edición y eliminación de colores de la paleta.
 - **Compatibilidad retroactiva `.ttoon` y `avatar.json` (`SchemaVersion = 2` + `AvatarProfileMigrator`):**
-  - Cualquier archivo o paquete `.ttoon` v1 con `DanglingAccessories` se migra automáticamente a nodos v2 al cargarlo o importarlo, con detección de ciclos (`WouldCreateCycle`) y saneamiento de jerarquía.
-- **Calidad y pruebas:** **126/126 pruebas en verde** (110 unitarias + 16 de integración incluyendo Avalonia Headless), **0 advertencias**, cobertura combinada del **91.07%** (`5070 / 5567` líneas).
+  - Cualquier archivo o paquete `.ttoon` (o `.ttoon.zip` / `.zip`) v1 con `DanglingAccessories` se migra automáticamente a nodos v2 al cargarlo o importarlo, con detección de ciclos (`WouldCreateCycle`) y saneamiento de jerarquía.
+  - **Auto-creación y alerta de fonemas faltantes al importar:** Si un `.ttoon` trae bocas asignadas a fonemas personalizados que no existen aún en el Perfil de Voz local, se crean automáticamente, se muestra un banner de alerta ámbar con acceso directo a *Audio y Voz*, y todos los fonemas sin calibrar se resaltan en color ámbar llamativo (`#F59E0B`) tanto en *Audio y Voz* como en la lista de bocas de *Avatar*.
+- **Calidad y pruebas:** **127/127 pruebas en verde** (110 unitarias + 17 de integración incluyendo Avalonia Headless), **0 advertencias**, cobertura combinada del **91.02%** (`5179 / 5690` líneas).
 
 #### [1.0.1-dev] - 2026-12-21 — Inputs Numéricos Estrictos en Todos los Sliders y Escalas Desbloqueadas
 - **Control reutilizable `NumericSlider` + `NumericInputSanitizer`:** Todos los sliders de la aplicación (Stage, Audio/Voz, Poses/Bocas y Colgantes) ahora cuentan con un campo numérico estricto a la par que bloquea letras y caracteres inválidos al escribir o pegar, normaliza comas decimales (`, → .`), y permite ingresar valores por encima o por debajo del rango cómodo del slider sin que el slider los recorte.
@@ -160,8 +161,9 @@ The `TalkativeToon.sln` solution consists of:
 - **Customizable Node Color Palette + HEX Color Picker (`AppSettings.NodeColorPalette`):**
   - Quick color swatches persisted in `settings.json`, `+` button opening an inline **HEX (`#RRGGBB`) + R/G/B Color Picker**, plus Edit and Remove actions.
 - **Backward-Compatible `.ttoon` & `avatar.json` (`SchemaVersion = 2` + `AvatarProfileMigrator`):**
-  - Automatically migrates legacy v1 `DanglingAccessories` into v2 `Nodes` on load or `.ttoon` import, with cycle prevention (`WouldCreateCycle`) and orphan hierarchy sanitization.
-- **Quality & Testing:** **126/126 tests passing** (110 unit + 16 integration including Avalonia Headless), **0 warnings**, **91.07%** combined line coverage (`5070 / 5567` lines).
+  - Automatically migrates legacy v1 `.ttoon` (or `.ttoon.zip` / `.zip`) `DanglingAccessories` into v2 `Nodes` on load or import, with cycle prevention (`WouldCreateCycle`) and orphan hierarchy sanitization.
+  - **Auto-create & alert missing phonemes on import:** If an imported `.ttoon` references custom phonemes not yet present in the local Voice Profile, they are created automatically, an amber warning banner with a shortcut to *Audio & Voice* is shown, and all uncalibrated phonemes are highlighted in vivid amber (`#F59E0B`) in both *Audio & Voice* and *Avatar* mouth slots.
+- **Quality & Testing:** **127/127 tests passing** (110 unit + 17 integration including Avalonia Headless), **0 warnings**, **91.02%** combined line coverage (`5179 / 5690` lines).
 
 #### [1.0.1-dev] - 2026-12-21 — Strictly-Numeric Inputs on All Sliders & Unlocked Scale Limits
 - **Reusable `NumericSlider` + `NumericInputSanitizer`:** Every slider across the entire app (Stage, Audio/Voice, Poses/Mouths, and Dangling Physics) now includes a paired numeric input box that blocks letters/invalid characters on typing and paste, normalizes `,` to `.`, and supports typing values beyond the comfortable slider range without slider coercion.

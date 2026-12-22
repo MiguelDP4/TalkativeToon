@@ -1,3 +1,4 @@
+using Avalonia.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
 using TalkativeToon.Core.Localization;
 
@@ -27,6 +28,9 @@ public sealed partial class PoseItemViewModel : ObservableObject
 
 public sealed partial class MouthSlotViewModel : ObservableObject
 {
+    private static readonly IBrush WarningAmberBrush = new SolidColorBrush(Color.Parse("#F59E0B"));
+    private static readonly IBrush NormalBorderBrush = new SolidColorBrush(Color.Parse("#2E4A7A"));
+
     private readonly ILocalizationService _loc;
 
     public string PhonemeId { get; }
@@ -38,8 +42,14 @@ public sealed partial class MouthSlotViewModel : ObservableObject
     [ObservableProperty]
     private string? _overridePath;
 
+    [ObservableProperty]
+    private bool _needsCalibration;
+
     public bool HasOverride => !string.IsNullOrWhiteSpace(OverridePath);
     public bool HasBase => !string.IsNullOrWhiteSpace(BasePath);
+
+    public IBrush SlotBorderBrush => NeedsCalibration ? WarningAmberBrush : NormalBorderBrush;
+    public string UncalibratedBadgeText => _loc["Audio.UncalibratedShortBadge"];
 
     public string SourceBadge =>
         HasOverride
@@ -62,20 +72,25 @@ public sealed partial class MouthSlotViewModel : ObservableObject
         string phonemeId,
         string phonemeName,
         string? basePath,
-        string? overridePath)
+        string? overridePath,
+        bool needsCalibration = false)
     {
         _loc = loc;
         PhonemeId = phonemeId;
         PhonemeName = phonemeName;
         _basePath = basePath;
         _overridePath = overridePath;
+        _needsCalibration = needsCalibration;
     }
 
     public void RefreshLabels()
     {
         OnPropertyChanged(nameof(SourceBadge));
         OnPropertyChanged(nameof(FileNameSummary));
+        OnPropertyChanged(nameof(UncalibratedBadgeText));
     }
+
+    partial void OnNeedsCalibrationChanged(bool value) => OnPropertyChanged(nameof(SlotBorderBrush));
 
     partial void OnBasePathChanged(string? value)
     {

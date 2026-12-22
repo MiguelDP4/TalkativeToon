@@ -81,6 +81,11 @@ public static class TranslationCatalog
         ["Audio.AddPhonemeBtn"] = "Agregar",
         ["Audio.CalibrationSuccess"] = "Fonema calibrado y guardado en tu Perfil de Voz",
         ["Audio.CalibrationNoAudio"] = "No se detectó audio sobre el Noise Gate durante la calibración",
+        ["Audio.UncalibratedAlertTitle"] = "⚠ Fonemas nuevos sin calibrar",
+        ["Audio.UncalibratedAlertBody"] = "Se crearon automáticamente al importar: {0}. Ve a la pestaña Audio y Voz para calibrarlos con tu micrófono.",
+        ["Audio.GoToAudioBtn"] = "Ir a Audio y Voz",
+        ["Audio.DismissAlertBtn"] = "Entendido",
+        ["Audio.UncalibratedShortBadge"] = "⚠ Sin calibrar",
 
         ["Poses.SectionTitle"] = "Poses, Capas Independientes y Bocas",
         ["Poses.SectionDesc"] = "La boca y el cuerpo operan de forma independiente. Sube un PNG, WebP animado, APNG, GIF o una secuencia de PNGs en loop continuo para cada pose.",
@@ -302,6 +307,11 @@ public static class TranslationCatalog
         ["Audio.AddPhonemeBtn"] = "Add",
         ["Audio.CalibrationSuccess"] = "Phoneme calibrated and saved to your Voice Profile",
         ["Audio.CalibrationNoAudio"] = "No audio detected above the Noise Gate during calibration",
+        ["Audio.UncalibratedAlertTitle"] = "⚠ New uncalibrated phonemes",
+        ["Audio.UncalibratedAlertBody"] = "Auto-created on import: {0}. Go to the Audio & Voice tab to calibrate them with your microphone.",
+        ["Audio.GoToAudioBtn"] = "Go to Audio & Voice",
+        ["Audio.DismissAlertBtn"] = "Got it",
+        ["Audio.UncalibratedShortBadge"] = "⚠ Uncalibrated",
 
         ["Poses.SectionTitle"] = "Poses, Independent Layers & Mouths",
         ["Poses.SectionDesc"] = "Mouth and body run independently. Assign a static PNG, animated WebP, APNG, GIF, or PNG sequence loop to each pose.",

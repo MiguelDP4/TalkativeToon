@@ -92,11 +92,48 @@
       </Grid>
     </Border>
 
-    <!-- Main Body: Navigation Tabs + Content -->
-    <TabControl Grid.Row="1"
-                SelectedIndex="{Binding SelectedTabIndex}"
-                TabStripPlacement="Left"
-                Margin="16">
+    <!-- Main Body: Optional Uncalibrated Phoneme Alert + Navigation Tabs -->
+    <Grid Grid.Row="1" RowDefinitions="Auto,*">
+      <Border Grid.Row="0"
+              IsVisible="{Binding HasUncalibratedImportAlert}"
+              Background="#2EF59E0B"
+              BorderBrush="#F59E0B"
+              BorderThickness="1.5"
+              CornerRadius="10"
+              Margin="16,12,16,0"
+              Padding="14,10">
+        <Grid ColumnDefinitions="*,12,Auto,8,Auto">
+          <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+            <TextBlock Text="{Binding Loc[Audio.UncalibratedAlertTitle]}"
+                       Foreground="#F59E0B"
+                       FontWeight="Bold"
+                       FontSize="13" />
+            <TextBlock Text="{Binding UncalibratedImportAlertMessage}"
+                       Foreground="{DynamicResource TextPrimaryBrush}"
+                       TextWrapping="Wrap"
+                       FontSize="12" />
+          </StackPanel>
+          <Button Grid.Column="2"
+                  Classes="kroma-primary"
+                  Padding="10,6"
+                  FontSize="12"
+                  VerticalAlignment="Center"
+                  Content="{Binding Loc[Audio.GoToAudioBtn]}"
+                  Command="{Binding GoToAudioTabCommand}" />
+          <Button Grid.Column="4"
+                  Classes="kroma-secondary"
+                  Padding="10,6"
+                  FontSize="12"
+                  VerticalAlignment="Center"
+                  Content="{Binding Loc[Audio.DismissAlertBtn]}"
+                  Command="{Binding DismissUncalibratedImportAlertCommand}" />
+        </Grid>
+      </Border>
+
+      <TabControl Grid.Row="1"
+                  SelectedIndex="{Binding SelectedTabIndex}"
+                  TabStripPlacement="Left"
+                  Margin="16">
 
       <!-- TAB 0: STAGE WINDOW -->
       <TabItem Header="{Binding Loc[Nav.Stage]}">
@@ -521,20 +558,21 @@
                 <ItemsControl ItemsSource="{Binding PhonemeItems}">
                   <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="vm:PhonemeCalibrationItemViewModel">
-                      <Border Background="{DynamicResource BgSurfaceElevatedBrush}"
-                              BorderBrush="{DynamicResource BorderBrushSubtle}"
-                              BorderThickness="1"
+                      <Border Background="{Binding CardBackgroundBrush}"
+                              BorderBrush="{Binding CardBorderBrush}"
+                              BorderThickness="1.5"
                               CornerRadius="10"
                               Padding="12,10"
                               Margin="0,0,0,8">
-                        <Grid ColumnDefinitions="108,8,*,8,Auto,8,Auto">
+                        <Grid ColumnDefinitions="120,8,*,8,Auto,8,Auto">
                           <StackPanel Grid.Column="0" VerticalAlignment="Center" Spacing="2">
                             <TextBlock Text="{Binding PhonemeName}"
                                        Foreground="{DynamicResource TextPrimaryBrush}"
                                        FontWeight="Bold"
                                        FontSize="14" />
                             <TextBlock Text="{Binding StatusBadge}"
-                                       Foreground="{DynamicResource TextSecondaryBrush}"
+                                       Foreground="{Binding StatusBadgeBrush}"
+                                       FontWeight="SemiBold"
                                        FontSize="11" />
                           </StackPanel>
 
@@ -1050,12 +1088,12 @@
                       <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="vm:MouthSlotViewModel">
                           <Border Background="{DynamicResource BgSurfaceElevatedBrush}"
-                                  BorderBrush="{DynamicResource BorderBrushSubtle}"
-                                  BorderThickness="1"
+                                  BorderBrush="{Binding SlotBorderBrush}"
+                                  BorderThickness="1.5"
                                   CornerRadius="8"
                                   Padding="8,6"
                                   Margin="0,0,0,6">
-                            <Grid ColumnDefinitions="92,6,*,6,Auto,4,Auto,4,Auto,4,Auto">
+                            <Grid ColumnDefinitions="106,6,*,6,Auto,4,Auto,4,Auto,4,Auto">
                               <StackPanel Grid.Column="0" VerticalAlignment="Center">
                                 <TextBlock Text="{Binding PhonemeName}"
                                            Foreground="{DynamicResource TextPrimaryBrush}"
@@ -1064,6 +1102,11 @@
                                 <TextBlock Text="{Binding SourceBadge}"
                                            Foreground="{DynamicResource TextSecondaryBrush}"
                                            FontSize="10" />
+                                <TextBlock Text="{Binding UncalibratedBadgeText}"
+                                           Foreground="#F59E0B"
+                                           FontWeight="SemiBold"
+                                           FontSize="10"
+                                           IsVisible="{Binding NeedsCalibration}" />
                               </StackPanel>
 
                               <TextBlock Grid.Column="2"
@@ -1549,7 +1592,8 @@
           </Border>
         </ScrollViewer>
       </TabItem>
-    </TabControl>
+      </TabControl>
+    </Grid>
 
     <!-- Bottom Status Bar -->
     <Border Grid.Row="2"

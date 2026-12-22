@@ -311,9 +311,9 @@ public sealed partial class MainWindow : Window
             SuggestedFileName = "avatar.ttoon",
             FileTypeChoices = new[]
             {
-                new FilePickerFileType("TalkativeToon Avatar Package")
+                new FilePickerFileType("TalkativeToon Avatar Package (.ttoon, .zip)")
                 {
-                    Patterns = new[] { "*.ttoon" }
+                    Patterns = new[] { "*.ttoon", "*.zip" }
                 }
             }
         });
@@ -335,9 +335,9 @@ public sealed partial class MainWindow : Window
             AllowMultiple = false,
             FileTypeFilter = new[]
             {
-                new FilePickerFileType("TalkativeToon Avatar Package")
+                new FilePickerFileType("TalkativeToon Avatar Package (.ttoon, .zip)")
                 {
-                    Patterns = new[] { "*.ttoon" }
+                    Patterns = new[] { "*.ttoon", "*.zip" }
                 }
             }
         });
