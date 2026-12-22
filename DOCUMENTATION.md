@@ -27,6 +27,11 @@ La solución `TalkativeToon.sln` se compone de los siguientes proyectos:
 
 ### 4. Registro de Cambios (Changelog Técnico)
 
+#### [1.0.0-release] - 2026-12-21 — Lanzamiento Oficial `v1.0.0` en `main`, GitHub Release y GitHub Pages
+- **Merge a producción (`development` → `main`):** Se integró todo el proyecto validado (79/79 pruebas en verde, 90.2% cobertura, fix oficial Win32 `RegisterHotKey`) en `main` con etiqueta `v1.0.0`.
+- **GitHub Release `v1.0.0`:** Paquetes autocontenidos `TalkativeToon-v1.0.0-win-x64.zip`, `TalkativeToon-v1.0.0-linux-x64.zip` y `SHA256SUMS.txt`.
+- **GitHub Pages (`main` → `/docs`):** Tabla de descargas actualizada con enlaces directos a los binarios de `v1.0.0`.
+
 #### [1.1.2] - 2026-12-17 — Fix Windows Defender (`RegisterHotKey` oficial), CI Multiplataforma y Limpieza de Descargas
 - **Reemplazo de `GetAsyncKeyState` por `RegisterHotKey` en Windows (`CrossPlatformGlobalHotkeyService.cs`):** Se eliminó el polling con `GetAsyncKeyState` y se migró a la API oficial de Microsoft (`RegisterHotKey` / `UnregisterHotKey` + hilo de mensajes Win32 `WM_HOTKEY`) con soporte completo para modos **Toggle** y **Hold**, evitando falsos positivos heurísticos de Windows Defender.
 - **GitHub Actions CI (`.github/workflows/ci-release.yml`):** Pipeline automatizado que compila y ejecuta todas las pruebas en `windows-latest` y `ubuntu-latest`.
@@ -122,6 +127,11 @@ The `TalkativeToon.sln` solution consists of:
   - Linux x64: `dotnet publish src/TalkativeToon.App -c Release -r linux-x64 --self-contained false -o out/linux-x64`
 
 ### 4. Technical Changelog
+
+#### [1.0.0-release] - 2026-12-21 — Official `v1.0.0` Release on `main`, GitHub Release & GitHub Pages
+- **Merged to production (`development` → `main`):** Integrated the full validated codebase (79/79 tests passing, 90.2% coverage, official Win32 `RegisterHotKey` fix) into `main` tagged `v1.0.0`.
+- **GitHub Release `v1.0.0`:** Self-contained `TalkativeToon-v1.0.0-win-x64.zip`, `TalkativeToon-v1.0.0-linux-x64.zip`, and `SHA256SUMS.txt`.
+- **GitHub Pages (`main` → `/docs`):** Updated downloads table with direct `v1.0.0` binary links.
 
 #### [1.1.2] - 2026-12-17 — Windows Defender Fix (Official `RegisterHotKey`), Cross-Platform CI & Downloads Cleanup
 - **Replaced `GetAsyncKeyState` with official Win32 `RegisterHotKey` (`CrossPlatformGlobalHotkeyService.cs`):** Removed keylogger-like `GetAsyncKeyState` polling in favor of Microsoft's official `RegisterHotKey` / `UnregisterHotKey` + dedicated `WM_HOTKEY` message loop (supporting both **Toggle** and **Hold** modes) to prevent Windows Defender heuristic false positives.
