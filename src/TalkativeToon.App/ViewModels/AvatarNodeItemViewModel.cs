@@ -51,7 +51,8 @@ public sealed partial class SceneTreeEntryViewModel : ObservableObject
     public bool HasChildren { get; }
     public bool IsExpanded => Node?.IsExpanded ?? true;
     public string ExpandToggleIcon => IsExpanded ? "▾" : "▸";
-    public Thickness TreeIndent => new((Depth + 1) * 14, 0, 0, 0);
+    public Thickness TreeIndent => new(Depth * 14, 0, 0, 0);
+    public bool ShowConnector => Depth > 0;
     public string TypeIcon => IsMouth ? "👄" : Node!.TypeIcon;
     public IBrush ColorTagBrush => IsMouth ? MouthColorBrush : Node!.ColorTagBrush;
     public int ZIndex => IsMouth ? 10 : Node!.ZIndex;
@@ -220,7 +221,8 @@ public sealed partial class AvatarNodeItemViewModel : ObservableObject, IDisposa
 
     public Thickness TreeIndent => new(Depth * 16, 0, 0, 0);
     public bool IsGroup => NodeType == AvatarNodeType.Group;
-    public bool IsImageNode => NodeType != AvatarNodeType.Group;
+    public bool IsBaseBody => NodeType == AvatarNodeType.BaseBody;
+    public bool IsImageNode => NodeType is not AvatarNodeType.Group and not AvatarNodeType.BaseBody;
     public bool IsClothMode => NodeType == AvatarNodeType.Cloth;
     public bool IsNonClothImage => IsImageNode && !IsClothMode;
     public bool IsPhysicsNode => NodeType is AvatarNodeType.SolidPendulum or AvatarNodeType.Cloth;
@@ -228,7 +230,8 @@ public sealed partial class AvatarNodeItemViewModel : ObservableObject, IDisposa
 
     public bool RenderBehindBody => IsImageNode && EffectiveVisible && ZIndex < 0;
     public bool RenderFrontOfBody => IsImageNode && EffectiveVisible && ZIndex >= 0 && ZIndex < 10;
-    public bool RenderAboveMouth => IsImageNode && EffectiveVisible && ZIndex >= 10;
+    public bool RenderBelowMouth => (IsImageNode || IsBaseBody) && EffectiveVisible && ZIndex < 10;
+    public bool RenderAboveMouth => (IsImageNode || IsBaseBody) && EffectiveVisible && ZIndex >= 10;
 
     public string EyeLabel => IsVisible ? "👁" : "⊘";
     public double RowOpacity => IsVisible ? 1.0 : 0.45;
@@ -240,6 +243,7 @@ public sealed partial class AvatarNodeItemViewModel : ObservableObject, IDisposa
         AvatarNodeType.SolidPendulum => "💎",
         AvatarNodeType.Cloth => "〰",
         AvatarNodeType.Floating => "✦",
+        AvatarNodeType.BaseBody => "🧍",
         _ => "•"
     };
 
@@ -404,6 +408,7 @@ public sealed partial class AvatarNodeItemViewModel : ObservableObject, IDisposa
         Model.NodeType = value;
         OnPropertyChanged(nameof(NodeTypeIndex));
         OnPropertyChanged(nameof(IsGroup));
+        OnPropertyChanged(nameof(IsBaseBody));
         OnPropertyChanged(nameof(IsImageNode));
         OnPropertyChanged(nameof(IsClothMode));
         OnPropertyChanged(nameof(IsNonClothImage));
@@ -417,6 +422,7 @@ public sealed partial class AvatarNodeItemViewModel : ObservableObject, IDisposa
     {
         OnPropertyChanged(nameof(RenderBehindBody));
         OnPropertyChanged(nameof(RenderFrontOfBody));
+        OnPropertyChanged(nameof(RenderBelowMouth));
         OnPropertyChanged(nameof(RenderAboveMouth));
     }
 

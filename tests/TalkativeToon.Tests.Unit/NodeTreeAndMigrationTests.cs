@@ -79,22 +79,25 @@ public sealed class NodeTreeAndMigrationTests
 
         migrated.Should().BeSameAs(profile);
         profile.SchemaVersion.Should().Be(AvatarProfileMigrator.CurrentSchemaVersion);
-        profile.Nodes.Should().HaveCount(2);
+        profile.Nodes.Should().HaveCount(3); // Auto-inserted BaseBody + 2 migrated legacy accessories
 
-        profile.Nodes[0].Id.Should().Be("ear-1");
-        profile.Nodes[0].NodeType.Should().Be(AvatarNodeType.SolidPendulum);
-        profile.Nodes[0].ZIndex.Should().BeGreaterThanOrEqualTo(0);
-        profile.Nodes[0].AnchorX.Should().Be(42);
-        profile.Nodes[0].Scale.Should().Be(1.25);
+        profile.Nodes[0].NodeType.Should().Be(AvatarNodeType.BaseBody);
+        profile.Nodes[0].ZIndex.Should().Be(0);
 
-        profile.Nodes[1].Id.Should().Be("hair-1");
-        profile.Nodes[1].NodeType.Should().Be(AvatarNodeType.Cloth);
-        profile.Nodes[1].ZIndex.Should().BeLessThan(0);
-        profile.Nodes[1].SegmentCount.Should().Be(8);
+        profile.Nodes[1].Id.Should().Be("ear-1");
+        profile.Nodes[1].NodeType.Should().Be(AvatarNodeType.SolidPendulum);
+        profile.Nodes[1].ZIndex.Should().BeGreaterThanOrEqualTo(0);
+        profile.Nodes[1].AnchorX.Should().Be(42);
+        profile.Nodes[1].Scale.Should().Be(1.25);
 
-        // Running migration again is idempotent (keeps the exact 2 nodes without duplicating)
+        profile.Nodes[2].Id.Should().Be("hair-1");
+        profile.Nodes[2].NodeType.Should().Be(AvatarNodeType.Cloth);
+        profile.Nodes[2].ZIndex.Should().BeLessThan(0);
+        profile.Nodes[2].SegmentCount.Should().Be(8);
+
+        // Running migration again is idempotent (keeps the exact 3 nodes without duplicating)
         AvatarProfileMigrator.MigrateToCurrent(profile);
-        profile.Nodes.Should().HaveCount(2);
+        profile.Nodes.Should().HaveCount(3);
     }
 
     [Fact]
@@ -277,19 +280,19 @@ public sealed class NodeTreeAndMigrationTests
 
         // Undo drag -> AnchorX reverts to 0
         stack.TryUndo(out var afterUndoDrag).Should().BeTrue();
-        afterUndoDrag!.Nodes[0].AnchorX.Should().Be(0);
+        afterUndoDrag!.Nodes.First(n => n.Id == "n1").AnchorX.Should().Be(0);
         stack.CanRedo.Should().BeTrue();
         stack.RedoCount.Should().Be(1);
 
         // Redo drag -> AnchorX returns to 40
         stack.TryRedo(out var afterRedoDrag).Should().BeTrue();
-        afterRedoDrag!.Nodes[0].AnchorX.Should().Be(40);
+        afterRedoDrag!.Nodes.First(n => n.Id == "n1").AnchorX.Should().Be(40);
         stack.CanRedo.Should().BeFalse();
 
-        // Undo twice -> back to initial empty nodes
+        // Undo twice -> back to initial BaseBody-only nodes
         stack.TryUndo(out _).Should().BeTrue();
         stack.TryUndo(out var backToInitial).Should().BeTrue();
-        backToInitial!.Nodes.Should().BeEmpty();
+        backToInitial!.Nodes.Should().ContainSingle(n => n.NodeType == AvatarNodeType.BaseBody);
         stack.CanUndo.Should().BeFalse();
         stack.TryUndo(out _).Should().BeFalse();
 

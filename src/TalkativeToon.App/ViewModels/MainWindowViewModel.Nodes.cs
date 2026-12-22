@@ -82,6 +82,8 @@ public sealed partial class MainWindowViewModel
     public bool IsBodySelected => EditorSelection == EditorSelectionKind.Body;
     public bool IsMouthSelected => EditorSelection == EditorSelectionKind.Mouth;
     public bool IsNodeSelected => EditorSelection == EditorSelectionKind.Node && SelectedNode is not null;
+    public bool IsBaseBodySelected => IsNodeSelected && SelectedNode is { IsBaseBody: true };
+    public bool IsBodyInspectorVisible => IsBodySelected || IsBaseBodySelected;
     public bool ShowSelectedAnchorMarker => IsNodeSelected && SelectedNode is { EffectiveVisible: true };
     public bool HasSelectedNode => SelectedNode is not null;
     public bool CanDeleteSelectedPaletteColor => NodeColorPalette.Count > 1;
@@ -270,7 +272,7 @@ public sealed partial class MainWindowViewModel
     private void RebuildParentOptions()
     {
         AvailableParentOptions.Clear();
-        AvailableParentOptions.Add(new ParentNodeOption(null, Loc["Nodes.BodyRootLabel"]));
+        AvailableParentOptions.Add(new ParentNodeOption(null, Loc["Nodes.SceneRootLabel"]));
 
         if (SelectedNode is null)
         {
@@ -304,6 +306,8 @@ public sealed partial class MainWindowViewModel
         OnPropertyChanged(nameof(IsBodySelected));
         OnPropertyChanged(nameof(IsMouthSelected));
         OnPropertyChanged(nameof(IsNodeSelected));
+        OnPropertyChanged(nameof(IsBaseBodySelected));
+        OnPropertyChanged(nameof(IsBodyInspectorVisible));
         OnPropertyChanged(nameof(HasSelectedNode));
         OnPropertyChanged(nameof(ShowSelectedAnchorMarker));
         RefreshPaletteSelection();
@@ -370,9 +374,11 @@ public sealed partial class MainWindowViewModel
         {
             _nodePhysicsEngine.ResetNodeSolver(nodeVm.Id, 120.0, nodeVm.SegmentCount);
         }
-        else if (e.PropertyName == nameof(AvatarNodeItemViewModel.ZIndex))
+        if (e.PropertyName is nameof(AvatarNodeItemViewModel.ZIndex) or nameof(AvatarNodeItemViewModel.NodeType))
         {
             RebuildSceneTreeEntries();
+            OnPropertyChanged(nameof(IsBaseBodySelected));
+            OnPropertyChanged(nameof(IsBodyInspectorVisible));
         }
 
         EvaluateAvatarNodes(0, 0, 0);
@@ -492,8 +498,9 @@ public sealed partial class MainWindowViewModel
         if (dragged is null)
             return false;
 
-        // Dropping onto Body (Root): attach as direct child of Body
-        if (string.Equals(targetNodeId, "__body__", StringComparison.OrdinalIgnoreCase))
+        // Dropping onto Scene Root ("__body__" / "__root__"): attach as direct child of Scene Root
+        if (string.Equals(targetNodeId, "__body__", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(targetNodeId, "__root__", StringComparison.OrdinalIgnoreCase))
         {
             dragged.ParentNodeId = null;
             IsBodyExpanded = true;

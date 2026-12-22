@@ -761,7 +761,7 @@
                             Command="{Binding TestShakeNodesCommand}" />
                   </WrapPanel>
 
-                  <!-- Built-in Root: Body (Z: 0) — expandable root branch; drop here to attach to Body -->
+                  <!-- Scene Root Header — drop any node here to promote it to root level -->
                   <Border x:Name="BodyTreeRow"
                           Tag="__body__"
                           DragDrop.AllowDrop="True"
@@ -786,30 +786,17 @@
                         <Button Grid.Column="2"
                                 Classes="kroma-secondary"
                                 HorizontalAlignment="Stretch"
-                                HorizontalContentAlignment="Stretch"
+                                HorizontalContentAlignment="Left"
                                 Padding="8,5"
                                 Command="{Binding SelectBodyInspectorCommand}">
-                          <Grid ColumnDefinitions="Auto,6,Auto,6,*,6,Auto">
-                            <Border Grid.Column="0" Width="4" Height="16" CornerRadius="2" Background="#1C7293" />
-                            <TextBlock Grid.Column="2" Text="🧍" VerticalAlignment="Center" />
-                            <TextBlock Grid.Column="4"
-                                       Text="{Binding Loc[Nodes.BodyRootLabel]}"
-                                       Foreground="{DynamicResource TextPrimaryBrush}"
+                          <StackPanel Orientation="Horizontal" Spacing="6">
+                            <TextBlock Text="🌳" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding Loc[Nodes.SceneRootLabel]}"
+                                       Foreground="{DynamicResource TextSecondaryBrush}"
                                        FontWeight="Bold"
-                                       FontSize="12"
-                                       TextTrimming="CharacterEllipsis"
+                                       FontSize="11"
                                        VerticalAlignment="Center" />
-                            <Border Grid.Column="6"
-                                    Background="{DynamicResource BgSurfaceElevatedBrush}"
-                                    CornerRadius="4"
-                                    Padding="5,1"
-                                    VerticalAlignment="Center">
-                              <TextBlock Text="Z: 0"
-                                         Foreground="{DynamicResource TextSecondaryBrush}"
-                                         FontSize="10"
-                                         FontWeight="SemiBold" />
-                            </Border>
-                          </Grid>
+                          </StackPanel>
                         </Button>
                       </Grid>
                     </Grid>
@@ -863,6 +850,7 @@
                                 <Grid ColumnDefinitions="Auto,4,Auto,6,Auto,6,*,6,Auto">
                                   <TextBlock Grid.Column="0"
                                              Text="└"
+                                             IsVisible="{Binding ShowConnector}"
                                              Foreground="{DynamicResource TextMutedBrush}"
                                              FontSize="11"
                                              VerticalAlignment="Center" />
@@ -965,8 +953,8 @@
           <!-- RIGHT COLUMN: Contextual Inspector (Body / Mouth / Node or Group) -->
           <ScrollViewer Grid.Column="4" VerticalScrollBarVisibility="Auto">
             <StackPanel Spacing="12" Margin="0,0,4,12">
-              <!-- INSPECTOR 1: BODY (ROOT) -->
-              <StackPanel Spacing="12" IsVisible="{Binding IsBodySelected}">
+              <!-- INSPECTOR 1: BASE BODY POSE MEDIA / HOTKEY / EFFECTS (shown when Scene Root or BaseBody node selected) -->
+              <StackPanel Spacing="12" IsVisible="{Binding IsBodyInspectorVisible}">
                 <Border Classes="kroma-card">
                   <StackPanel Spacing="10">
                     <TextBlock Text="{Binding Loc[Poses.BodySectionTitle]}"
@@ -1424,6 +1412,7 @@
                       <ComboBoxItem Content="{Binding Loc[Nodes.TypeSolid]}" />
                       <ComboBoxItem Content="{Binding Loc[Nodes.TypeCloth]}" />
                       <ComboBoxItem Content="{Binding Loc[Nodes.TypeFloating]}" />
+                      <ComboBoxItem Content="{Binding Loc[Nodes.TypeBaseBody]}" />
                     </ComboBox>
                   </StackPanel>
 

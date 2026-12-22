@@ -177,7 +177,9 @@ public static class TranslationCatalog
         ["Dangling.AddedToast"] = "Colgante agregado y guardado",
 
         ["Nodes.TreeTitle"] = "Árbol de Nodos del Avatar",
-        ["Nodes.BodyRootLabel"] = "Cuerpo (Raíz)",
+        ["Nodes.SceneRootLabel"] = "Escena (Raíz del Árbol)",
+        ["Nodes.BodyRootLabel"] = "Cuerpo Base",
+        ["Nodes.TypeBaseBody"] = "Cuerpo Base (capa principal de pose)",
         ["Nodes.MouthNodeLabel"] = "Boca (Fonemas)",
         ["Nodes.AddNodeBtn"] = "+ Nodo",
         ["Nodes.AddChildBtn"] = "+ Hijo",
@@ -407,7 +409,9 @@ public static class TranslationCatalog
         ["Dangling.AddedToast"] = "Dangling accessory added and saved",
 
         ["Nodes.TreeTitle"] = "Avatar Node Tree",
-        ["Nodes.BodyRootLabel"] = "Body (Root)",
+        ["Nodes.SceneRootLabel"] = "Scene (Tree Root)",
+        ["Nodes.BodyRootLabel"] = "Base Body",
+        ["Nodes.TypeBaseBody"] = "Base Body (main pose layer)",
         ["Nodes.MouthNodeLabel"] = "Mouth (Phonemes)",
         ["Nodes.AddNodeBtn"] = "+ Node",
         ["Nodes.AddChildBtn"] = "+ Child",

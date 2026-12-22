@@ -8,6 +8,22 @@ namespace TalkativeToon.Core.Models;
 public sealed class AvatarNode
 {
     public const string DefaultColorHex = "#1C7293";
+    public const string DefaultBaseBodyId = "base_body";
+
+    public static AvatarNode CreateBaseBody(string name = "Cuerpo Base") => new()
+    {
+        Id = DefaultBaseBodyId,
+        ParentNodeId = null,
+        Name = name,
+        NodeType = AvatarNodeType.BaseBody,
+        IsVisible = true,
+        ColorHex = DefaultColorHex,
+        ZIndex = 0,
+        AnchorX = 0,
+        AnchorY = 0,
+        Scale = 1.0,
+        RotationDegrees = 0
+    };
 
     public string Id { get; set; } = Guid.NewGuid().ToString("N")[..8];
     public string? ParentNodeId { get; set; }

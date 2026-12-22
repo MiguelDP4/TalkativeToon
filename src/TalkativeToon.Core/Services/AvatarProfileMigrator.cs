@@ -27,6 +27,12 @@ public static class AvatarProfileMigrator
             profile.SchemaVersion = CurrentSchemaVersion;
         }
 
+        // Ensure every profile has a BaseBody node so the body is a first-class node anywhere in the tree
+        if (!profile.Nodes.Any(n => n.NodeType == AvatarNodeType.BaseBody))
+        {
+            profile.Nodes.Insert(0, AvatarNode.CreateBaseBody());
+        }
+
         SanitizeHierarchy(profile.Nodes);
         return profile;
     }

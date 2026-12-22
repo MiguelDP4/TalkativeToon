@@ -56,9 +56,10 @@ public sealed class NodeTreeAndColorPaletteIntegrationTests : IDisposable
             mediaDecoder: new CompositeMediaDecoder(),
             avatarPackageService: new ZipAvatarPackageService());
 
-        // 1. Add Group -> Add Child Node -> Add Grandchild Chain Node
+        // 1. Starts with built-in BaseBody node -> Add Group -> Add Child Node -> Add Grandchild Chain Node
+        vm.AvatarNodes.Should().ContainSingle(n => n.IsBaseBody);
         vm.AddGroupNodeCommand.Execute(null);
-        vm.AvatarNodes.Should().HaveCount(1);
+        vm.AvatarNodes.Should().HaveCount(2);
         var groupId = vm.SelectedNode!.Id;
         vm.SelectedNode.IsGroup.Should().BeTrue();
         vm.SelectedNode.Depth.Should().Be(0);
@@ -198,16 +199,16 @@ public sealed class NodeTreeAndColorPaletteIntegrationTests : IDisposable
         vm2.NodeColorPalette.Any(c => c.Hex == "#123456").Should().BeTrue();
 
         vm2.ImportAvatarPackage(v2PackagePath).Should().BeTrue();
-        vm2.AvatarNodes.Should().HaveCount(3);
-        vm2.AvatarNodes[0].IsGroup.Should().BeTrue();
-        vm2.AvatarNodes[0].ColorHex.Should().Be("#123456");
-        vm2.AvatarNodes[1].Depth.Should().Be(1);
-        vm2.AvatarNodes[2].Depth.Should().Be(2);
+        vm2.AvatarNodes.Should().HaveCount(4); // BaseBody + Group + Child + Grandchild
+        var importedGroup = vm2.AvatarNodes.First(n => n.IsGroup);
+        importedGroup.ColorHex.Should().Be("#123456");
+        vm2.AvatarNodes.First(n => n.Id == childId).Depth.Should().Be(1);
+        vm2.AvatarNodes.First(n => n.Id == grandChildId).Depth.Should().Be(2);
 
-        // Deleting parent Group deletes entire subtree cleanly
-        vm2.SelectNodeCommand.Execute(vm2.AvatarNodes[0].Id);
+        // Deleting parent Group deletes entire subtree cleanly (leaving BaseBody)
+        vm2.SelectNodeCommand.Execute(importedGroup.Id);
         vm2.DeleteSelectedNodeCommand.Execute(null);
-        vm2.AvatarNodes.Should().BeEmpty();
+        vm2.AvatarNodes.Should().ContainSingle(n => n.IsBaseBody);
     }
 
     [Fact]
@@ -248,11 +249,11 @@ public sealed class NodeTreeAndColorPaletteIntegrationTests : IDisposable
         var imported = packageService.ImportAvatar(v1ZipPath, Path.Combine(_tempDir, "imported_v1"));
 
         imported.SchemaVersion.Should().Be(AvatarProfileMigrator.CurrentSchemaVersion);
-        imported.Nodes.Should().HaveCount(1);
-        imported.Nodes[0].Name.Should().Be("Legacy Earring");
-        imported.Nodes[0].NodeType.Should().Be(AvatarNodeType.SolidPendulum);
-        imported.Nodes[0].AnchorX.Should().Be(55);
-        File.Exists(imported.Nodes[0].ImagePath).Should().BeTrue();
+        imported.Nodes.Should().HaveCount(2); // Auto-inserted BaseBody + migrated Legacy Earring
+        var migratedEarring = imported.Nodes.First(n => n.Name == "Legacy Earring");
+        migratedEarring.NodeType.Should().Be(AvatarNodeType.SolidPendulum);
+        migratedEarring.AnchorX.Should().Be(55);
+        File.Exists(migratedEarring.ImagePath).Should().BeTrue();
     }
 
     [AvaloniaFact]
@@ -380,20 +381,22 @@ public sealed class NodeTreeAndColorPaletteIntegrationTests : IDisposable
         var overMouthId = vm.SelectedNode!.Id;
         vm.SetNodeQuickZIndexCommand.Execute("20");
 
-        // All entries are indented under Body (TreeIndent.Left >= 14) and sorted Z descending: 20 -> Mouth(10) -> 5 -> -10
-        vm.SceneTreeEntries.Should().HaveCount(4);
-        vm.SceneTreeEntries.All(e => e.TreeIndent.Left >= 14).Should().BeTrue();
+        // All entries sorted Z descending: 20 -> Mouth(10) -> 5 -> BaseBody(0) -> -10
+        vm.SceneTreeEntries.Should().HaveCount(5);
         vm.SceneTreeEntries[0].NodeId.Should().Be(overMouthId);
         vm.SceneTreeEntries[0].ZIndexLabel.Should().Be("Z: 20");
         vm.SceneTreeEntries[1].IsMouth.Should().BeTrue();
         vm.SceneTreeEntries[1].ZIndexLabel.Should().Be("Z: 10");
         vm.SceneTreeEntries[2].NodeId.Should().Be(frontId);
         vm.SceneTreeEntries[2].ZIndexLabel.Should().Be("Z: 5");
-        vm.SceneTreeEntries[3].NodeId.Should().Be(backId);
-        vm.SceneTreeEntries[3].ZIndexLabel.Should().Be("Z: -10");
+        vm.SceneTreeEntries[3].Node!.IsBaseBody.Should().BeTrue();
+        vm.SceneTreeEntries[3].ZIndexLabel.Should().Be("Z: 0");
+        vm.SceneTreeEntries[4].NodeId.Should().Be(backId);
+        vm.SceneTreeEntries[4].ZIndexLabel.Should().Be("Z: -10");
 
-        // RenderOrderedNodes is ascending Z: -10 -> 5 -> 20 (back-most drawn first, front-most drawn on top)
-        vm.RenderOrderedNodes.Select(n => n.Id).Should().Equal(backId, frontId, overMouthId);
+        // RenderOrderedNodes is ascending Z: -10 -> BaseBody(0) -> 5 -> 20
+        var baseBodyId = vm.AvatarNodes.First(n => n.IsBaseBody).Id;
+        vm.RenderOrderedNodes.Select(n => n.Id).Should().Equal(backId, baseBodyId, frontId, overMouthId);
 
         // Changing back node ZIndex to 30 immediately moves it to top of SceneTreeEntries and end of RenderOrderedNodes
         vm.SelectSceneTreeEntryCommand.Execute(backId);
@@ -473,16 +476,37 @@ public sealed class NodeTreeAndColorPaletteIntegrationTests : IDisposable
         vm.ReorderNodeRelativeTo(bId, "__body__", TreeDropPosition.Inside).Should().BeTrue();
         vm.AvatarNodes.First(n => n.Id == bId).ParentNodeId.Should().BeNull();
 
-        // 6. Collapse Body root -> tree UI collapses, Stage still renders all nodes!
+        // 6. Collapse Scene root -> tree UI collapses, Stage still renders all nodes (BaseBody + 3)!
         vm.ToggleBodyExpandedCommand.Execute(null);
         vm.IsBodyExpanded.Should().BeFalse();
         vm.BodyExpandIcon.Should().Be("▸");
         vm.SceneTreeEntries.Should().BeEmpty();
-        vm.RenderOrderedNodes.Should().HaveCount(3);
+        vm.RenderOrderedNodes.Should().HaveCount(4);
 
         vm.ToggleBodyExpandedCommand.Execute(null);
         vm.IsBodyExpanded.Should().BeTrue();
-        vm.SceneTreeEntries.Should().HaveCount(4);
+        vm.SceneTreeEntries.Should().HaveCount(5);
+
+        // 7. BaseBody is a first-class node: can be nested inside a root Group, scaled by Group, and moved above Mouth!
+        var baseBodyId = vm.AvatarNodes.First(n => n.IsBaseBody).Id;
+        vm.SelectNodeCommand.Execute(baseBodyId);
+        vm.IsBaseBodySelected.Should().BeTrue();
+        vm.IsBodyInspectorVisible.Should().BeTrue();
+
+        // Create Group at Scene Root, then drag BaseBody inside that Group
+        vm.SelectBodyInspectorCommand.Execute(null);
+        vm.AddGroupNodeCommand.Execute(null);
+        var groupId = vm.SelectedNode!.Id;
+        vm.SelectedNode.Scale = 1.5;
+
+        vm.ReorderNodeRelativeTo(baseBodyId, groupId, TreeDropPosition.Inside).Should().BeTrue();
+        var bodyVm = vm.AvatarNodes.First(n => n.Id == baseBodyId);
+        bodyVm.ParentNodeId.Should().Be(groupId);
+        bodyVm.WorldScale.Should().BeApproximately(1.5, 0.01);
+
+        vm.ReorderNodeRelativeTo(baseBodyId, "__mouth__", TreeDropPosition.Above).Should().BeTrue();
+        vm.AvatarNodes.First(n => n.Id == baseBodyId).ZIndex.Should().BeGreaterThan(10);
+        vm.AvatarNodes.First(n => n.Id == baseBodyId).RenderAboveMouth.Should().BeTrue();
     }
 
     [AvaloniaFact]
@@ -502,44 +526,44 @@ public sealed class NodeTreeAndColorPaletteIntegrationTests : IDisposable
         vm.CanUndo.Should().BeFalse();
         vm.CanRedo.Should().BeFalse();
 
-        // Step 1: Add node
+        // Step 1: Add node (in addition to BaseBody)
         vm.AddImageNodeFile(png).Should().BeTrue();
         var nodeId = vm.SelectedNode!.Id;
-        vm.AvatarNodes.Should().HaveCount(1);
+        vm.AvatarNodes.Should().HaveCount(2);
         vm.CanUndo.Should().BeTrue();
 
         // Step 2: Reorder node above Mouth (changes ZIndex > 10)
         vm.ReorderNodeRelativeTo(nodeId, "__mouth__", TreeDropPosition.Above).Should().BeTrue();
-        int elevatedZ = vm.AvatarNodes[0].ZIndex;
+        int elevatedZ = vm.AvatarNodes.First(n => n.Id == nodeId).ZIndex;
         elevatedZ.Should().BeGreaterThan(10);
 
         // Step 3: Delete node
         vm.SelectNodeCommand.Execute(nodeId);
         vm.DeleteSelectedNodeCommand.Execute(null);
-        vm.AvatarNodes.Should().BeEmpty();
+        vm.AvatarNodes.Should().ContainSingle(n => n.IsBaseBody);
 
         // Undo #1 -> restores deleted node with elevated ZIndex
         vm.UndoCommand.Execute(null);
-        vm.AvatarNodes.Should().HaveCount(1);
-        vm.AvatarNodes[0].ZIndex.Should().Be(elevatedZ);
+        vm.AvatarNodes.Should().HaveCount(2);
+        vm.AvatarNodes.First(n => n.Id == nodeId).ZIndex.Should().Be(elevatedZ);
         vm.CanRedo.Should().BeTrue();
 
         // Undo #2 -> reverts ZIndex back to default (5)
         vm.UndoCommand.Execute(null);
-        vm.AvatarNodes.Should().HaveCount(1);
-        vm.AvatarNodes[0].ZIndex.Should().Be(5);
+        vm.AvatarNodes.Should().HaveCount(2);
+        vm.AvatarNodes.First(n => n.Id == nodeId).ZIndex.Should().Be(5);
 
-        // Undo #3 -> removes added node
+        // Undo #3 -> removes added node (leaving BaseBody)
         vm.UndoCommand.Execute(null);
-        vm.AvatarNodes.Should().BeEmpty();
+        vm.AvatarNodes.Should().ContainSingle(n => n.IsBaseBody);
 
         // Redo #1 -> brings node back
         vm.RedoCommand.Execute(null);
-        vm.AvatarNodes.Should().HaveCount(1);
+        vm.AvatarNodes.Should().HaveCount(2);
 
         // Redo #2 -> brings elevated ZIndex back
         vm.RedoCommand.Execute(null);
-        vm.AvatarNodes[0].ZIndex.Should().Be(elevatedZ);
+        vm.AvatarNodes.First(n => n.Id == nodeId).ZIndex.Should().Be(elevatedZ);
     }
 
     public void Dispose()
