@@ -1,0 +1,908 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TalkativeToon — Free PNGTuber Software with Real-Time Phoneme Lip-Sync (Windows &amp; Linux)</title>
+  <meta name="description" content="Free cross-platform PNGTuber software for Windows &amp; Linux (veadotube alternative) with real-time MFCC microphone phoneme lip-sync, zero local AI, animated body loops, 2D dangling physics, global hotkeys, and OBS Stage." />
+  <meta name="keywords" content="PNGTuber, VTuber, veadotube alternative, free PNGTuber software, phoneme lip sync, microphone lip sync, Linux PNGTuber, Windows PNGTuber, OBS Stage, 2D physics avatar, TalkativeToon" />
+  <meta name="author" content="Miguel Dubois (Magnus Force)" />
+  <meta name="robots" content="index, follow, max-image-preview:large" />
+  <meta name="theme-color" content="#0d1224" />
+
+  <!-- Canonical & Multilingual Alternates -->
+  <link rel="canonical" href="https://migueldp4.github.io/TalkativeToon/" />
+  <link rel="alternate" hreflang="es" href="https://migueldp4.github.io/TalkativeToon/?lang=es" />
+  <link rel="alternate" hreflang="en" href="https://migueldp4.github.io/TalkativeToon/?lang=en" />
+  <link rel="alternate" hreflang="x-default" href="https://migueldp4.github.io/TalkativeToon/" />
+
+  <!-- Inline SVG Favicon (prevents 404 & matches Kroma Lab palette) -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231b3b6f'/%3E%3Ccircle cx='22' cy='24' r='5' fill='%23ffffff'/%3E%3Ccircle cx='42' cy='24' r='5' fill='%23ffffff'/%3E%3Cpath d='M16 38 Q32 45 48 38 C49 50 42 56 32 56 C22 56 15 50 16 38 Z' fill='%23fb7185'/%3E%3C/svg%3E" />
+
+  <!-- Open Graph / Social Sharing -->
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="TalkativeToon" />
+  <meta property="og:url" content="https://migueldp4.github.io/TalkativeToon/" />
+  <meta property="og:title" content="TalkativeToon — Free Phoneme Lip-Sync PNGTuber Studio (Windows &amp; Linux)" />
+  <meta property="og:description" content="Real-time microphone phoneme lip-sync via low-CPU MFCC spectral analysis (no local AI), independent animated body loops, 2D dangling physics, global hotkeys, and OBS Stage." />
+  <meta property="og:locale" content="es_ES" />
+  <meta property="og:locale:alternate" content="en_US" />
+
+  <!-- Twitter / X Card -->
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="TalkativeToon — Free Phoneme Lip-Sync PNGTuber Studio" />
+  <meta name="twitter:description" content="Free PNGTuber app for Windows &amp; Linux with real-time mic phoneme lip-sync, zero local AI, 2D dangling physics, and OBS Stage." />
+
+  <!-- Schema.org Structured Data (SoftwareApplication) -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "TalkativeToon",
+    "alternateName": "TalkativeToon PNGTuber Studio",
+    "applicationCategory": "MultimediaApplication",
+    "operatingSystem": "Windows 10, Windows 11, Linux",
+    "softwareVersion": "1.0.0",
+    "url": "https://migueldp4.github.io/TalkativeToon/",
+    "downloadUrl": "https://github.com/MiguelDP4/TalkativeToon/releases/tag/v1.0.0",
+    "softwareHelp": "https://github.com/MiguelDP4/TalkativeToon/blob/development/USER_MANUAL.md",
+    "inLanguage": ["es", "en"],
+    "isAccessibleForFree": true,
+    "offers": {
+      "@type": "Offer",
+      "price": "0",
+      "priceCurrency": "USD"
+    },
+    "author": {
+      "@type": "Person",
+      "name": "Miguel Dubois",
+      "url": "https://ko-fi.com/magnusforce"
+    },
+    "featureList": [
+      "Real-time MFCC spectral phoneme lip-sync without local AI models",
+      "Independent looping body (PNG, animated WebP, APNG, PNG sequence, GIF, WebM/MP4) and mouth layers",
+      "2D Dangling Accessories physics (Solid pendulum & Cloth Verlet) with 1-click presets",
+      "Global Hotkeys (Toggle & Hold) for Windows and Linux",
+      "OBS-ready Stage Window with transparent and Chroma Key backgrounds",
+      "Portable .ttoon avatar export and import"
+    ]
+  }
+  </script>
+  <style>
+    :root {
+      --space-indigo: #21295c;
+      --regal-navy: #1b3b6f;
+      --baltic-blue: #065a82;
+      --cerulean: #1c7293;
+      --powder-blue: #9eb3c2;
+      --color-success: #10b981;
+      --color-warning: #f59e0b;
+      --color-danger: #ef4444;
+      --radius-sm: 8px;
+      --radius-md: 14px;
+      --radius-lg: 20px;
+      --font-main: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: 'SF Mono', Consolas, Monaco, monospace;
+    }
+
+    html[data-theme="dark"] {
+      --bg-page: #0d1224;
+      --bg-surface: #161f3d;
+      --bg-elevated: #1b294e;
+      --canvas-bg: #090e1c;
+      --border: rgba(158, 179, 194, 0.18);
+      --text-primary: #ffffff;
+      --text-secondary: #9eb3c2;
+      --text-muted: #6b7c96;
+      --btn-primary-bg: linear-gradient(135deg, #065a82 0%, #1c7293 100%);
+      --btn-primary-hover: linear-gradient(135deg, #1c7293 0%, #258cb4 100%);
+      --shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.55);
+    }
+
+    html[data-theme="light"] {
+      --bg-page: #f4f7fb;
+      --bg-surface: #ffffff;
+      --bg-elevated: #eef3f8;
+      --canvas-bg: #e2e8f0;
+      --border: rgba(27, 59, 111, 0.15);
+      --text-primary: #21295c;
+      --text-secondary: #1b3b6f;
+      --text-muted: #64748b;
+      --btn-primary-bg: #1b3b6f;
+      --btn-primary-hover: #21295c;
+      --shadow: 0 8px 24px -6px rgba(33, 41, 92, 0.1);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: var(--font-main);
+      background: var(--bg-page);
+      color: var(--text-primary);
+      line-height: 1.55;
+      overflow-x: hidden;
+    }
+
+    a { color: inherit; text-decoration: none; }
+
+    .container {
+      width: 100%;
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 0 16px;
+    }
+
+    /* Header (Mobile-First) */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border);
+      backdrop-filter: blur(10px);
+    }
+
+    .nav-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      min-height: 64px;
+      flex-wrap: wrap;
+      padding: 8px 0;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      font-size: 1.05rem;
+    }
+
+    .brand-badge {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: var(--btn-primary-bg);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 0.95rem;
+      flex-shrink: 0;
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .nav-links {
+      display: none;
+      align-items: center;
+      gap: 18px;
+      color: var(--text-secondary);
+      font-size: 0.92rem;
+      font-weight: 600;
+    }
+
+    .nav-links a:hover { color: var(--text-primary); }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 44px;
+      padding: 10px 16px;
+      border-radius: var(--radius-sm);
+      font-weight: 700;
+      font-size: 0.92rem;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: transform 0.15s ease, opacity 0.15s ease, background 0.15s ease;
+    }
+
+    .btn:active { transform: scale(0.98); }
+
+    .btn-primary {
+      background: var(--btn-primary-bg);
+      color: #ffffff;
+      box-shadow: 0 4px 18px rgba(28, 114, 147, 0.32);
+    }
+
+    .btn-primary:hover { background: var(--btn-primary-hover); }
+
+    .btn-secondary {
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      border-color: var(--border);
+    }
+
+    .btn-kofi {
+      background: linear-gradient(135deg, #f59e0b 0%, #ea580c 100%);
+      color: #ffffff;
+      box-shadow: 0 4px 18px rgba(245, 158, 11, 0.28);
+    }
+
+    .btn-kofi:hover { opacity: 0.94; }
+
+    .btn-icon {
+      min-width: 44px;
+      padding: 8px 12px;
+      font-size: 0.85rem;
+    }
+
+    /* Hero */
+    .hero {
+      padding: 40px 0 32px;
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 28px;
+      align-items: center;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--cerulean);
+      color: var(--text-secondary);
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      margin-bottom: 14px;
+    }
+
+    .pill-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--color-success);
+    }
+
+    h1 {
+      margin: 0 0 12px;
+      font-size: 1.95rem;
+      line-height: 1.18;
+      letter-spacing: -0.02em;
+    }
+
+    .hero-desc {
+      margin: 0 0 22px;
+      color: var(--text-secondary);
+      font-size: 1rem;
+    }
+
+    .cta-row {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .cta-row .btn { width: 100%; }
+
+    .stage-preview {
+      background: var(--canvas-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      box-shadow: var(--shadow);
+    }
+
+    .avatar-svg {
+      width: 190px;
+      height: 200px;
+      animation: gentleBounce 2.8s ease-in-out infinite;
+    }
+
+    @keyframes gentleBounce {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-6px); }
+    }
+
+    .viseme-chips {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .viseme-chip {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      padding: 4px 8px;
+      border-radius: 6px;
+      background: var(--bg-elevated);
+      color: var(--text-secondary);
+      border: 1px solid var(--border);
+    }
+
+    /* Sections */
+    section { padding: 36px 0; }
+
+    .section-title {
+      margin: 0 0 8px;
+      font-size: 1.45rem;
+      letter-spacing: -0.01em;
+    }
+
+    .section-sub {
+      margin: 0 0 22px;
+      color: var(--text-secondary);
+      font-size: 0.95rem;
+    }
+
+    .grid-cards {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+
+    .card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 20px;
+      box-shadow: var(--shadow);
+    }
+
+    .card-icon {
+      font-size: 1.45rem;
+      margin-bottom: 8px;
+    }
+
+    .card h3 {
+      margin: 0 0 6px;
+      font-size: 1.05rem;
+    }
+
+    .card p {
+      margin: 0;
+      color: var(--text-secondary);
+      font-size: 0.92rem;
+    }
+
+    /* Tutorial steps */
+    .steps-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+
+    .step-card {
+      display: flex;
+      gap: 14px;
+      align-items: flex-start;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 18px;
+    }
+
+    .step-num {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: var(--btn-primary-bg);
+      color: #fff;
+      font-weight: 800;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    /* Downloads Table */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 620px;
+      font-size: 0.9rem;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    th {
+      background: var(--bg-elevated);
+      color: var(--text-secondary);
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    tr:last-child td { border-bottom: none; }
+
+    .badge-ver {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 0.82rem;
+      padding: 3px 9px;
+      border-radius: 6px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--cerulean);
+    }
+
+    .badge-latest {
+      border-color: var(--color-success);
+      color: var(--color-success);
+    }
+
+    .dl-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .dl-link {
+      display: inline-flex;
+      align-items: center;
+      min-height: 36px;
+      padding: 6px 12px;
+      border-radius: 6px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      font-size: 0.82rem;
+      font-weight: 700;
+    }
+
+    .dl-link:hover {
+      border-color: var(--cerulean);
+      color: var(--text-primary);
+    }
+
+    /* Tip Jar / Ko-fi Section */
+    .kofi-banner {
+      background: var(--bg-surface);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      border-radius: var(--radius-lg);
+      padding: 26px 20px;
+      text-align: center;
+      box-shadow: var(--shadow);
+    }
+
+    .kofi-banner h2 {
+      margin: 0 0 10px;
+      font-size: 1.4rem;
+    }
+
+    .kofi-banner p {
+      margin: 0 auto 20px;
+      max-width: 600px;
+      color: var(--text-secondary);
+      font-size: 0.96rem;
+    }
+
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 24px 0 36px;
+      color: var(--text-muted);
+      font-size: 0.85rem;
+      text-align: center;
+    }
+
+    footer a { color: var(--text-secondary); text-decoration: underline; }
+
+    /* Tablet & Desktop breakpoints (Mobile-First progressive enhancement) */
+    @media (min-width: 640px) {
+      .cta-row { flex-direction: row; flex-wrap: wrap; }
+      .cta-row .btn { width: auto; }
+      .grid-cards { grid-template-columns: repeat(2, 1fr); }
+      .steps-grid { grid-template-columns: repeat(2, 1fr); }
+      h1 { font-size: 2.35rem; }
+    }
+
+    @media (min-width: 900px) {
+      .nav-links { display: flex; }
+      .hero { padding: 56px 0 44px; }
+      .hero-grid { grid-template-columns: 1.2fr 0.8fr; gap: 36px; }
+      .grid-cards { grid-template-columns: repeat(3, 1fr); }
+      h1 { font-size: 2.65rem; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container nav-bar">
+      <a class="brand" href="#">
+        <span class="brand-badge">TT</span>
+        <span>TalkativeToon</span>
+      </a>
+
+      <nav class="nav-links" aria-label="Primary">
+        <a href="#features" data-i18n="nav.features">Características</a>
+        <a href="#tutorial" data-i18n="nav.tutorial">Cómo se usa</a>
+        <a href="#downloads" data-i18n="nav.downloads">Descargas</a>
+        <a href="#support" data-i18n="nav.support">Apoyar</a>
+      </nav>
+
+      <div class="nav-actions">
+        <button id="langToggle" class="btn btn-secondary btn-icon" type="button" aria-label="Switch language">EN</button>
+        <button id="themeToggle" class="btn btn-secondary btn-icon" type="button" aria-label="Switch theme">☀️</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- HERO -->
+    <section class="hero">
+      <div class="hero-grid">
+        <div>
+          <div class="pill">
+            <span class="pill-dot"></span>
+            <span data-i18n="hero.badge">Gratis • Windows y Linux • Cero IA Local</span>
+          </div>
+          <h1 data-i18n="hero.title">Tu PNGTuber con sincronización labial real usando solo tu micrófono</h1>
+          <p class="hero-desc" data-i18n="hero.desc">
+            TalkativeToon escucha tus fonemas en tiempo real con análisis espectral MFCC (bajo CPU), mueve la boca de forma independiente al cuerpo animado e incluye físicas 2D para pelo, aretes y ropa.
+          </p>
+          <div class="cta-row">
+            <a class="btn btn-primary" href="#downloads" data-i18n="hero.ctaDownload">Descargar TalkativeToon</a>
+            <a class="btn btn-secondary" href="https://github.com/MiguelDP4/TalkativeToon" target="_blank" rel="noopener" data-i18n="hero.ctaGithub">Ver en GitHub</a>
+            <a class="btn btn-kofi" href="https://ko-fi.com/magnusforce" target="_blank" rel="noopener" data-i18n="hero.ctaKofi">🪙 Deja una moneda en el sombrero</a>
+          </div>
+        </div>
+
+        <div class="stage-preview" aria-label="Avatar preview">
+          <svg class="avatar-svg" viewBox="0 0 220 230" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="TalkativeToon Default Avatar">
+            <rect x="20" y="14" width="180" height="196" rx="88" ry="88" fill="#1b3b6f" stroke="#1c7293" stroke-width="4" />
+            <ellipse cx="78" cy="92" rx="13" ry="16" fill="#ffffff" />
+            <ellipse cx="142" cy="92" rx="13" ry="16" fill="#ffffff" />
+            <circle cx="80" cy="94" r="6" fill="#0d1224" />
+            <circle cx="144" cy="94" r="6" fill="#0d1224" />
+            <!-- Illustrated AE Viseme -->
+            <path d="M 64,136 Q 110,150 156,136 C 160,166 142,184 110,184 C 78,184 60,166 64,136 Z" fill="#6e1423" />
+            <path d="M 70,138 Q 110,150 150,138 Q 145,150 110,154 Q 75,150 70,138 Z" fill="#f8fafc" />
+            <path d="M 82,172 C 86,160 104,160 110,165 C 116,160 134,160 138,172 C 132,178 122,180 110,180 C 98,180 88,178 82,172 Z" fill="#fb7185" />
+          </svg>
+          <div class="viseme-chips">
+            <span class="viseme-chip">BMP</span>
+            <span class="viseme-chip">AE</span>
+            <span class="viseme-chip">CDGKNSTXYZ</span>
+            <span class="viseme-chip">R</span>
+            <span class="viseme-chip">TH</span>
+            <span class="viseme-chip">O</span>
+            <span class="viseme-chip">QW</span>
+            <span class="viseme-chip">L</span>
+            <span class="viseme-chip">FV</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FEATURES -->
+    <section id="features">
+      <h2 class="section-title" data-i18n="features.title">Características principales</h2>
+      <p class="section-sub" data-i18n="features.sub">Ligero, fácil de usar para principiantes y pensado para transmitir en vivo con OBS Studio.</p>
+
+      <div class="grid-cards">
+        <article class="card">
+          <div class="card-icon">🎙️</div>
+          <h3 data-i18n="feat.mfcc.title">Lip-sync por Fonemas (MFCC)</h3>
+          <p data-i18n="feat.mfcc.desc">Reconoce tu voz en tiempo real mediante análisis espectral puro, sin modelos de IA pesados. Calibra los 9 visemas integrados (o agrega los tuyos) en segundos.</p>
+        </article>
+
+        <article class="card">
+          <div class="card-icon">🎞️</div>
+          <h3 data-i18n="feat.layers.title">Cuerpo y Boca Independientes</h3>
+          <p data-i18n="feat.layers.desc">Sube PNG estático, WebP animado, APNG, secuencias de PNG (con FPS ajustable), GIF o video WebM/MP4 en bucle continuo. La boca cambia sin reiniciar nunca el cuerpo.</p>
+        </article>
+
+        <article class="card">
+          <div class="card-icon">✨</div>
+          <h3 data-i18n="feat.dangling.title">Colgantes con Físicas 2D</h3>
+          <p data-i18n="feat.dangling.desc">Añade pelo, aretes, bufandas o ropa en modo Sólido (péndulo) o Tela flexible (Verlet), delante o detrás del cuerpo, con presets de 1 clic para novatos.</p>
+        </article>
+
+        <article class="card">
+          <div class="card-icon">⌨️</div>
+          <h3 data-i18n="feat.hotkeys.title">Poses y Hotkeys Globales</h3>
+          <p data-i18n="feat.hotkeys.desc">Cambia de pose mientras juegas o usas OBS en modo Toggle o Hold. Cada pose hereda las bocas base y permite sobrescribir fonemas, posición, rebote y parpadeo.</p>
+        </article>
+
+        <article class="card">
+          <div class="card-icon">📺</div>
+          <h3 data-i18n="feat.stage.title">Ventana Stage lista para OBS</h3>
+          <p data-i18n="feat.stage.desc">Fondo transparente o Chroma Key (verde, magenta, azul o HEX), modo sin bordes, zoom con rueda del ratón y escala padre-hijo hasta pantalla completa.</p>
+        </article>
+
+        <article class="card">
+          <div class="card-icon">📦</div>
+          <h3 data-i18n="feat.portable.title">Portable y Multiplataforma</h3>
+          <p data-i18n="feat.portable.desc">Corre nativamente en Windows y Linux. Exporta e importa tu avatar completo en un solo archivo .ttoon, con interfaz bilingüe ES/EN y modo oscuro/claro.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- TUTORIAL -->
+    <section id="tutorial">
+      <h2 class="section-title" data-i18n="tutorial.title">Tutorial rápido: cómo empezar en 4 pasos</h2>
+      <p class="section-sub" data-i18n="tutorial.sub">Incluye un avatar integrado con 9 visemas ilustrados para probarlo al instante antes de subir tus propios dibujos.</p>
+
+      <div class="steps-grid">
+        <div class="step-card">
+          <div class="step-num">1</div>
+          <div>
+            <h3 style="margin:0 0 4px;" data-i18n="step1.title">Descarga y abre TalkativeToon</h3>
+            <p style="margin:0;color:var(--text-secondary);font-size:0.9rem;" data-i18n="step1.desc">Descarga la versión para Windows o Linux desde la tabla de abajo y abre la aplicación. Detectará automáticamente tu idioma y guardará cada cambio.</p>
+          </div>
+        </div>
+
+        <div class="step-card">
+          <div class="step-num">2</div>
+          <div>
+            <h3 style="margin:0 0 4px;" data-i18n="step2.title">Conecta tu micrófono y calibra</h3>
+            <p style="margin:0;color:var(--text-secondary);font-size:0.9rem;" data-i18n="step2.desc">En «Audio y Voz», elige tu micrófono, coloca el Noise Gate justo a la derecha de tu ruido ambiental y presiona Calibrar (~1.2 s) en cada visema.</p>
+          </div>
+        </div>
+
+        <div class="step-card">
+          <div class="step-num">3</div>
+          <div>
+            <h3 style="margin:0 0 4px;" data-i18n="step3.title">Personaliza poses y colgantes</h3>
+            <p style="margin:0;color:var(--text-secondary);font-size:0.9rem;" data-i18n="step3.desc">En «Poses y Capas» sube tu cuerpo y bocas (con herencia Base → Pose) y asigna hotkeys. En «Colgantes» agrega pelo o aretes con presets de 1 clic.</p>
+          </div>
+        </div>
+
+        <div class="step-card">
+          <div class="step-num">4</div>
+          <div>
+            <h3 style="margin:0 0 4px;" data-i18n="step4.title">Captura la Ventana Stage en OBS</h3>
+            <p style="margin:0;color:var(--text-secondary);font-size:0.9rem;" data-i18n="step4.desc">Haz clic en «Abrir Ventana Stage», elige Transparente o Chroma Verde, encuadra el tamaño con la rueda del ratón y agrégalo como Captura de Ventana en OBS.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- DOWNLOADS TABLE -->
+    <section id="downloads">
+      <h2 class="section-title" data-i18n="downloads.title">Versiones y Descargas</h2>
+      <p class="section-sub" data-i18n="downloads.sub">Historial de todas las versiones disponibles a la fecha de hoy. Puedes descargar compilaciones en GitHub Releases o compilar desde el código fuente (.NET 8).</p>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th data-i18n="tbl.version">Versión</th>
+              <th data-i18n="tbl.date">Fecha</th>
+              <th data-i18n="tbl.highlights">Novedades</th>
+              <th data-i18n="tbl.links">Descargas / Código</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><span class="badge-ver badge-latest">v1.0.0</span></td>
+              <td>2026-12-21</td>
+              <td data-i18n="ver.100">Lanzamiento oficial v1.0.0: lip-sync MFCC (9 visemas, cero IA), cuerpos animados en loop (PNG/WebP/APNG/Secuencia/GIF/WebM/MP4), poses, herencia de bocas, hotkeys globales (Toggle/Hold), rebote, parpadeo, colgantes con físicas 2D (Sólido/Tela), Stage OBS y paquetes .ttoon.</td>
+              <td>
+                <div class="dl-links">
+                  <a class="dl-link" href="https://github.com/MiguelDP4/TalkativeToon/releases/download/v1.0.0/TalkativeToon-v1.0.0-win-x64.zip">Windows x64 (.zip)</a>
+                  <a class="dl-link" href="https://github.com/MiguelDP4/TalkativeToon/releases/download/v1.0.0/TalkativeToon-v1.0.0-linux-x64.zip">Linux x64 (.zip)</a>
+                  <a class="dl-link" href="https://github.com/MiguelDP4/TalkativeToon/releases/download/v1.0.0/SHA256SUMS.txt">SHA256</a>
+                  <a class="dl-link" href="https://github.com/MiguelDP4/TalkativeToon/releases/tag/v1.0.0" target="_blank" rel="noopener">GitHub Release</a>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- KO-FI SUPPORT -->
+    <section id="support">
+      <div class="kofi-banner">
+        <h2 data-i18n="kofi.title">🎩 Deja una moneda en el sombrero</h2>
+        <p data-i18n="kofi.desc">
+          TalkativeToon es completamente gratuito y hecho con cariño para creadores que quieren un PNGTuber expresivo sin pagar suscripciones ni consumir toda la PC. Si te sirve en tus streams, puedes apoyar su desarrollo invitándonos un café en Ko-fi.
+        </p>
+        <a class="btn btn-kofi" href="https://ko-fi.com/magnusforce" target="_blank" rel="noopener" data-i18n="kofi.btn">
+          ☕ Apoyar en Ko-fi (ko-fi.com/magnusforce)
+        </a>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container">
+      <p>
+        <strong>TalkativeToon</strong> • <span data-i18n="footer.made">Hecho con C# + Avalonia UI</span> •
+        <a href="https://github.com/MiguelDP4/TalkativeToon" target="_blank" rel="noopener">GitHub</a> •
+        <a href="https://github.com/MiguelDP4/TalkativeToon/blob/development/USER_MANUAL.md" target="_blank" rel="noopener" data-i18n="footer.manual">Manual de Usuario</a> •
+        <a href="https://ko-fi.com/magnusforce" target="_blank" rel="noopener">Ko-fi</a>
+      </p>
+    </div>
+  </footer>
+
+  <script>
+    const translations = {
+      es: {
+        "nav.features": "Características",
+        "nav.tutorial": "Cómo se usa",
+        "nav.downloads": "Descargas",
+        "nav.support": "Apoyar",
+        "hero.badge": "Gratis • Windows y Linux • Cero IA Local",
+        "hero.title": "Tu PNGTuber con sincronización labial real usando solo tu micrófono",
+        "hero.desc": "TalkativeToon escucha tus fonemas en tiempo real con análisis espectral MFCC (bajo CPU), mueve la boca de forma independiente al cuerpo animado e incluye físicas 2D para pelo, aretes y ropa.",
+        "hero.ctaDownload": "Descargar TalkativeToon",
+        "hero.ctaGithub": "Ver en GitHub",
+        "hero.ctaKofi": "🪙 Deja una moneda en el sombrero",
+        "features.title": "Características principales",
+        "features.sub": "Ligero, fácil de usar para principiantes y pensado para transmitir en vivo con OBS Studio.",
+        "feat.mfcc.title": "Lip-sync por Fonemas (MFCC)",
+        "feat.mfcc.desc": "Reconoce tu voz en tiempo real mediante análisis espectral puro, sin modelos de IA pesados. Calibra los 9 visemas integrados (o agrega los tuyos) en segundos.",
+        "feat.layers.title": "Cuerpo y Boca Independientes",
+        "feat.layers.desc": "Sube PNG estático, WebP animado, APNG, secuencias de PNG (con FPS ajustable), GIF o video WebM/MP4 en bucle continuo. La boca cambia sin reiniciar nunca el cuerpo.",
+        "feat.dangling.title": "Colgantes con Físicas 2D",
+        "feat.dangling.desc": "Añade pelo, aretes, bufandas o ropa en modo Sólido (péndulo) o Tela flexible (Verlet), delante o detrás del cuerpo, con presets de 1 clic para novatos.",
+        "feat.hotkeys.title": "Poses y Hotkeys Globales",
+        "feat.hotkeys.desc": "Cambia de pose mientras juegas o usas OBS en modo Toggle o Hold. Cada pose hereda las bocas base y permite sobrescribir fonemas, posición, rebote y parpadeo.",
+        "feat.stage.title": "Ventana Stage lista para OBS",
+        "feat.stage.desc": "Fondo transparente o Chroma Key (verde, magenta, azul o HEX), modo sin bordes, zoom con rueda del ratón y escala padre-hijo hasta pantalla completa.",
+        "feat.portable.title": "Portable y Multiplataforma",
+        "feat.portable.desc": "Corre nativamente en Windows y Linux. Exporta e importa tu avatar completo en un solo archivo .ttoon, con interfaz bilingüe ES/EN y modo oscuro/claro.",
+        "tutorial.title": "Tutorial rápido: cómo empezar en 4 pasos",
+        "tutorial.sub": "Incluye un avatar integrado con 9 visemas ilustrados para probarlo al instante antes de subir tus propios dibujos.",
+        "step1.title": "Descarga y abre TalkativeToon",
+        "step1.desc": "Descarga la versión para Windows o Linux desde la tabla de abajo y abre la aplicación. Detectará automáticamente tu idioma y guardará cada cambio.",
+        "step2.title": "Conecta tu micrófono y calibra",
+        "step2.desc": "En «Audio y Voz», elige tu micrófono, coloca el Noise Gate justo a la derecha de tu ruido ambiental y presiona Calibrar (~1.2 s) en cada visema.",
+        "step3.title": "Personaliza poses y colgantes",
+        "step3.desc": "En «Poses y Capas» sube tu cuerpo y bocas (con herencia Base → Pose) y asigna hotkeys. En «Colgantes» agrega pelo o aretes con presets de 1 clic.",
+        "step4.title": "Captura la Ventana Stage en OBS",
+        "step4.desc": "Haz clic en «Abrir Ventana Stage», elige Transparente o Chroma Verde, encuadra el tamaño con la rueda del ratón y agrégalo como Captura de Ventana en OBS.",
+        "downloads.title": "Versiones y Descargas",
+        "downloads.sub": "Historial de todas las versiones disponibles a la fecha de hoy. Puedes descargar compilaciones en GitHub Releases o compilar desde el código fuente (.NET 8).",
+        "tbl.version": "Versión",
+        "tbl.date": "Fecha",
+        "tbl.highlights": "Novedades",
+        "tbl.links": "Descargas / Código",
+        "ver.100": "Lanzamiento oficial v1.0.0: lip-sync MFCC (9 visemas, cero IA), cuerpos animados en loop (PNG/WebP/APNG/Secuencia/GIF/WebM/MP4), poses, herencia de bocas, hotkeys globales (Toggle/Hold), rebote, parpadeo, colgantes con físicas 2D (Sólido/Tela), Stage OBS y paquetes .ttoon.",
+        "kofi.title": "🎩 Deja una moneda en el sombrero",
+        "kofi.desc": "TalkativeToon es completamente gratuito y hecho con cariño para creadores que quieren un PNGTuber expresivo sin pagar suscripciones ni consumir toda la PC. Si te sirve en tus streams, puedes apoyar su desarrollo invitándonos un café en Ko-fi.",
+        "kofi.btn": "☕ Apoyar en Ko-fi (ko-fi.com/magnusforce)",
+        "footer.made": "Hecho con C# + Avalonia UI",
+        "footer.manual": "Manual de Usuario"
+      },
+      en: {
+        "nav.features": "Features",
+        "nav.tutorial": "How to Use",
+        "nav.downloads": "Downloads",
+        "nav.support": "Support",
+        "hero.badge": "Free • Windows & Linux • Zero Local AI",
+        "hero.title": "Your PNGTuber with real-time phoneme lip-sync using just your mic",
+        "hero.desc": "TalkativeToon listens to your phonemes in real time with low-CPU MFCC spectral analysis, animates the mouth independently from looping bodies, and adds 2D physics for hair, earrings, and clothes.",
+        "hero.ctaDownload": "Download TalkativeToon",
+        "hero.ctaGithub": "View on GitHub",
+        "hero.ctaKofi": "🪙 Drop a coin in the hat",
+        "features.title": "Key Features",
+        "features.sub": "Lightweight, beginner-friendly, and built for live streaming with OBS Studio.",
+        "feat.mfcc.title": "Phoneme Lip-Sync (MFCC)",
+        "feat.mfcc.desc": "Recognizes your voice in real time via pure spectral analysis with zero heavy AI models. Calibrate the 9 built-in visemes (or add custom ones) in seconds.",
+        "feat.layers.title": "Independent Body & Mouth",
+        "feat.layers.desc": "Load static PNG, animated WebP, APNG, PNG sequences (with custom FPS), GIF, or looping WebM/MP4 videos. Mouth shapes switch without ever resetting the body loop.",
+        "feat.dangling.title": "2D Dangling Physics",
+        "feat.dangling.desc": "Attach hair strands, earrings, scarves, or ribbons in Solid (pendulum) or Cloth (Verlet) mode, behind or in front of the body, with 1-click beginner presets.",
+        "feat.hotkeys.title": "Poses & Global Hotkeys",
+        "feat.hotkeys.desc": "Switch poses while gaming or streaming in Toggle or Hold mode. Each pose inherits base mouths and supports per-pose overrides, transforms, bounce, and blinking.",
+        "feat.stage.title": "OBS-Ready Stage Window",
+        "feat.stage.desc": "Transparent or Chroma Key backgrounds (green, magenta, blue, or custom HEX), borderless mode, mouse-wheel zoom, and full-screen parent-child scaling.",
+        "feat.portable.title": "Portable & Cross-Platform",
+        "feat.portable.desc": "Runs natively on Windows and Linux. Export and import your entire avatar in a single .ttoon package, with bilingual ES/EN UI and Dark/Light themes.",
+        "tutorial.title": "Quick Tutorial: Get Started in 4 Steps",
+        "tutorial.sub": "Includes a built-in default avatar with 9 illustrated visemes so you can test right away before uploading your own artwork.",
+        "step1.title": "Download and launch TalkativeToon",
+        "step1.desc": "Grab the Windows or Linux build from the table below and launch the app. It auto-detects your OS language and remembers every setting.",
+        "step2.title": "Connect your mic & calibrate",
+        "step2.desc": "In Audio & Voice, pick your microphone, place the Noise Gate just past room noise, and click Calibrate (~1.2s) for each viseme.",
+        "step3.title": "Customize poses & dangling pieces",
+        "step3.desc": "In Poses & Layers, upload your body and mouths (with Base → Pose inheritance) and bind hotkeys. In Dangling, add hair or earrings with 1-click presets.",
+        "step4.title": "Capture the Stage Window in OBS",
+        "step4.desc": "Click Open Stage Window, pick Transparent or Chroma Green, frame with the mouse wheel, and add it as a Window Capture source in OBS Studio.",
+        "downloads.title": "Versions & Downloads",
+        "downloads.sub": "All versions available to date. Download packaged builds from GitHub Releases or build directly from source (.NET 8).",
+        "tbl.version": "Version",
+        "tbl.date": "Date",
+        "tbl.highlights": "Highlights",
+        "tbl.links": "Downloads / Source",
+        "ver.100": "Official v1.0.0 release: MFCC phoneme lip-sync (9 visemes, zero AI), looping bodies (PNG/WebP/APNG/Sequence/GIF/WebM/MP4), poses, mouth inheritance, global hotkeys (Toggle/Hold), bounce, blinking, 2D dangling physics (Solid/Cloth), OBS Stage, and .ttoon packages.",
+        "kofi.title": "🎩 Drop a coin in the hat",
+        "kofi.desc": "TalkativeToon is completely free and built with love for creators who want an expressive PNGTuber without subscriptions or heavy CPU usage. If it helps your streams, you can support development with a coffee on Ko-fi.",
+        "kofi.btn": "☕ Support on Ko-fi (ko-fi.com/magnusforce)",
+        "footer.made": "Built with C# + Avalonia UI",
+        "footer.manual": "User Manual"
+      }
+    };
+
+    const metaTranslations = {
+      es: {
+        title: "TalkativeToon — Software PNGTuber gratis con Lip-Sync por Fonemas (Windows y Linux)",
+        description: "Alternativa gratuita a veadotube para Windows y Linux con sincronización labial en tiempo real por fonemas (MFCC sin IA), cuerpos animados, físicas 2D para pelo/aretes y ventana Stage para OBS."
+      },
+      en: {
+        title: "TalkativeToon — Free PNGTuber Software with Real-Time Phoneme Lip-Sync (Windows & Linux)",
+        description: "Free veadotube alternative for Windows & Linux with real-time MFCC microphone phoneme lip-sync (zero local AI), animated body loops, 2D dangling physics, global hotkeys, and OBS Stage."
+      }
+    };
+
+    const htmlEl = document.documentElement;
+    const langBtn = document.getElementById("langToggle");
+    const themeBtn = document.getElementById("themeToggle");
+    const descMeta = document.querySelector('meta[name="description"]');
+
+    function detectBrowserLang() {
+      const candidates = Array.isArray(navigator.languages) && navigator.languages.length > 0
+        ? navigator.languages
+        : [navigator.language || navigator.userLanguage || "en"];
+      for (const lang of candidates) {
+        const lower = String(lang).toLowerCase();
+        if (lower.startsWith("es")) return "es";
+        if (lower.startsWith("en")) return "en";
+      }
+      return "en";
+    }
+
+    function applyLang(lang, persistManual = false) {
+      const code = lang === "es" ? "es" : "en";
+      htmlEl.lang = code;
+      if (persistManual) {
+        localStorage.setItem("tt_lang_manual", code);
+      }
+      langBtn.textContent = code === "es" ? "EN" : "ES";
+      document.title = metaTranslations[code].title;
+      if (descMeta) descMeta.setAttribute("content", metaTranslations[code].description);
+      const dict = translations[code];
+      document.querySelectorAll("[data-i18n]").forEach(el => {
+        const key = el.getAttribute("data-i18n");
+        if (dict[key]) el.textContent = dict[key];
+      });
+    }
+
+    function applyTheme(theme) {
+      const t = theme === "light" ? "light" : "dark";
+      htmlEl.setAttribute("data-theme", t);
+      localStorage.setItem("tt_theme", t);
+      themeBtn.textContent = t === "dark" ? "☀️" : "🌙";
+    }
+
+    const urlLang = new URLSearchParams(window.location.search).get("lang");
+    const manualLang = localStorage.getItem("tt_lang_manual");
+    const initialLang = (urlLang === "es" || urlLang === "en")
+      ? urlLang
+      : (manualLang === "es" || manualLang === "en")
+        ? manualLang
+        : detectBrowserLang();
+
+    const savedTheme = localStorage.getItem("tt_theme") || "dark";
+    applyLang(initialLang, false);
+    applyTheme(savedTheme);
+
+    langBtn.addEventListener("click", () => applyLang(htmlEl.lang === "es" ? "en" : "es", true));
+    themeBtn.addEventListener("click", () => applyTheme(htmlEl.getAttribute("data-theme") === "dark" ? "light" : "dark"));
+  </script>
+</body>
+</html>

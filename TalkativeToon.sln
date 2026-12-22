@@ -1,0 +1,71 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{22F82837-D7C7-4FE8-8087-DFBDD777ACC8}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "TalkativeToon.Core", "src\TalkativeToon.Core\TalkativeToon.Core.csproj", "{AA4460BD-2C4A-4DFB-89BF-AE50EF78D134}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{CF7F9A88-F2AD-41F1-88C7-6A5334E3F029}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "TalkativeToon.Tests.Unit", "tests\TalkativeToon.Tests.Unit\TalkativeToon.Tests.Unit.csproj", "{6093DCF3-26D6-4450-A19D-C354B96252E0}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "TalkativeToon.Tests.Integration", "tests\TalkativeToon.Tests.Integration\TalkativeToon.Tests.Integration.csproj", "{3DAC94CE-55B2-4C3E-800D-FCA9DE649FCE}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "TalkativeToon.App", "src\TalkativeToon.App\TalkativeToon.App.csproj", "{8332DBD5-808D-48A3-A388-D26E2FCB3855}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "TalkativeToon.Audio", "src\TalkativeToon.Audio\TalkativeToon.Audio.csproj", "{7ED8EB7B-9C83-4169-9643-9F264CC5E110}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "TalkativeToon.Media", "src\TalkativeToon.Media\TalkativeToon.Media.csproj", "{04AE3954-EC8F-4A7D-9F07-768C747FB7C1}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "TalkativeToon.Platform", "src\TalkativeToon.Platform\TalkativeToon.Platform.csproj", "{19AFF2F2-BD85-4F42-863D-3C1C163F3803}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{AA4460BD-2C4A-4DFB-89BF-AE50EF78D134}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{AA4460BD-2C4A-4DFB-89BF-AE50EF78D134}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{AA4460BD-2C4A-4DFB-89BF-AE50EF78D134}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{AA4460BD-2C4A-4DFB-89BF-AE50EF78D134}.Release|Any CPU.Build.0 = Release|Any CPU
+		{6093DCF3-26D6-4450-A19D-C354B96252E0}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{6093DCF3-26D6-4450-A19D-C354B96252E0}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{6093DCF3-26D6-4450-A19D-C354B96252E0}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{6093DCF3-26D6-4450-A19D-C354B96252E0}.Release|Any CPU.Build.0 = Release|Any CPU
+		{3DAC94CE-55B2-4C3E-800D-FCA9DE649FCE}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{3DAC94CE-55B2-4C3E-800D-FCA9DE649FCE}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{3DAC94CE-55B2-4C3E-800D-FCA9DE649FCE}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{3DAC94CE-55B2-4C3E-800D-FCA9DE649FCE}.Release|Any CPU.Build.0 = Release|Any CPU
+		{8332DBD5-808D-48A3-A388-D26E2FCB3855}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{8332DBD5-808D-48A3-A388-D26E2FCB3855}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{8332DBD5-808D-48A3-A388-D26E2FCB3855}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{8332DBD5-808D-48A3-A388-D26E2FCB3855}.Release|Any CPU.Build.0 = Release|Any CPU
+		{7ED8EB7B-9C83-4169-9643-9F264CC5E110}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{7ED8EB7B-9C83-4169-9643-9F264CC5E110}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{7ED8EB7B-9C83-4169-9643-9F264CC5E110}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{7ED8EB7B-9C83-4169-9643-9F264CC5E110}.Release|Any CPU.Build.0 = Release|Any CPU
+		{04AE3954-EC8F-4A7D-9F07-768C747FB7C1}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{04AE3954-EC8F-4A7D-9F07-768C747FB7C1}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{04AE3954-EC8F-4A7D-9F07-768C747FB7C1}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{04AE3954-EC8F-4A7D-9F07-768C747FB7C1}.Release|Any CPU.Build.0 = Release|Any CPU
+		{19AFF2F2-BD85-4F42-863D-3C1C163F3803}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{19AFF2F2-BD85-4F42-863D-3C1C163F3803}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{19AFF2F2-BD85-4F42-863D-3C1C163F3803}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{19AFF2F2-BD85-4F42-863D-3C1C163F3803}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{AA4460BD-2C4A-4DFB-89BF-AE50EF78D134} = {22F82837-D7C7-4FE8-8087-DFBDD777ACC8}
+		{6093DCF3-26D6-4450-A19D-C354B96252E0} = {CF7F9A88-F2AD-41F1-88C7-6A5334E3F029}
+		{3DAC94CE-55B2-4C3E-800D-FCA9DE649FCE} = {CF7F9A88-F2AD-41F1-88C7-6A5334E3F029}
+		{8332DBD5-808D-48A3-A388-D26E2FCB3855} = {22F82837-D7C7-4FE8-8087-DFBDD777ACC8}
+		{7ED8EB7B-9C83-4169-9643-9F264CC5E110} = {22F82837-D7C7-4FE8-8087-DFBDD777ACC8}
+		{04AE3954-EC8F-4A7D-9F07-768C747FB7C1} = {22F82837-D7C7-4FE8-8087-DFBDD777ACC8}
+		{19AFF2F2-BD85-4F42-863D-3C1C163F3803} = {22F82837-D7C7-4FE8-8087-DFBDD777ACC8}
+	EndGlobalSection
+EndGlobal

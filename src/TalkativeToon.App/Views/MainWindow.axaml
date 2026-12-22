@@ -1,0 +1,1419 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:TalkativeToon.App.ViewModels"
+        xmlns:audio="using:TalkativeToon.Audio.Models"
+        xmlns:controls="using:TalkativeToon.App.Controls"
+        x:Class="TalkativeToon.App.Views.MainWindow"
+        x:DataType="vm:MainWindowViewModel"
+        Title="{Binding Loc[App.Title]}"
+        Width="1080"
+        Height="720"
+        MinWidth="760"
+        MinHeight="540"
+        Background="{DynamicResource BgPageBrush}"
+        WindowStartupLocation="CenterScreen">
+
+  <Grid RowDefinitions="Auto,*,Auto">
+    <!-- Top Header Bar -->
+    <Border Grid.Row="0"
+            Background="{DynamicResource BgSurfaceBrush}"
+            BorderBrush="{DynamicResource BorderBrushSubtle}"
+            BorderThickness="0,0,0,1"
+            Padding="20,14">
+      <Grid ColumnDefinitions="*,Auto">
+        <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="14" VerticalAlignment="Center">
+          <!-- Kroma Lab Monogram Badge -->
+          <Border Width="40"
+                  Height="40"
+                  CornerRadius="10"
+                  Background="{DynamicResource PrimaryButtonBrush}">
+            <TextBlock Text="TT"
+                       Foreground="#FFFFFF"
+                       FontWeight="Bold"
+                       FontSize="16"
+                       HorizontalAlignment="Center"
+                       VerticalAlignment="Center" />
+          </Border>
+          <StackPanel VerticalAlignment="Center" Spacing="2">
+            <StackPanel Orientation="Horizontal" Spacing="10">
+              <TextBlock Text="{Binding Loc[App.Title]}"
+                         Foreground="{DynamicResource TextPrimaryBrush}"
+                         FontSize="18"
+                         FontWeight="Bold" />
+              <Border Background="{DynamicResource BgSurfaceElevatedBrush}"
+                      BorderBrush="{DynamicResource KromaCeruleanBrush}"
+                      BorderThickness="1"
+                      CornerRadius="999"
+                      Padding="10,2"
+                      VerticalAlignment="Center">
+                <TextBlock Text="{Binding Loc[App.VersionBadge]}"
+                           Foreground="{DynamicResource TextSecondaryBrush}"
+                           FontSize="11"
+                           FontWeight="SemiBold" />
+              </Border>
+            </StackPanel>
+            <TextBlock Text="{Binding Loc[App.Subtitle]}"
+                       Foreground="{DynamicResource TextSecondaryBrush}"
+                       FontSize="12" />
+          </StackPanel>
+        </StackPanel>
+
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+          <Border Background="{DynamicResource BgSurfaceElevatedBrush}"
+                  CornerRadius="999"
+                  Padding="12,6"
+                  VerticalAlignment="Center">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <Ellipse Width="8"
+                       Height="8"
+                       Fill="{DynamicResource KromaSuccessBrush}"
+                       IsVisible="{Binding IsMicRunning}"
+                       VerticalAlignment="Center" />
+              <Ellipse Width="8"
+                       Height="8"
+                       Fill="{DynamicResource TextMutedBrush}"
+                       IsVisible="{Binding !IsMicRunning}"
+                       VerticalAlignment="Center" />
+              <TextBlock Text="{Binding MicStatusLabel}"
+                         Foreground="{DynamicResource TextSecondaryBrush}"
+                         FontSize="12"
+                         FontWeight="SemiBold" />
+            </StackPanel>
+          </Border>
+
+          <Button Classes="kroma-secondary"
+                  Content="{Binding MicButtonLabel}"
+                  Command="{Binding ToggleMicrophoneCommand}" />
+
+          <Button Classes="kroma-primary"
+                  Content="{Binding StageButtonLabel}"
+                  Command="{Binding ToggleStageWindowCommand}" />
+        </StackPanel>
+      </Grid>
+    </Border>
+
+    <!-- Main Body: Navigation Tabs + Content -->
+    <TabControl Grid.Row="1"
+                SelectedIndex="{Binding SelectedTabIndex}"
+                TabStripPlacement="Left"
+                Margin="16">
+
+      <!-- TAB 0: STAGE WINDOW -->
+      <TabItem Header="{Binding Loc[Nav.Stage]}">
+        <ScrollViewer Padding="12,0,4,0">
+          <Grid ColumnDefinitions="1.1*,16,0.9*">
+            <!-- Stage Controls Card -->
+            <Border Grid.Column="0" Classes="kroma-card">
+              <StackPanel Spacing="16">
+                <StackPanel Spacing="4">
+                  <TextBlock Text="{Binding Loc[Stage.SectionTitle]}"
+                             Foreground="{DynamicResource TextPrimaryBrush}"
+                             FontSize="17"
+                             FontWeight="Bold" />
+                  <TextBlock Text="{Binding Loc[Stage.SectionDesc]}"
+                             Foreground="{DynamicResource TextSecondaryBrush}"
+                             TextWrapping="Wrap"
+                             FontSize="13" />
+                </StackPanel>
+
+                <StackPanel Spacing="6">
+                  <TextBlock Text="{Binding Loc[Stage.BackgroundMode]}"
+                             Foreground="{DynamicResource TextPrimaryBrush}"
+                             FontWeight="SemiBold"
+                             FontSize="13" />
+                  <ComboBox SelectedIndex="{Binding SelectedStageBackgroundModeIndex}"
+                            HorizontalAlignment="Stretch">
+                    <ComboBoxItem Content="{Binding Loc[Stage.BgTransparent]}" />
+                    <ComboBoxItem Content="{Binding Loc[Stage.BgChromaGreen]}" />
+                    <ComboBoxItem Content="{Binding Loc[Stage.BgChromaMagenta]}" />
+                    <ComboBoxItem Content="{Binding Loc[Stage.BgChromaBlue]}" />
+                    <ComboBoxItem Content="{Binding Loc[Stage.BgCustom]}" />
+                  </ComboBox>
+                </StackPanel>
+
+                <StackPanel Spacing="6" IsVisible="{Binding IsCustomStageColor}">
+                  <TextBlock Text="{Binding Loc[Stage.CustomHex]}"
+                             Foreground="{DynamicResource TextPrimaryBrush}"
+                             FontWeight="SemiBold"
+                             FontSize="13" />
+                  <TextBox Text="{Binding StageCustomBackgroundHex}"
+                           Watermark="#00FF00" />
+                </StackPanel>
+
+                <CheckBox IsChecked="{Binding StageAlwaysOnTop}"
+                          Content="{Binding Loc[Stage.AlwaysOnTop]}"
+                          Foreground="{DynamicResource TextPrimaryBrush}" />
+
+                <CheckBox IsChecked="{Binding StageBorderless}"
+                          Content="{Binding Loc[Stage.Borderless]}"
+                          Foreground="{DynamicResource TextPrimaryBrush}" />
+
+                <CheckBox IsChecked="{Binding StageFlipHorizontal}"
+                          Content="{Binding Loc[Stage.FlipHorizontal]}"
+                          Foreground="{DynamicResource TextPrimaryBrush}" />
+
+                <Separator Background="{DynamicResource BorderBrushSubtle}" />
+
+                <!-- Whole Avatar Scale & Framing on Stage (Body + Child Mouth move together) -->
+                <StackPanel Spacing="8">
+                  <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Text="{Binding Loc[Stage.AvatarTransformTitle]}"
+                               Foreground="{DynamicResource TextPrimaryBrush}"
+                               FontWeight="SemiBold"
+                               FontSize="13"
+                               VerticalAlignment="Center" />
+                    <Button Grid.Column="1"
+                            Classes="kroma-secondary"
+                            Padding="10,5"
+                            FontSize="11"
+                            Content="{Binding Loc[Stage.ResetAvatarTransformBtn]}"
+                            Command="{Binding ResetStageAvatarTransformCommand}" />
+                  </Grid>
+
+                  <StackPanel Spacing="2">
+                    <Grid ColumnDefinitions="*,Auto">
+                      <TextBlock Text="{Binding Loc[Stage.AvatarScale]}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
+                      <TextBlock Grid.Column="1" Text="{Binding StageAvatarScale, StringFormat='{}{0:F2}x'}" FontSize="12" Foreground="{DynamicResource TextPrimaryBrush}" />
+                    </Grid>
+                    <Slider Minimum="0.25" Maximum="4.0" Value="{Binding StageAvatarScale}" />
+                  </StackPanel>
+
+                  <Grid ColumnDefinitions="*,12,*">
+                    <StackPanel Grid.Column="0" Spacing="2">
+                      <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Text="{Binding Loc[Stage.AvatarOffsetX]}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
+                        <TextBlock Grid.Column="1" Text="{Binding StageAvatarOffsetX, StringFormat='{}{0:F0} px'}" FontSize="12" Foreground="{DynamicResource TextPrimaryBrush}" />
+                      </Grid>
+                      <Slider Minimum="-600" Maximum="600" Value="{Binding StageAvatarOffsetX}" />
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="2" Spacing="2">
+                      <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Text="{Binding Loc[Stage.AvatarOffsetY]}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
+                        <TextBlock Grid.Column="1" Text="{Binding StageAvatarOffsetY, StringFormat='{}{0:F0} px'}" FontSize="12" Foreground="{DynamicResource TextPrimaryBrush}" />
+                      </Grid>
+                      <Slider Minimum="-600" Maximum="600" Value="{Binding StageAvatarOffsetY}" />
+                    </StackPanel>
+                  </Grid>
+
+                  <TextBlock Text="{Binding Loc[Stage.StageInteractHint]}"
+                             Foreground="{DynamicResource TextMutedBrush}"
+                             FontSize="11"
+                             TextWrapping="Wrap" />
+                </StackPanel>
+
+                <Separator Background="{DynamicResource BorderBrushSubtle}" />
+
+                <StackPanel Spacing="8">
+                  <TextBlock Text="{Binding Loc[Stage.TestPhonemeLabel]}"
+                             Foreground="{DynamicResource TextPrimaryBrush}"
+                             FontWeight="SemiBold"
+                             FontSize="13" />
+                  <ItemsControl ItemsSource="{Binding SamplePhonemes}">
+                    <ItemsControl.ItemsPanel>
+                      <ItemsPanelTemplate>
+                        <WrapPanel Orientation="Horizontal" />
+                      </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="x:String">
+                        <Button Classes="kroma-secondary"
+                                Margin="0,0,8,8"
+                                Content="{Binding}"
+                                Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).SelectPreviewPhonemeCommand}"
+                                CommandParameter="{Binding}" />
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </StackPanel>
+              </StackPanel>
+            </Border>
+
+            <!-- Live Mini Stage Preview Card -->
+            <Border Grid.Column="2" Classes="kroma-card">
+              <StackPanel Spacing="12">
+                <TextBlock Text="{Binding Loc[Stage.PreviewHint]}"
+                           Foreground="{DynamicResource TextSecondaryBrush}"
+                           FontSize="13"
+                           FontWeight="SemiBold" />
+
+                <Border Height="320"
+                        CornerRadius="12"
+                        ClipToBounds="True"
+                        BorderBrush="{DynamicResource BorderBrushSubtle}"
+                        BorderThickness="1"
+                        Background="{DynamicResource CanvasBgBrush}">
+                  <Border Background="{Binding StageBackgroundBrush}"
+                          Cursor="Hand"
+                          PointerPressed="OnMouthPreviewPointerPressed"
+                          PointerMoved="OnMouthPreviewPointerMoved"
+                          PointerReleased="OnMouthPreviewPointerReleased">
+                    <Viewbox Stretch="Uniform" Margin="8">
+                      <Grid HorizontalAlignment="Center"
+                            VerticalAlignment="Center"
+                            Width="360"
+                            Height="380"
+                            RenderTransformOrigin="50%,50%">
+                        <Grid.RenderTransform>
+                          <TransformGroup>
+                            <ScaleTransform ScaleX="{Binding EffectiveStageScaleX}" ScaleY="{Binding EffectiveStageScaleY}" />
+                            <TranslateTransform X="{Binding StageAvatarOffsetX}" Y="{Binding EffectiveStageOffsetY}" />
+                          </TransformGroup>
+                        </Grid.RenderTransform>
+
+                        <ItemsControl ItemsSource="{Binding DanglingAccessories}">
+                          <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate><Grid /></ItemsPanelTemplate>
+                          </ItemsControl.ItemsPanel>
+                          <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:DanglingAccessoryItemViewModel">
+                              <Grid IsVisible="{Binding IsBehindBody}" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                <Grid IsVisible="{Binding Enabled}" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                  <Grid.RenderTransform>
+                                    <TransformGroup>
+                                      <ScaleTransform ScaleX="{Binding Scale}" ScaleY="{Binding Scale}" />
+                                      <TranslateTransform X="{Binding AnchorX}" Y="{Binding AnchorY}" />
+                                    </TransformGroup>
+                                  </Grid.RenderTransform>
+                                  <Image Source="{Binding SolidBitmap}" Width="{Binding SolidDisplayWidth}" Height="{Binding SolidDisplayHeight}" Stretch="Uniform" IsVisible="{Binding IsSolidMode}" RenderTransformOrigin="50%,0%">
+                                    <Image.RenderTransform><RotateTransform Angle="{Binding CurrentAngleDegrees}" /></Image.RenderTransform>
+                                  </Image>
+                                  <Image Source="{Binding ClothBitmap}" Stretch="None" IsVisible="{Binding IsClothMode}" />
+                                </Grid>
+                              </Grid>
+                            </DataTemplate>
+                          </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <Image Source="{Binding CurrentBodyBitmap}"
+                               Stretch="Uniform"
+                               IsVisible="{Binding HasCustomBody}"
+                               HorizontalAlignment="Center"
+                               VerticalAlignment="Center" />
+
+                        <Border Width="240"
+                                Height="260"
+                                CornerRadius="120,120,76,76"
+                                Background="#1B3B6F"
+                                BorderBrush="#1C7293"
+                                BorderThickness="4"
+                                IsVisible="{Binding !HasCustomBody}"
+                                VerticalAlignment="Center"
+                                HorizontalAlignment="Center">
+                          <Grid>
+                            <StackPanel Orientation="Horizontal"
+                                        HorizontalAlignment="Center"
+                                        VerticalAlignment="Top"
+                                        Margin="0,78,0,0"
+                                        Spacing="56">
+                              <Ellipse Width="26" Height="32" Fill="#FFFFFF" />
+                              <Ellipse Width="26" Height="32" Fill="#FFFFFF" />
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal"
+                                        HorizontalAlignment="Center"
+                                        VerticalAlignment="Top"
+                                        Margin="4,86,0,0"
+                                        Spacing="56">
+                              <Ellipse Width="12" Height="14" Fill="#0D1224" />
+                              <Ellipse Width="12" Height="14" Fill="#0D1224" />
+                            </StackPanel>
+                          </Grid>
+                        </Border>
+
+                        <Grid HorizontalAlignment="Center"
+                              VerticalAlignment="Center"
+                              RenderTransformOrigin="50%,50%">
+                          <Grid.RenderTransform>
+                            <TransformGroup>
+                              <ScaleTransform ScaleX="{Binding MouthScaleX}" ScaleY="{Binding MouthScaleY}" />
+                              <RotateTransform Angle="{Binding MouthRotationDegrees}" />
+                              <TranslateTransform X="{Binding MouthOffsetX}" Y="{Binding MouthOffsetY}" />
+                            </TransformGroup>
+                          </Grid.RenderTransform>
+
+                          <Image Source="{Binding CurrentMouthBitmap}"
+                                 Stretch="Uniform"
+                                 Width="120"
+                                 Height="78"
+                                 IsVisible="{Binding HasCustomMouth}" />
+
+                          <controls:DefaultMouthView Phoneme="{Binding ActivePreviewPhoneme}"
+                                                     IsVisible="{Binding !HasCustomMouth}" />
+                        </Grid>
+
+                        <ItemsControl ItemsSource="{Binding DanglingAccessories}">
+                          <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate><Grid /></ItemsPanelTemplate>
+                          </ItemsControl.ItemsPanel>
+                          <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:DanglingAccessoryItemViewModel">
+                              <Grid IsVisible="{Binding IsInFrontOfBody}" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                <Grid IsVisible="{Binding Enabled}" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                  <Grid.RenderTransform>
+                                    <TransformGroup>
+                                      <ScaleTransform ScaleX="{Binding Scale}" ScaleY="{Binding Scale}" />
+                                      <TranslateTransform X="{Binding AnchorX}" Y="{Binding AnchorY}" />
+                                    </TransformGroup>
+                                  </Grid.RenderTransform>
+                                  <Image Source="{Binding SolidBitmap}" Width="{Binding SolidDisplayWidth}" Height="{Binding SolidDisplayHeight}" Stretch="Uniform" IsVisible="{Binding IsSolidMode}" RenderTransformOrigin="50%,0%">
+                                    <Image.RenderTransform><RotateTransform Angle="{Binding CurrentAngleDegrees}" /></Image.RenderTransform>
+                                  </Image>
+                                  <Image Source="{Binding ClothBitmap}" Stretch="None" IsVisible="{Binding IsClothMode}" />
+                                </Grid>
+                              </Grid>
+                            </DataTemplate>
+                          </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                      </Grid>
+                    </Viewbox>
+                  </Border>
+                </Border>
+
+                <TextBlock Text="{Binding ActivePreviewPhoneme, StringFormat='{}{0}'}"
+                           HorizontalAlignment="Center"
+                           Foreground="{DynamicResource TextPrimaryBrush}"
+                           FontWeight="Bold"
+                           FontSize="14" />
+              </StackPanel>
+            </Border>
+          </Grid>
+        </ScrollViewer>
+      </TabItem>
+
+      <!-- TAB 1: AUDIO & VOICE -->
+      <TabItem Header="{Binding Loc[Nav.Audio]}">
+        <ScrollViewer Padding="12,0,4,0">
+          <Grid ColumnDefinitions="1*,16,1.1*">
+            <!-- Left Card: Microphone, Live Meter & DSP Parameters -->
+            <Border Grid.Column="0" Classes="kroma-card">
+              <StackPanel Spacing="14">
+                <StackPanel Spacing="4">
+                  <TextBlock Text="{Binding Loc[Audio.SectionTitle]}"
+                             Foreground="{DynamicResource TextPrimaryBrush}"
+                             FontSize="17"
+                             FontWeight="Bold" />
+                  <TextBlock Text="{Binding Loc[Audio.SectionDesc]}"
+                             Foreground="{DynamicResource TextSecondaryBrush}"
+                             TextWrapping="Wrap"
+                             FontSize="13" />
+                </StackPanel>
+
+                <Border Background="{DynamicResource BgSurfaceElevatedBrush}"
+                        BorderBrush="{DynamicResource KromaSuccessBrush}"
+                        BorderThickness="1"
+                        CornerRadius="8"
+                        Padding="12,6"
+                        HorizontalAlignment="Left">
+                  <TextBlock Text="{Binding Loc[Audio.NoAiBadge]}"
+                             Foreground="{DynamicResource KromaSuccessBrush}"
+                             FontWeight="SemiBold"
+                             FontSize="12" />
+                </Border>
+
+                <!-- Microphone Selector -->
+                <StackPanel Spacing="6">
+                  <TextBlock Text="{Binding Loc[Audio.MicrophoneLabel]}"
+                             Foreground="{DynamicResource TextPrimaryBrush}"
+                             FontWeight="SemiBold"
+                             FontSize="13" />
+                  <Grid ColumnDefinitions="*,8,Auto">
+                    <ComboBox Grid.Column="0"
+                              ItemsSource="{Binding AvailableMicrophones}"
+                              SelectedItem="{Binding SelectedMicrophone}"
+                              HorizontalAlignment="Stretch">
+                      <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="audio:AudioInputDevice">
+                          <TextBlock Text="{Binding Name}" />
+                        </DataTemplate>
+                      </ComboBox.ItemTemplate>
+                    </ComboBox>
+                    <Button Grid.Column="2"
+                            Classes="kroma-secondary"
+                            Content="{Binding Loc[Audio.RefreshMics]}"
+                            Command="{Binding RefreshMicrophonesCommand}" />
+                  </Grid>
+                </StackPanel>
+
+                <!-- Live Meter + Aligned Noise Gate + Detected Phoneme -->
+                <Border Background="{DynamicResource BgSurfaceElevatedBrush}"
+                        BorderBrush="{DynamicResource BorderBrushSubtle}"
+                        BorderThickness="1"
+                        CornerRadius="10"
+                        Padding="14">
+                  <StackPanel Spacing="10">
+                    <Grid ColumnDefinitions="*,Auto">
+                      <TextBlock Text="{Binding Loc[Audio.LiveVolume]}"
+                                 Foreground="{DynamicResource TextSecondaryBrush}"
+                                 FontSize="12"
+                                 FontWeight="SemiBold" />
+                      <TextBlock Grid.Column="1"
+                                 Text="{Binding CurrentVolumeDb, StringFormat='{}{0:F1} dB'}"
+                                 Foreground="{DynamicResource TextPrimaryBrush}"
+                                 FontWeight="Bold"
+                                 FontSize="12" />
+                    </Grid>
+
+                    <!-- Volume Bar aligned 1:1 with Noise Gate Slider (-90 to 0 dB) -->
+                    <ProgressBar Minimum="-90"
+                                 Maximum="0"
+                                 Value="{Binding CurrentVolumeDb}"
+                                 Height="12"
+                                 Foreground="{Binding VolumeBarBrush}" />
+
+                    <Grid ColumnDefinitions="*,Auto">
+                      <TextBlock Text="{Binding Loc[Audio.NoiseGate]}"
+                                 Foreground="{DynamicResource TextPrimaryBrush}"
+                                 FontWeight="SemiBold"
+                                 FontSize="12" />
+                      <TextBlock Grid.Column="1"
+                                 Text="{Binding NoiseGateThresholdDb, StringFormat='{}{0:F1} dB'}"
+                                 Foreground="{DynamicResource KromaWarningBrush}"
+                                 FontWeight="Bold"
+                                 FontSize="12" />
+                    </Grid>
+                    <Slider Minimum="-90" Maximum="0" Value="{Binding NoiseGateThresholdDb}" />
+
+                    <TextBlock Text="{Binding Loc[Audio.NoiseGateHelp]}"
+                               Foreground="{DynamicResource TextMutedBrush}"
+                               FontSize="11"
+                               TextWrapping="Wrap" />
+
+                    <Grid ColumnDefinitions="*,Auto">
+                      <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                        <Ellipse Width="9"
+                                 Height="9"
+                                 Fill="{DynamicResource KromaSuccessBrush}"
+                                 IsVisible="{Binding IsAboveNoiseGate}" />
+                        <Ellipse Width="9"
+                                 Height="9"
+                                 Fill="{DynamicResource KromaWarningBrush}"
+                                 IsVisible="{Binding !IsAboveNoiseGate}" />
+                        <TextBlock Text="{Binding NoiseGateStatusLabel}"
+                                   Foreground="{DynamicResource TextSecondaryBrush}"
+                                   FontSize="12"
+                                   FontWeight="SemiBold" />
+                      </StackPanel>
+
+                      <Border Grid.Column="1"
+                              Background="{DynamicResource PrimaryButtonBrush}"
+                              CornerRadius="8"
+                              Padding="12,4">
+                        <TextBlock Text="{Binding ActivePreviewPhoneme}"
+                                   Foreground="#FFFFFF"
+                                   FontWeight="Bold"
+                                   FontSize="14" />
+                      </Border>
+                    </Grid>
+                  </StackPanel>
+                </Border>
+
+                <!-- Hold Time with Beginner Explanation & Live Hold Lock Visual -->
+                <Border Background="{DynamicResource BgSurfaceElevatedBrush}"
+                        BorderBrush="{DynamicResource BorderBrushSubtle}"
+                        BorderThickness="1"
+                        CornerRadius="10"
+                        Padding="12">
+                  <StackPanel Spacing="6">
+                    <Grid ColumnDefinitions="*,Auto">
+                      <TextBlock Text="{Binding Loc[Audio.HoldTime]}"
+                                 Foreground="{DynamicResource TextPrimaryBrush}"
+                                 FontWeight="SemiBold"
+                                 FontSize="13" />
+                      <TextBlock Grid.Column="1"
+                                 Text="{Binding PhonemeHoldTimeMs, StringFormat='{}{0} ms'}"
+                                 Foreground="{DynamicResource TextSecondaryBrush}"
+                                 FontWeight="SemiBold" />
+                    </Grid>
+                    <Slider Minimum="10" Maximum="500" Value="{Binding PhonemeHoldTimeMs}" />
+                    <TextBlock Text="{Binding Loc[Audio.HoldTimeHelp]}"
+                               Foreground="{DynamicResource TextMutedBrush}"
+                               FontSize="11"
+                               TextWrapping="Wrap" />
+                    <Grid ColumnDefinitions="Auto,8,*">
+                      <TextBlock Grid.Column="0"
+                                 Text="{Binding Loc[Audio.HoldTimeVisual]}"
+                                 Foreground="{DynamicResource TextSecondaryBrush}"
+                                 FontSize="11" />
+                      <ProgressBar Grid.Column="2"
+                                   Minimum="0"
+                                   Maximum="100"
+                                   Value="{Binding HoldLockPercent}"
+                                   Height="6"
+                                   VerticalAlignment="Center"
+                                   Foreground="{DynamicResource KromaCeruleanBrush}" />
+                    </Grid>
+                  </StackPanel>
+                </Border>
+
+                <!-- Silence Release with Beginner Explanation & Live Countdown Visual -->
+                <Border Background="{DynamicResource BgSurfaceElevatedBrush}"
+                        BorderBrush="{DynamicResource BorderBrushSubtle}"
+                        BorderThickness="1"
+                        CornerRadius="10"
+                        Padding="12">
+                  <StackPanel Spacing="6">
+                    <Grid ColumnDefinitions="*,Auto">
+                      <TextBlock Text="{Binding Loc[Audio.ReleaseTime]}"
+                                 Foreground="{DynamicResource TextPrimaryBrush}"
+                                 FontWeight="SemiBold"
+                                 FontSize="13" />
+                      <TextBlock Grid.Column="1"
+                                 Text="{Binding SilenceReleaseTimeMs, StringFormat='{}{0} ms'}"
+                                 Foreground="{DynamicResource TextSecondaryBrush}"
+                                 FontWeight="SemiBold" />
+                    </Grid>
+                    <Slider Minimum="10" Maximum="1000" Value="{Binding SilenceReleaseTimeMs}" />
+                    <TextBlock Text="{Binding Loc[Audio.ReleaseTimeHelp]}"
+                               Foreground="{DynamicResource TextMutedBrush}"
+                               FontSize="11"
+                               TextWrapping="Wrap" />
+                    <Grid ColumnDefinitions="Auto,8,*">
+                      <TextBlock Grid.Column="0"
+                                 Text="{Binding Loc[Audio.ReleaseTimeVisual]}"
+                                 Foreground="{DynamicResource TextSecondaryBrush}"
+                                 FontSize="11" />
+                      <ProgressBar Grid.Column="2"
+                                   Minimum="0"
+                                   Maximum="100"
+                                   Value="{Binding SilenceReleasePercent}"
+                                   Height="6"
+                                   VerticalAlignment="Center"
+                                   Foreground="{DynamicResource KromaWarningBrush}" />
+                    </Grid>
+                  </StackPanel>
+                </Border>
+
+                <!-- Hysteresis Margin with Beginner Explanation & Live Confidence Lead Visual -->
+                <Border Background="{DynamicResource BgSurfaceElevatedBrush}"
+                        BorderBrush="{DynamicResource BorderBrushSubtle}"
+                        BorderThickness="1"
+                        CornerRadius="10"
+                        Padding="12">
+                  <StackPanel Spacing="6">
+                    <Grid ColumnDefinitions="*,Auto">
+                      <TextBlock Text="{Binding Loc[Audio.Hysteresis]}"
+                                 Foreground="{DynamicResource TextPrimaryBrush}"
+                                 FontWeight="SemiBold"
+                                 FontSize="13" />
+                      <TextBlock Grid.Column="1"
+                                 Text="{Binding HysteresisMargin, StringFormat='{}{0:F2}'}"
+                                 Foreground="{DynamicResource TextSecondaryBrush}"
+                                 FontWeight="SemiBold" />
+                    </Grid>
+                    <Slider Minimum="0" Maximum="0.5" TickFrequency="0.01" Value="{Binding HysteresisMargin}" />
+                    <TextBlock Text="{Binding Loc[Audio.HysteresisHelp]}"
+                               Foreground="{DynamicResource TextMutedBrush}"
+                               FontSize="11"
+                               TextWrapping="Wrap" />
+                    <Grid ColumnDefinitions="Auto,8,*">
+                      <TextBlock Grid.Column="0"
+                                 Text="{Binding Loc[Audio.HysteresisVisual]}"
+                                 Foreground="{DynamicResource TextSecondaryBrush}"
+                                 FontSize="11" />
+                      <ProgressBar Grid.Column="2"
+                                   Minimum="0"
+                                   Maximum="100"
+                                   Value="{Binding HysteresisLeadPercent}"
+                                   Height="6"
+                                   VerticalAlignment="Center"
+                                   Foreground="{DynamicResource KromaSuccessBrush}" />
+                    </Grid>
+                  </StackPanel>
+                </Border>
+              </StackPanel>
+            </Border>
+
+            <!-- Right Card: Voice Profile Phoneme Calibrator -->
+            <Border Grid.Column="2" Classes="kroma-card">
+              <StackPanel Spacing="14">
+                <StackPanel Spacing="4">
+                  <TextBlock Text="{Binding Loc[Audio.CalibratorTitle]}"
+                             Foreground="{DynamicResource TextPrimaryBrush}"
+                             FontSize="17"
+                             FontWeight="Bold" />
+                  <TextBlock Text="{Binding Loc[Audio.CalibratorDesc]}"
+                             Foreground="{DynamicResource TextSecondaryBrush}"
+                             TextWrapping="Wrap"
+                             FontSize="13" />
+                </StackPanel>
+
+                <!-- Add Custom Phoneme -->
+                <Grid ColumnDefinitions="*,8,Auto">
+                  <TextBox Grid.Column="0"
+                           Text="{Binding NewPhonemeName}"
+                           Watermark="{Binding Loc[Audio.AddPhonemePlaceholder]}" />
+                  <Button Grid.Column="2"
+                          Classes="kroma-primary"
+                          Content="{Binding Loc[Audio.AddPhonemeBtn]}"
+                          Command="{Binding AddPhonemeCommand}" />
+                </Grid>
+
+                <!-- Phoneme List with Live Similarity & Calibrate Button -->
+                <ItemsControl ItemsSource="{Binding PhonemeItems}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:PhonemeCalibrationItemViewModel">
+                      <Border Background="{DynamicResource BgSurfaceElevatedBrush}"
+                              BorderBrush="{DynamicResource BorderBrushSubtle}"
+                              BorderThickness="1"
+                              CornerRadius="10"
+                              Padding="12,10"
+                              Margin="0,0,0,8">
+                        <Grid ColumnDefinitions="108,8,*,8,Auto,8,Auto">
+                          <StackPanel Grid.Column="0" VerticalAlignment="Center" Spacing="2">
+                            <TextBlock Text="{Binding PhonemeName}"
+                                       Foreground="{DynamicResource TextPrimaryBrush}"
+                                       FontWeight="Bold"
+                                       FontSize="14" />
+                            <TextBlock Text="{Binding StatusBadge}"
+                                       Foreground="{DynamicResource TextSecondaryBrush}"
+                                       FontSize="11" />
+                          </StackPanel>
+
+                          <ProgressBar Grid.Column="2"
+                                       Minimum="0"
+                                       Maximum="100"
+                                       Value="{Binding SimilarityPercent}"
+                                       Height="8"
+                                       VerticalAlignment="Center"
+                                       Foreground="{DynamicResource KromaCeruleanBrush}" />
+
+                          <Button Grid.Column="4"
+                                  Classes="kroma-secondary"
+                                  IsVisible="{Binding CanCalibrate}"
+                                  IsEnabled="{Binding !IsCalibrating}"
+                                  Content="{Binding CalibrateButtonLabel}"
+                                  Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).CalibratePhonemeCommand}"
+                                  CommandParameter="{Binding PhonemeId}" />
+
+                          <Button Grid.Column="6"
+                                  Classes="kroma-secondary"
+                                  IsVisible="{Binding CanRemove}"
+                                  Content="✕"
+                                  Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).RemovePhonemeCommand}"
+                                  CommandParameter="{Binding PhonemeId}" />
+                        </Grid>
+                      </Border>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+            </Border>
+          </Grid>
+        </ScrollViewer>
+      </TabItem>
+
+      <!-- TAB 2: POSES & LAYERS -->
+      <TabItem Header="{Binding Loc[Nav.Poses]}">
+        <ScrollViewer Padding="12,0,4,0">
+          <Grid ColumnDefinitions="0.95*,16,1.15*">
+            <!-- Left Column: Poses List & Body Media Loader -->
+            <StackPanel Grid.Column="0" Spacing="14">
+              <Border Classes="kroma-card">
+                <StackPanel Spacing="12">
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="{Binding Loc[Poses.ActivePose]}"
+                               Foreground="{DynamicResource TextPrimaryBrush}"
+                               FontSize="16"
+                               FontWeight="Bold" />
+                    <TextBlock Text="{Binding Loc[Poses.SectionDesc]}"
+                               Foreground="{DynamicResource TextSecondaryBrush}"
+                               TextWrapping="Wrap"
+                               FontSize="12" />
+                  </StackPanel>
+
+                  <Grid ColumnDefinitions="*,8,Auto">
+                    <TextBox Grid.Column="0"
+                             Text="{Binding NewPoseName}"
+                             Watermark="{Binding Loc[Poses.NewPosePlaceholder]}" />
+                    <Button Grid.Column="2"
+                            Classes="kroma-primary"
+                            Content="{Binding Loc[Poses.AddPoseBtn]}"
+                            Command="{Binding AddPoseCommand}" />
+                  </Grid>
+
+                  <ItemsControl ItemsSource="{Binding Poses}">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="vm:PoseItemViewModel">
+                        <Button Classes="kroma-secondary"
+                                HorizontalAlignment="Stretch"
+                                HorizontalContentAlignment="Stretch"
+                                Margin="0,0,0,6"
+                                Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).SelectPoseCommand}"
+                                CommandParameter="{Binding PoseId}">
+                          <Grid ColumnDefinitions="Auto,10,*">
+                            <Ellipse Grid.Column="0"
+                                     Width="10"
+                                     Height="10"
+                                     Fill="{DynamicResource KromaSuccessBrush}"
+                                     IsVisible="{Binding IsActive}"
+                                     VerticalAlignment="Center" />
+                            <Ellipse Grid.Column="0"
+                                     Width="10"
+                                     Height="10"
+                                     Fill="{DynamicResource TextMutedBrush}"
+                                     IsVisible="{Binding !IsActive}"
+                                     VerticalAlignment="Center" />
+                            <StackPanel Grid.Column="2" Spacing="2">
+                              <TextBlock Text="{Binding Name}"
+                                         Foreground="{DynamicResource TextPrimaryBrush}"
+                                         FontWeight="Bold"
+                                         FontSize="13" />
+                              <TextBlock Text="{Binding MediaSummary}"
+                                         Foreground="{DynamicResource TextSecondaryBrush}"
+                                         FontSize="11" />
+                            </StackPanel>
+                          </Grid>
+                        </Button>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+
+                  <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Button Classes="kroma-secondary"
+                            Content="{Binding Loc[Poses.DuplicatePoseBtn]}"
+                            Command="{Binding DuplicateSelectedPoseCommand}" />
+                    <Button Classes="kroma-secondary"
+                            Content="{Binding Loc[Poses.DeletePoseBtn]}"
+                            IsEnabled="{Binding CanDeleteActivePose}"
+                            Command="{Binding DeleteSelectedPoseCommand}" />
+                  </StackPanel>
+                </StackPanel>
+              </Border>
+
+              <!-- Body Media Card for Active Pose -->
+              <Border Classes="kroma-card">
+                <StackPanel Spacing="12">
+                  <TextBlock Text="{Binding Loc[Poses.BodySectionTitle]}"
+                             Foreground="{DynamicResource TextPrimaryBrush}"
+                             FontSize="15"
+                             FontWeight="Bold" />
+
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="{Binding Loc[Poses.PoseNameLabel]}"
+                               Foreground="{DynamicResource TextSecondaryBrush}"
+                               FontSize="12" />
+                    <TextBox Text="{Binding ActivePoseName}" />
+                  </StackPanel>
+
+                  <Border Background="{DynamicResource BgSurfaceElevatedBrush}"
+                          CornerRadius="8"
+                          Padding="10,8">
+                    <TextBlock Text="{Binding ActiveBodySummary}"
+                               Foreground="{DynamicResource TextSecondaryBrush}"
+                               FontSize="12"
+                               TextWrapping="Wrap" />
+                  </Border>
+
+                  <WrapPanel Orientation="Horizontal">
+                    <Button Classes="kroma-primary"
+                            Margin="0,0,8,8"
+                            Content="{Binding Loc[Poses.LoadBodyFileBtn]}"
+                            Click="OnLoadBodyFileClick" />
+                    <Button Classes="kroma-secondary"
+                            Margin="0,0,8,8"
+                            Content="{Binding Loc[Poses.LoadPngSeqBtn]}"
+                            Click="OnLoadPngSequenceClick" />
+                    <Button Classes="kroma-secondary"
+                            Margin="0,0,8,8"
+                            Content="{Binding Loc[Poses.LoadVideoBtn]}"
+                            Click="OnLoadVideoFileClick" />
+                    <Button Classes="kroma-secondary"
+                            Margin="0,0,8,8"
+                            Content="{Binding Loc[Poses.ClearBodyBtn]}"
+                            Command="{Binding ClearBodyMediaCommand}" />
+                  </WrapPanel>
+
+                  <CheckBox IsChecked="{Binding ActivePoseVideoChromaKeyEnabled}"
+                            IsVisible="{Binding IsVideoPose}"
+                            Content="{Binding Loc[Poses.VideoChromaKey]}"
+                            Foreground="{DynamicResource TextPrimaryBrush}" />
+
+                  <StackPanel Spacing="4" IsVisible="{Binding IsPngSequencePose}">
+                    <Grid ColumnDefinitions="*,Auto">
+                      <TextBlock Text="{Binding Loc[Poses.FpsLabel]}"
+                                 Foreground="{DynamicResource TextPrimaryBrush}"
+                                 FontWeight="SemiBold"
+                                 FontSize="12" />
+                      <TextBlock Grid.Column="1"
+                                 Text="{Binding ActivePoseFps, StringFormat='{}{0:F0} FPS'}"
+                                 Foreground="{DynamicResource TextSecondaryBrush}"
+                                 FontSize="12" />
+                    </Grid>
+                    <Slider Minimum="1" Maximum="60" Value="{Binding ActivePoseFps}" />
+                  </StackPanel>
+                </StackPanel>
+              </Border>
+
+              <!-- Global Hotkey Card -->
+              <Border Classes="kroma-card">
+                <StackPanel Spacing="10">
+                  <TextBlock Text="{Binding Loc[Poses.HotkeyTitle]}"
+                             Foreground="{DynamicResource TextPrimaryBrush}"
+                             FontSize="15"
+                             FontWeight="Bold" />
+                  <Grid ColumnDefinitions="*,8,Auto,6,Auto">
+                    <TextBox Grid.Column="0"
+                             Text="{Binding ActivePoseHotkeyGesture}"
+                             Watermark="{Binding Loc[Poses.HotkeyPlaceholder]}" />
+                    <Button Grid.Column="2"
+                            Classes="kroma-primary"
+                            Content="{Binding Loc[Poses.HotkeyApplyBtn]}"
+                            Command="{Binding ApplyPoseHotkeyCommand}" />
+                    <Button Grid.Column="4"
+                            Classes="kroma-secondary"
+                            Content="{Binding Loc[Poses.HotkeyClearBtn]}"
+                            Command="{Binding ClearPoseHotkeyCommand}" />
+                  </Grid>
+                  <ComboBox SelectedIndex="{Binding ActivePoseHotkeyModeIndex}" HorizontalAlignment="Stretch">
+                    <ComboBoxItem Content="{Binding Loc[Poses.HotkeyToggle]}" />
+                    <ComboBoxItem Content="{Binding Loc[Poses.HotkeyHold]}" />
+                  </ComboBox>
+                </StackPanel>
+              </Border>
+
+              <!-- Bounce & Blink Effects Card -->
+              <Border Classes="kroma-card">
+                <StackPanel Spacing="10">
+                  <TextBlock Text="{Binding Loc[Poses.EffectsTitle]}"
+                             Foreground="{DynamicResource TextPrimaryBrush}"
+                             FontSize="15"
+                             FontWeight="Bold" />
+
+                  <CheckBox IsChecked="{Binding ActivePoseBounceEnabled}"
+                            Content="{Binding Loc[Poses.BounceEnabled]}"
+                            Foreground="{DynamicResource TextPrimaryBrush}" />
+
+                  <StackPanel Spacing="2" IsVisible="{Binding ActivePoseBounceEnabled}">
+                    <Grid ColumnDefinitions="*,Auto">
+                      <TextBlock Text="{Binding Loc[Poses.BounceIntensity]}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
+                      <TextBlock Grid.Column="1" Text="{Binding ActivePoseBounceIntensity, StringFormat='{}{0:F2}x'}" FontSize="12" Foreground="{DynamicResource TextPrimaryBrush}" />
+                    </Grid>
+                    <Slider Minimum="0.2" Maximum="2.0" Value="{Binding ActivePoseBounceIntensity}" />
+                  </StackPanel>
+
+                  <CheckBox IsChecked="{Binding ActivePoseBlinkEnabled}"
+                            Content="{Binding Loc[Poses.BlinkEnabled]}"
+                            Foreground="{DynamicResource TextPrimaryBrush}" />
+
+                  <Grid ColumnDefinitions="*,8,Auto,6,Auto" IsVisible="{Binding ActivePoseBlinkEnabled}">
+                    <TextBlock Grid.Column="0"
+                               Text="{Binding ActivePoseBlinkFileSummary}"
+                               Foreground="{DynamicResource TextMutedBrush}"
+                               FontSize="12"
+                               VerticalAlignment="Center"
+                               TextTrimming="CharacterEllipsis" />
+                    <Button Grid.Column="2"
+                            Classes="kroma-secondary"
+                            Content="{Binding Loc[Poses.LoadBlinkImgBtn]}"
+                            Click="OnLoadBlinkImageClick" />
+                    <Button Grid.Column="4"
+                            Classes="kroma-secondary"
+                            Content="{Binding Loc[Poses.ClearBlinkImgBtn]}"
+                            Command="{Binding ClearBlinkEyesClosedCommand}" />
+                  </Grid>
+                </StackPanel>
+              </Border>
+
+              <!-- Portable .ttoon Package Card -->
+              <Border Classes="kroma-card">
+                <StackPanel Spacing="10">
+                  <TextBlock Text="{Binding Loc[Poses.PackageTitle]}"
+                             Foreground="{DynamicResource TextPrimaryBrush}"
+                             FontSize="15"
+                             FontWeight="Bold" />
+                  <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Button Classes="kroma-primary"
+                            Content="{Binding Loc[Poses.ExportAvatarBtn]}"
+                            Click="OnExportAvatarClick" />
+                    <Button Classes="kroma-secondary"
+                            Content="{Binding Loc[Poses.ImportAvatarBtn]}"
+                            Click="OnImportAvatarClick" />
+                  </StackPanel>
+                </StackPanel>
+              </Border>
+            </StackPanel>
+
+            <!-- Right Column: Mouth Transform + Mouth Inheritance Table -->
+            <StackPanel Grid.Column="2" Spacing="14">
+              <!-- Per-Pose Mouth Transform -->
+              <Border Classes="kroma-card">
+                <StackPanel Spacing="10">
+                  <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Spacing="2">
+                      <TextBlock Text="{Binding Loc[Poses.TransformTitle]}"
+                                 Foreground="{DynamicResource TextPrimaryBrush}"
+                                 FontSize="15"
+                                 FontWeight="Bold" />
+                      <TextBlock Text="{Binding Loc[Poses.DragHint]}"
+                                 Foreground="{DynamicResource TextSecondaryBrush}"
+                                 FontSize="11"
+                                 TextWrapping="Wrap" />
+                    </StackPanel>
+                    <Button Grid.Column="1"
+                            Classes="kroma-secondary"
+                            Content="{Binding Loc[Poses.ResetTransformBtn]}"
+                            Command="{Binding ResetMouthTransformCommand}"
+                            VerticalAlignment="Center" />
+                  </Grid>
+
+                  <Grid ColumnDefinitions="*,16,*" RowDefinitions="Auto,Auto,Auto">
+                    <StackPanel Grid.Row="0" Grid.Column="0" Spacing="2">
+                      <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Text="{Binding Loc[Poses.OffsetX]}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
+                        <TextBlock Grid.Column="1" Text="{Binding MouthOffsetX, StringFormat='{}{0:F0} px'}" FontSize="12" Foreground="{DynamicResource TextPrimaryBrush}" />
+                      </Grid>
+                      <Slider Minimum="-200" Maximum="200" Value="{Binding MouthOffsetX}" />
+                    </StackPanel>
+
+                    <StackPanel Grid.Row="0" Grid.Column="2" Spacing="2">
+                      <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Text="{Binding Loc[Poses.OffsetY]}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
+                        <TextBlock Grid.Column="1" Text="{Binding MouthOffsetY, StringFormat='{}{0:F0} px'}" FontSize="12" Foreground="{DynamicResource TextPrimaryBrush}" />
+                      </Grid>
+                      <Slider Minimum="-200" Maximum="200" Value="{Binding MouthOffsetY}" />
+                    </StackPanel>
+
+                    <StackPanel Grid.Row="1" Grid.Column="0" Spacing="2">
+                      <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Text="{Binding Loc[Poses.ScaleX]}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
+                        <TextBlock Grid.Column="1" Text="{Binding MouthScaleX, StringFormat='{}{0:F2}x'}" FontSize="12" Foreground="{DynamicResource TextPrimaryBrush}" />
+                      </Grid>
+                      <Slider Minimum="0.2" Maximum="3.0" Value="{Binding MouthScaleX}" />
+                    </StackPanel>
+
+                    <StackPanel Grid.Row="1" Grid.Column="2" Spacing="2">
+                      <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Text="{Binding Loc[Poses.ScaleY]}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
+                        <TextBlock Grid.Column="1" Text="{Binding MouthScaleY, StringFormat='{}{0:F2}x'}" FontSize="12" Foreground="{DynamicResource TextPrimaryBrush}" />
+                      </Grid>
+                      <Slider Minimum="0.2" Maximum="3.0" Value="{Binding MouthScaleY}" />
+                    </StackPanel>
+
+                    <StackPanel Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="3" Spacing="2">
+                      <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Text="{Binding Loc[Poses.Rotation]}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
+                        <TextBlock Grid.Column="1" Text="{Binding MouthRotationDegrees, StringFormat='{}{0:F0}°'}" FontSize="12" Foreground="{DynamicResource TextPrimaryBrush}" />
+                      </Grid>
+                      <Slider Minimum="-45" Maximum="45" Value="{Binding MouthRotationDegrees}" />
+                    </StackPanel>
+                  </Grid>
+                </StackPanel>
+              </Border>
+
+              <!-- Mouth Inheritance Table -->
+              <Border Classes="kroma-card">
+                <StackPanel Spacing="10">
+                  <StackPanel Spacing="2">
+                    <TextBlock Text="{Binding Loc[Poses.MouthInheritanceTitle]}"
+                               Foreground="{DynamicResource TextPrimaryBrush}"
+                               FontSize="15"
+                               FontWeight="Bold" />
+                    <TextBlock Text="{Binding Loc[Poses.MouthInheritanceHint]}"
+                               Foreground="{DynamicResource TextSecondaryBrush}"
+                               TextWrapping="Wrap"
+                               FontSize="12" />
+                  </StackPanel>
+
+                  <ItemsControl ItemsSource="{Binding MouthSlots}">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="vm:MouthSlotViewModel">
+                        <Border Background="{DynamicResource BgSurfaceElevatedBrush}"
+                                BorderBrush="{DynamicResource BorderBrushSubtle}"
+                                BorderThickness="1"
+                                CornerRadius="8"
+                                Padding="10,8"
+                                Margin="0,0,0,6">
+                          <Grid ColumnDefinitions="108,8,*,8,Auto,4,Auto,6,Auto,6,Auto">
+                            <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                              <TextBlock Text="{Binding PhonemeName}"
+                                         Foreground="{DynamicResource TextPrimaryBrush}"
+                                         FontWeight="Bold"
+                                         FontSize="13" />
+                              <TextBlock Text="{Binding SourceBadge}"
+                                         Foreground="{DynamicResource TextSecondaryBrush}"
+                                         FontSize="11" />
+                            </StackPanel>
+
+                            <TextBlock Grid.Column="2"
+                                       Text="{Binding FileNameSummary}"
+                                       Foreground="{DynamicResource TextMutedBrush}"
+                                       FontSize="11"
+                                       VerticalAlignment="Center"
+                                       TextTrimming="CharacterEllipsis" />
+
+                            <Button Grid.Column="4"
+                                    Classes="kroma-secondary"
+                                    Padding="10,5"
+                                    FontSize="11"
+                                    Content="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Loc[Poses.SetBaseBtn]}"
+                                    Tag="{Binding PhonemeId}"
+                                    Click="OnAssignBaseMouthClick" />
+
+                            <Button Grid.Column="6"
+                                    Classes="kroma-secondary"
+                                    Padding="7,5"
+                                    FontSize="11"
+                                    IsVisible="{Binding HasBase}"
+                                    ToolTip.Tip="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Loc[Poses.ClearBaseTooltip]}"
+                                    Content="✕"
+                                    Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).ClearBaseMouthCommand}"
+                                    CommandParameter="{Binding PhonemeId}" />
+
+                            <Button Grid.Column="8"
+                                    Classes="kroma-secondary"
+                                    Padding="10,5"
+                                    FontSize="11"
+                                    Content="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Loc[Poses.SetOverrideBtn]}"
+                                    Tag="{Binding PhonemeId}"
+                                    Click="OnAssignPoseMouthOverrideClick" />
+
+                            <Button Grid.Column="10"
+                                    Classes="kroma-secondary"
+                                    Padding="8,5"
+                                    FontSize="11"
+                                    IsVisible="{Binding HasOverride}"
+                                    Content="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Loc[Poses.ClearOverrideBtn]}"
+                                    Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).ClearPoseMouthOverrideCommand}"
+                                    CommandParameter="{Binding PhonemeId}" />
+                          </Grid>
+                        </Border>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </StackPanel>
+              </Border>
+            </StackPanel>
+          </Grid>
+        </ScrollViewer>
+      </TabItem>
+
+      <!-- TAB 3: DANGLING ACCESSORIES (2D PHYSICS) -->
+      <TabItem Header="{Binding Loc[Nav.Dangling]}">
+        <ScrollViewer Padding="12,0,4,0">
+          <Grid ColumnDefinitions="0.9*,16,1.2*">
+            <!-- Left Column: List + 1-Click Add + Test Shake -->
+            <Border Grid.Column="0" Classes="kroma-card" VerticalAlignment="Top">
+              <StackPanel Spacing="12">
+                <StackPanel Spacing="4">
+                  <TextBlock Text="{Binding Loc[Dangling.SectionTitle]}"
+                             Foreground="{DynamicResource TextPrimaryBrush}"
+                             FontSize="16"
+                             FontWeight="Bold" />
+                  <TextBlock Text="{Binding Loc[Dangling.SectionDesc]}"
+                             Foreground="{DynamicResource TextSecondaryBrush}"
+                             TextWrapping="Wrap"
+                             FontSize="12" />
+                </StackPanel>
+
+                <WrapPanel Orientation="Horizontal">
+                  <Button Classes="kroma-primary"
+                          Margin="0,0,8,8"
+                          Content="{Binding Loc[Dangling.AddBtn]}"
+                          Click="OnAddDanglingAccessoryClick" />
+                  <Button Classes="kroma-secondary"
+                          Margin="0,0,8,8"
+                          IsEnabled="{Binding HasSelectedDanglingAccessory}"
+                          Content="{Binding Loc[Dangling.TestShakeBtn]}"
+                          Command="{Binding TestShakeDanglingCommand}" />
+                </WrapPanel>
+
+                <Border Background="{DynamicResource BgSurfaceElevatedBrush}"
+                        CornerRadius="8"
+                        Padding="12"
+                        IsVisible="{Binding HasNoDanglingAccessories}">
+                  <TextBlock Text="{Binding Loc[Dangling.EmptyHint]}"
+                             Foreground="{DynamicResource TextMutedBrush}"
+                             TextWrapping="Wrap"
+                             FontSize="12" />
+                </Border>
+
+                <ItemsControl ItemsSource="{Binding DanglingAccessories}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:DanglingAccessoryItemViewModel">
+                      <Button Classes="kroma-secondary"
+                              HorizontalAlignment="Stretch"
+                              HorizontalContentAlignment="Stretch"
+                              Margin="0,0,0,6"
+                              Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).SelectDanglingAccessoryCommand}"
+                              CommandParameter="{Binding Id}">
+                        <Grid ColumnDefinitions="*,Auto">
+                          <TextBlock Text="{Binding Name}"
+                                     Foreground="{DynamicResource TextPrimaryBrush}"
+                                     FontWeight="SemiBold"
+                                     VerticalAlignment="Center" />
+                          <CheckBox Grid.Column="1"
+                                    IsChecked="{Binding Enabled}"
+                                    VerticalAlignment="Center" />
+                        </Grid>
+                      </Button>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <Button Classes="kroma-secondary"
+                        IsVisible="{Binding HasSelectedDanglingAccessory}"
+                        Content="{Binding Loc[Dangling.DeleteBtn]}"
+                        Command="{Binding DeleteSelectedDanglingAccessoryCommand}"
+                        HorizontalAlignment="Left" />
+              </StackPanel>
+            </Border>
+
+            <!-- Right Column: Beginner-Friendly Selected Accessory Editor -->
+            <Border Grid.Column="2"
+                    Classes="kroma-card"
+                    IsVisible="{Binding HasSelectedDanglingAccessory}"
+                    VerticalAlignment="Top">
+              <StackPanel Spacing="14" DataContext="{Binding SelectedDanglingAccessory}" x:DataType="vm:DanglingAccessoryItemViewModel">
+                <StackPanel Spacing="4">
+                  <TextBlock Text="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Loc[Dangling.NameLabel]}"
+                             Foreground="{DynamicResource TextSecondaryBrush}"
+                             FontSize="12" />
+                  <TextBox Text="{Binding Name}" />
+                </StackPanel>
+
+                <!-- Step 1: One-Click Presets -->
+                <StackPanel Spacing="6">
+                  <TextBlock Text="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Loc[Dangling.PresetsTitle]}"
+                             Foreground="{DynamicResource TextPrimaryBrush}"
+                             FontWeight="Bold"
+                             FontSize="13" />
+                  <WrapPanel Orientation="Horizontal">
+                    <Button Classes="kroma-secondary" Margin="0,0,8,8"
+                            Content="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Loc[Dangling.PresetEarring]}"
+                            Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).ApplyDanglingPresetCommand}"
+                            CommandParameter="EarringJewelry" />
+                    <Button Classes="kroma-secondary" Margin="0,0,8,8"
+                            Content="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Loc[Dangling.PresetHair]}"
+                            Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).ApplyDanglingPresetCommand}"
+                            CommandParameter="LongHair" />
+                    <Button Classes="kroma-secondary" Margin="0,0,8,8"
+                            Content="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Loc[Dangling.PresetScarf]}"
+                            Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).ApplyDanglingPresetCommand}"
+                            CommandParameter="ClothScarf" />
+                    <Button Classes="kroma-secondary" Margin="0,0,8,8"
+                            Content="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Loc[Dangling.PresetRigid]}"
+                            Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).ApplyDanglingPresetCommand}"
+                            CommandParameter="RigidAccessory" />
+                  </WrapPanel>
+                </StackPanel>
+
+                <!-- Step 2: Material Behavior & Layer Order -->
+                <StackPanel Spacing="8">
+                  <TextBlock Text="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Loc[Dangling.BehaviorTitle]}"
+                             Foreground="{DynamicResource TextPrimaryBrush}"
+                             FontWeight="Bold"
+                             FontSize="13" />
+
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Loc[Dangling.ModeLabel]}"
+                               Foreground="{DynamicResource TextSecondaryBrush}"
+                               FontSize="12" />
+                    <ComboBox SelectedIndex="{Binding PhysicsModeIndex}" HorizontalAlignment="Stretch">
+                      <ComboBoxItem Content="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Loc[Dangling.ModeSolid]}" />
+                      <ComboBoxItem Content="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Loc[Dangling.ModeCloth]}" />
+                    </ComboBox>
+                  </StackPanel>
+
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Loc[Dangling.LayerLabel]}"
+                               Foreground="{DynamicResource TextSecondaryBrush}"
+                               FontSize="12" />
+                    <ComboBox SelectedIndex="{Binding LayerOrderIndex}" HorizontalAlignment="Stretch">
+                      <ComboBoxItem Content="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Loc[Dangling.LayerBehind]}" />
+                      <ComboBoxItem Content="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Loc[Dangling.LayerFront]}" />
+                    </ComboBox>
+                  </StackPanel>
+                </StackPanel>
+
+                <!-- Step 3: Anchor & Scale -->
+                <StackPanel Spacing="8">
+                  <TextBlock Text="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Loc[Dangling.PlacementTitle]}"
+                             Foreground="{DynamicResource TextPrimaryBrush}"
+                             FontWeight="Bold"
+                             FontSize="13" />
+                  <TextBlock Text="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Loc[Dangling.PlacementHint]}"
+                             Foreground="{DynamicResource TextMutedBrush}"
+                             TextWrapping="Wrap"
+                             FontSize="11" />
+
+                  <Grid ColumnDefinitions="*,12,*">
+                    <StackPanel Grid.Column="0" Spacing="2">
+                      <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Text="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Loc[Dangling.AnchorX]}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
+                        <TextBlock Grid.Column="1" Text="{Binding AnchorX, StringFormat='{}{0:F0} px'}" FontSize="12" Foreground="{DynamicResource TextPrimaryBrush}" />
+                      </Grid>
+                      <Slider Minimum="-220" Maximum="220" Value="{Binding AnchorX}" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" Spacing="2">
+                      <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Text="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Loc[Dangling.AnchorY]}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
+                        <TextBlock Grid.Column="1" Text="{Binding AnchorY, StringFormat='{}{0:F0} px'}" FontSize="12" Foreground="{DynamicResource TextPrimaryBrush}" />
+                      </Grid>
+                      <Slider Minimum="-220" Maximum="220" Value="{Binding AnchorY}" />
+                    </StackPanel>
+                  </Grid>
+
+                  <StackPanel Spacing="2">
+                    <Grid ColumnDefinitions="*,Auto">
+                      <TextBlock Text="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Loc[Dangling.Scale]}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
+                      <TextBlock Grid.Column="1" Text="{Binding Scale, StringFormat='{}{0:F2}x'}" FontSize="12" Foreground="{DynamicResource TextPrimaryBrush}" />
+                    </Grid>
+                    <Slider Minimum="0.2" Maximum="3.0" Value="{Binding Scale}" />
+                  </StackPanel>
+                </StackPanel>
+
+                <!-- Optional Collapsible Advanced Physics -->
+                <Expander Header="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Loc[Dangling.AdvancedTitle]}"
+                          IsExpanded="False"
+                          HorizontalAlignment="Stretch">
+                  <StackPanel Spacing="8" Margin="0,8,0,0">
+                    <StackPanel Spacing="2">
+                      <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Text="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Loc[Dangling.Gravity]}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
+                        <TextBlock Grid.Column="1" Text="{Binding Gravity, StringFormat='{}{0:F0}'}" FontSize="12" Foreground="{DynamicResource TextPrimaryBrush}" />
+                      </Grid>
+                      <Slider Minimum="200" Maximum="2200" Value="{Binding Gravity}" />
+                    </StackPanel>
+
+                    <StackPanel Spacing="2">
+                      <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Text="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Loc[Dangling.Stiffness]}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
+                        <TextBlock Grid.Column="1" Text="{Binding Stiffness, StringFormat='{}{0:F0}'}" FontSize="12" Foreground="{DynamicResource TextPrimaryBrush}" />
+                      </Grid>
+                      <Slider Minimum="4" Maximum="60" Value="{Binding Stiffness}" />
+                    </StackPanel>
+
+                    <StackPanel Spacing="2">
+                      <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Text="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Loc[Dangling.Damping]}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
+                        <TextBlock Grid.Column="1" Text="{Binding Damping, StringFormat='{}{0:F2}'}" FontSize="12" Foreground="{DynamicResource TextPrimaryBrush}" />
+                      </Grid>
+                      <Slider Minimum="0.70" Maximum="0.99" Value="{Binding Damping}" />
+                    </StackPanel>
+
+                    <StackPanel Spacing="2">
+                      <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Text="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Loc[Dangling.Breeze]}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
+                        <TextBlock Grid.Column="1" Text="{Binding BreezeStrength, StringFormat='{}{0:F2}'}" FontSize="12" Foreground="{DynamicResource TextPrimaryBrush}" />
+                      </Grid>
+                      <Slider Minimum="0.0" Maximum="1.0" Value="{Binding BreezeStrength}" />
+                    </StackPanel>
+
+                    <StackPanel Spacing="2" IsVisible="{Binding IsClothMode}">
+                      <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Text="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Loc[Dangling.Segments]}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
+                        <TextBlock Grid.Column="1" Text="{Binding SegmentCount}" FontSize="12" Foreground="{DynamicResource TextPrimaryBrush}" />
+                      </Grid>
+                      <Slider Minimum="3" Maximum="10" Value="{Binding SegmentCount}" />
+                    </StackPanel>
+                  </StackPanel>
+                </Expander>
+              </StackPanel>
+            </Border>
+          </Grid>
+        </ScrollViewer>
+      </TabItem>
+
+      <!-- TAB 4: SETTINGS -->
+      <TabItem Header="{Binding Loc[Nav.Settings]}">
+        <ScrollViewer Padding="12,0,4,0">
+          <Border Classes="kroma-card">
+            <StackPanel Spacing="18" MaxWidth="640" HorizontalAlignment="Left">
+              <StackPanel Spacing="4">
+                <TextBlock Text="{Binding Loc[Settings.SectionTitle]}"
+                           Foreground="{DynamicResource TextPrimaryBrush}"
+                           FontSize="17"
+                           FontWeight="Bold" />
+                <TextBlock Text="{Binding Loc[Settings.SectionDesc]}"
+                           Foreground="{DynamicResource TextSecondaryBrush}"
+                           TextWrapping="Wrap"
+                           FontSize="13" />
+              </StackPanel>
+
+              <!-- Theme Selection -->
+              <StackPanel Spacing="6">
+                <TextBlock Text="{Binding Loc[Settings.Appearance]}"
+                           Foreground="{DynamicResource TextPrimaryBrush}"
+                           FontWeight="Bold"
+                           FontSize="14" />
+                <TextBlock Text="{Binding Loc[Settings.ThemeLabel]}"
+                           Foreground="{DynamicResource TextSecondaryBrush}"
+                           FontSize="12" />
+                <ComboBox SelectedIndex="{Binding SelectedThemeIndex}" HorizontalAlignment="Stretch">
+                  <ComboBoxItem Content="{Binding Loc[Settings.ThemeDark]}" />
+                  <ComboBoxItem Content="{Binding Loc[Settings.ThemeLight]}" />
+                  <ComboBoxItem Content="{Binding Loc[Settings.ThemeSystem]}" />
+                </ComboBox>
+              </StackPanel>
+
+              <!-- Language Selection -->
+              <StackPanel Spacing="6">
+                <TextBlock Text="{Binding Loc[Settings.LanguageSection]}"
+                           Foreground="{DynamicResource TextPrimaryBrush}"
+                           FontWeight="Bold"
+                           FontSize="14" />
+                <TextBlock Text="{Binding Loc[Settings.LanguageLabel]}"
+                           Foreground="{DynamicResource TextSecondaryBrush}"
+                           FontSize="12" />
+                <ComboBox SelectedIndex="{Binding SelectedLanguageIndex}" HorizontalAlignment="Stretch">
+                  <ComboBoxItem Content="{Binding Loc[Settings.LanguageAuto]}" />
+                  <ComboBoxItem Content="{Binding Loc[Settings.LanguageSpanish]}" />
+                  <ComboBoxItem Content="{Binding Loc[Settings.LanguageEnglish]}" />
+                </ComboBox>
+                <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,4,0,0">
+                  <TextBlock Text="{Binding Loc[Settings.DetectedLanguage]}"
+                             Foreground="{DynamicResource TextMutedBrush}"
+                             FontSize="12" />
+                  <TextBlock Text="{Binding ActiveLanguageDisplay}"
+                             Foreground="{DynamicResource KromaSuccessBrush}"
+                             FontWeight="SemiBold"
+                             FontSize="12" />
+                </StackPanel>
+              </StackPanel>
+
+              <!-- Config File Path -->
+              <StackPanel Spacing="4">
+                <TextBlock Text="{Binding Loc[Settings.ConfigPath]}"
+                           Foreground="{DynamicResource TextMutedBrush}"
+                           FontSize="12" />
+                <Border Background="{DynamicResource BgSurfaceElevatedBrush}"
+                        CornerRadius="6"
+                        Padding="10,6">
+                  <TextBlock Text="{Binding SettingsFilePath}"
+                             Foreground="{DynamicResource TextSecondaryBrush}"
+                             FontFamily="Consolas, Monospace"
+                             FontSize="12"
+                             TextWrapping="Wrap" />
+                </Border>
+              </StackPanel>
+
+              <Button Classes="kroma-secondary"
+                      Content="{Binding Loc[Settings.ResetButton]}"
+                      Command="{Binding ResetSettingsCommand}"
+                      HorizontalAlignment="Left" />
+            </StackPanel>
+          </Border>
+        </ScrollViewer>
+      </TabItem>
+    </TabControl>
+
+    <!-- Bottom Status Bar -->
+    <Border Grid.Row="2"
+            Background="{DynamicResource BgSurfaceBrush}"
+            BorderBrush="{DynamicResource BorderBrushSubtle}"
+            BorderThickness="0,1,0,0"
+            Padding="16,8">
+      <Grid ColumnDefinitions="*,Auto">
+        <TextBlock Text="{Binding StatusMessage}"
+                   Foreground="{DynamicResource TextSecondaryBrush}"
+                   FontSize="12"
+                   VerticalAlignment="Center" />
+        <TextBlock Grid.Column="1"
+                   Text="{Binding ActiveLanguageDisplay}"
+                   Foreground="{DynamicResource TextMutedBrush}"
+                   FontSize="12"
+                   VerticalAlignment="Center" />
+      </Grid>
+    </Border>
+  </Grid>
+</Window>

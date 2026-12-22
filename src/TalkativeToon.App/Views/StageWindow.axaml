@@ -1,0 +1,196 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:TalkativeToon.App.ViewModels"
+        xmlns:controls="using:TalkativeToon.App.Controls"
+        x:Class="TalkativeToon.App.Views.StageWindow"
+        x:DataType="vm:MainWindowViewModel"
+        Title="{Binding Loc[Stage.Title]}"
+        Width="640"
+        Height="640"
+        MinWidth="240"
+        MinHeight="240"
+        Topmost="{Binding StageAlwaysOnTop}"
+        Background="{Binding StageBackgroundBrush}"
+        TransparencyLevelHint="Transparent"
+        WindowStartupLocation="CenterScreen">
+
+  <Grid HorizontalAlignment="Stretch"
+        VerticalAlignment="Stretch"
+        Background="Transparent"
+        PointerPressed="OnStagePointerPressed"
+        PointerMoved="OnStagePointerMoved"
+        PointerReleased="OnStagePointerReleased"
+        PointerWheelChanged="OnStagePointerWheelChanged">
+    <!-- Parent Avatar Container: scales & moves Body + child Mouth Layer together -->
+    <Grid HorizontalAlignment="Center"
+          VerticalAlignment="Center"
+          Width="360"
+          Height="380"
+          RenderTransformOrigin="50%,50%">
+      <Grid.RenderTransform>
+        <TransformGroup>
+          <ScaleTransform ScaleX="{Binding EffectiveStageScaleX}" ScaleY="{Binding EffectiveStageScaleY}" />
+          <TranslateTransform X="{Binding StageAvatarOffsetX}" Y="{Binding EffectiveStageOffsetY}" />
+        </TransformGroup>
+      </Grid.RenderTransform>
+
+      <!-- LAYER 0: Dangling Accessories BEHIND Body (Back hair, cape, tail) -->
+      <ItemsControl ItemsSource="{Binding DanglingAccessories}">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate>
+            <Grid />
+          </ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:DanglingAccessoryItemViewModel">
+            <Grid IsVisible="{Binding IsBehindBody}"
+                  HorizontalAlignment="Center"
+                  VerticalAlignment="Center">
+              <Grid IsVisible="{Binding Enabled}"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center">
+                <Grid.RenderTransform>
+                  <TransformGroup>
+                    <ScaleTransform ScaleX="{Binding Scale}" ScaleY="{Binding Scale}" />
+                    <TranslateTransform X="{Binding AnchorX}" Y="{Binding AnchorY}" />
+                  </TransformGroup>
+                </Grid.RenderTransform>
+
+                <!-- Solid Mode: rigid pendulum rotation around top-center anchor -->
+                <Image Source="{Binding SolidBitmap}"
+                       Width="{Binding SolidDisplayWidth}"
+                       Height="{Binding SolidDisplayHeight}"
+                       Stretch="Uniform"
+                       IsVisible="{Binding IsSolidMode}"
+                       RenderTransformOrigin="50%,0%">
+                  <Image.RenderTransform>
+                    <RotateTransform Angle="{Binding CurrentAngleDegrees}" />
+                  </Image.RenderTransform>
+                </Image>
+
+                <!-- Cloth Mode: Verlet chain SkiaSharp mesh -->
+                <Image Source="{Binding ClothBitmap}"
+                       Stretch="None"
+                       IsVisible="{Binding IsClothMode}" />
+              </Grid>
+            </Grid>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+
+      <!-- LAYER 1: Custom Animated/Static Body -->
+      <Image Source="{Binding CurrentBodyBitmap}"
+             Stretch="Uniform"
+             IsVisible="{Binding HasCustomBody}"
+             HorizontalAlignment="Center"
+             VerticalAlignment="Center" />
+
+      <!-- LAYER 1 (Fallback): Built-in Kroma Lab Default Avatar Body -->
+      <Border Width="240"
+              Height="260"
+              CornerRadius="120,120,76,76"
+              Background="#1B3B6F"
+              BorderBrush="#1C7293"
+              BorderThickness="4"
+              IsVisible="{Binding !HasCustomBody}"
+              VerticalAlignment="Center"
+              HorizontalAlignment="Center">
+        <Grid>
+          <!-- Open Eyes -->
+          <Grid IsVisible="{Binding !IsBlinking}">
+            <StackPanel Orientation="Horizontal"
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Top"
+                        Margin="0,78,0,0"
+                        Spacing="56">
+              <Ellipse Width="26" Height="32" Fill="#FFFFFF" />
+              <Ellipse Width="26" Height="32" Fill="#FFFFFF" />
+            </StackPanel>
+            <StackPanel Orientation="Horizontal"
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Top"
+                        Margin="4,86,0,0"
+                        Spacing="56">
+              <Ellipse Width="12" Height="14" Fill="#0D1224" />
+              <Ellipse Width="12" Height="14" Fill="#0D1224" />
+            </StackPanel>
+          </Grid>
+          <!-- Closed Eyes (Blink) -->
+          <StackPanel Orientation="Horizontal"
+                      HorizontalAlignment="Center"
+                      VerticalAlignment="Top"
+                      Margin="0,94,0,0"
+                      Spacing="52"
+                      IsVisible="{Binding IsBlinking}">
+            <Border Width="30" Height="5" CornerRadius="3" Background="#FFFFFF" />
+            <Border Width="30" Height="5" CornerRadius="3" Background="#FFFFFF" />
+          </StackPanel>
+        </Grid>
+      </Border>
+
+      <!-- LAYER 2: Child Mouth Layer (inherits parent avatar scale/position + applies local per-pose transform) -->
+      <Grid HorizontalAlignment="Center"
+            VerticalAlignment="Center"
+            RenderTransformOrigin="50%,50%">
+        <Grid.RenderTransform>
+          <TransformGroup>
+            <ScaleTransform ScaleX="{Binding MouthScaleX}" ScaleY="{Binding MouthScaleY}" />
+            <RotateTransform Angle="{Binding MouthRotationDegrees}" />
+            <TranslateTransform X="{Binding MouthOffsetX}" Y="{Binding MouthOffsetY}" />
+          </TransformGroup>
+        </Grid.RenderTransform>
+
+        <Image Source="{Binding CurrentMouthBitmap}"
+               Stretch="Uniform"
+               Width="120"
+               Height="78"
+               IsVisible="{Binding HasCustomMouth}" />
+
+        <controls:DefaultMouthView Phoneme="{Binding ActivePreviewPhoneme}"
+                                   IsVisible="{Binding !HasCustomMouth}" />
+      </Grid>
+
+      <!-- LAYER 3: Dangling Accessories IN FRONT OF Body (Earrings, bangs, scarf, necklace) -->
+      <ItemsControl ItemsSource="{Binding DanglingAccessories}">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate>
+            <Grid />
+          </ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:DanglingAccessoryItemViewModel">
+            <Grid IsVisible="{Binding IsInFrontOfBody}"
+                  HorizontalAlignment="Center"
+                  VerticalAlignment="Center">
+              <Grid IsVisible="{Binding Enabled}"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center">
+                <Grid.RenderTransform>
+                  <TransformGroup>
+                    <ScaleTransform ScaleX="{Binding Scale}" ScaleY="{Binding Scale}" />
+                    <TranslateTransform X="{Binding AnchorX}" Y="{Binding AnchorY}" />
+                  </TransformGroup>
+                </Grid.RenderTransform>
+
+                <Image Source="{Binding SolidBitmap}"
+                       Width="{Binding SolidDisplayWidth}"
+                       Height="{Binding SolidDisplayHeight}"
+                       Stretch="Uniform"
+                       IsVisible="{Binding IsSolidMode}"
+                       RenderTransformOrigin="50%,0%">
+                  <Image.RenderTransform>
+                    <RotateTransform Angle="{Binding CurrentAngleDegrees}" />
+                  </Image.RenderTransform>
+                </Image>
+
+                <Image Source="{Binding ClothBitmap}"
+                       Stretch="None"
+                       IsVisible="{Binding IsClothMode}" />
+              </Grid>
+            </Grid>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </Grid>
+  </Grid>
+</Window>
