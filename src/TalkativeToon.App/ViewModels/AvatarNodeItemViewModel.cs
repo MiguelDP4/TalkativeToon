@@ -17,6 +17,9 @@ public sealed partial class PaletteColorItemViewModel : ObservableObject
     [ObservableProperty]
     private bool _isSelected;
 
+    [ObservableProperty]
+    private bool _isExpanded = true;
+
     public IBrush ColorBrush => Color.TryParse(Hex, out var c)
         ? new SolidColorBrush(c)
         : new SolidColorBrush(Color.Parse(AvatarNode.DefaultColorHex));
@@ -45,6 +48,9 @@ public sealed partial class SceneTreeEntryViewModel : ObservableObject
     public AvatarNodeItemViewModel? Node { get; }
     public string NodeId => Node?.Id ?? "__mouth__";
     public int Depth { get; }
+    public bool HasChildren { get; }
+    public bool IsExpanded => Node?.IsExpanded ?? true;
+    public string ExpandToggleIcon => IsExpanded ? "▾" : "▸";
     public Thickness TreeIndent => new((Depth + 1) * 14, 0, 0, 0);
     public string TypeIcon => IsMouth ? "👄" : Node!.TypeIcon;
     public IBrush ColorTagBrush => IsMouth ? MouthColorBrush : Node!.ColorTagBrush;
@@ -52,8 +58,18 @@ public sealed partial class SceneTreeEntryViewModel : ObservableObject
     public string ZIndexLabel => $"Z: {ZIndex}";
     public string Name => IsMouth ? _mouthLabel : Node!.Name;
     public bool ShowEyeButton => !IsMouth;
+    public bool CanDrag => !IsMouth;
     public string EyeLabel => Node?.EyeLabel ?? "👁";
     public double RowOpacity => Node?.RowOpacity ?? 1.0;
+
+    [ObservableProperty]
+    private bool _isDropAbove;
+
+    [ObservableProperty]
+    private bool _isDropInside;
+
+    [ObservableProperty]
+    private bool _isDropBelow;
 
     private readonly string _mouthLabel;
 
@@ -62,14 +78,16 @@ public sealed partial class SceneTreeEntryViewModel : ObservableObject
         IsMouth = true;
         _mouthLabel = mouthLabel;
         Depth = 0;
+        HasChildren = false;
     }
 
-    public SceneTreeEntryViewModel(AvatarNodeItemViewModel node, int depth)
+    public SceneTreeEntryViewModel(AvatarNodeItemViewModel node, int depth, bool hasChildren)
     {
         IsMouth = false;
         _mouthLabel = string.Empty;
         Node = node;
         Depth = depth;
+        HasChildren = hasChildren;
         node.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName is nameof(AvatarNodeItemViewModel.Name))
@@ -83,12 +101,24 @@ public sealed partial class SceneTreeEntryViewModel : ObservableObject
                 OnPropertyChanged(nameof(ColorTagBrush));
             else if (e.PropertyName is nameof(AvatarNodeItemViewModel.TypeIcon) or nameof(AvatarNodeItemViewModel.NodeType))
                 OnPropertyChanged(nameof(TypeIcon));
+            else if (e.PropertyName is nameof(AvatarNodeItemViewModel.IsExpanded))
+            {
+                OnPropertyChanged(nameof(IsExpanded));
+                OnPropertyChanged(nameof(ExpandToggleIcon));
+            }
             else if (e.PropertyName is nameof(AvatarNodeItemViewModel.IsVisible) or nameof(AvatarNodeItemViewModel.EyeLabel) or nameof(AvatarNodeItemViewModel.RowOpacity))
             {
                 OnPropertyChanged(nameof(EyeLabel));
                 OnPropertyChanged(nameof(RowOpacity));
             }
         };
+    }
+
+    public void ClearDropIndicators()
+    {
+        IsDropAbove = false;
+        IsDropInside = false;
+        IsDropBelow = false;
     }
 }
 
@@ -111,6 +141,9 @@ public sealed partial class AvatarNodeItemViewModel : ObservableObject, IDisposa
 
     [ObservableProperty]
     private bool _isSelected;
+
+    [ObservableProperty]
+    private bool _isExpanded = true;
 
     [ObservableProperty]
     private string _name;

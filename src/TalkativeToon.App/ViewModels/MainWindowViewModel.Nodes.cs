@@ -15,9 +15,17 @@ public enum EditorSelectionKind
     Node = 2
 }
 
+public enum TreeDropPosition
+{
+    Above = 0,
+    Inside = 1,
+    Below = 2
+}
+
 public sealed partial class MainWindowViewModel
 {
     private readonly NodeTreePhysicsEngine _nodePhysicsEngine = new();
+    private readonly HashSet<string> _collapsedNodeIds = new(StringComparer.OrdinalIgnoreCase);
     private bool _isSyncingColorPicker;
     private string? _editingPaletteHex;
 
@@ -26,6 +34,20 @@ public sealed partial class MainWindowViewModel
     public ObservableCollection<AvatarNodeItemViewModel> RenderOrderedNodes { get; } = new();
     public ObservableCollection<PaletteColorItemViewModel> NodeColorPalette { get; } = new();
     public ObservableCollection<ParentNodeOption> AvailableParentOptions { get; } = new();
+
+    [ObservableProperty]
+    private bool _isBodyExpanded = true;
+
+    [ObservableProperty]
+    private bool _isBodyDropInside;
+
+    public string BodyExpandIcon => IsBodyExpanded ? "▾" : "▸";
+
+    partial void OnIsBodyExpandedChanged(bool value)
+    {
+        OnPropertyChanged(nameof(BodyExpandIcon));
+        RebuildSceneTreeEntries();
+    }
 
     [ObservableProperty]
     private EditorSelectionKind _editorSelection = EditorSelectionKind.Body;
@@ -147,6 +169,7 @@ public sealed partial class MainWindowViewModel
                 return;
 
             var vm = new AvatarNodeItemViewModel(node, depth);
+            vm.IsExpanded = !_collapsedNodeIds.Contains(node.Id);
             vm.OnlyInActivePose = node.VisiblePoseIds.Count > 0;
             vm.PropertyChanged += OnAvatarNodeItemPropertyChanged;
             AvatarNodes.Add(vm);
@@ -205,6 +228,13 @@ public sealed partial class MainWindowViewModel
             }
         }
 
+        // Render order: ascending ZIndex (back-most drawn first, front-most drawn on top)
+        foreach (var node in AvatarNodes.OrderBy(n => n.ZIndex))
+            RenderOrderedNodes.Add(node);
+
+        if (!IsBodyExpanded)
+            return;
+
         // Order top-level children of Body (Mouth at Z=10 + root nodes) by ZIndex descending (front-most at top)
         var topLevelItems = new List<(int Z, bool IsMouth, AvatarNodeItemViewModel? Node)>
         {
@@ -219,10 +249,11 @@ public sealed partial class MainWindowViewModel
             if (!visited.Add(node.Id))
                 return;
 
-            SceneTreeEntries.Add(new SceneTreeEntryViewModel(node, depth));
-            if (childrenMap.TryGetValue(node.Id, out var kids))
+            bool hasKids = childrenMap.TryGetValue(node.Id, out var kids) && kids.Count > 0;
+            SceneTreeEntries.Add(new SceneTreeEntryViewModel(node, depth, hasKids));
+            if (hasKids && node.IsExpanded)
             {
-                foreach (var kid in kids.OrderByDescending(k => k.ZIndex))
+                foreach (var kid in kids!.OrderByDescending(k => k.ZIndex))
                     AddSubtreeDesc(kid, depth + 1);
             }
         }
@@ -234,10 +265,6 @@ public sealed partial class MainWindowViewModel
             else if (item.Node is not null)
                 AddSubtreeDesc(item.Node, 0);
         }
-
-        // Render order: ascending ZIndex (back-most drawn first, front-most drawn on top)
-        foreach (var node in AvatarNodes.OrderBy(n => n.ZIndex))
-            RenderOrderedNodes.Add(node);
     }
 
     private void RebuildParentOptions()
@@ -325,7 +352,8 @@ public sealed partial class MainWindowViewModel
             or nameof(AvatarNodeItemViewModel.WorldRotationDegrees)
             or nameof(AvatarNodeItemViewModel.ClothBitmap)
             or nameof(AvatarNodeItemViewModel.Bitmap)
-            or nameof(AvatarNodeItemViewModel.IsSelected))
+            or nameof(AvatarNodeItemViewModel.IsSelected)
+            or nameof(AvatarNodeItemViewModel.IsExpanded))
         {
             return;
         }
@@ -402,6 +430,219 @@ public sealed partial class MainWindowViewModel
     {
         SelectedNode = null;
         EditorSelection = EditorSelectionKind.Mouth;
+    }
+
+    [RelayCommand]
+    private void ToggleBodyExpanded()
+    {
+        IsBodyExpanded = !IsBodyExpanded;
+    }
+
+    [RelayCommand]
+    private void ToggleNodeExpanded(string nodeId)
+    {
+        var found = AvatarNodes.FirstOrDefault(n => string.Equals(n.Id, nodeId, StringComparison.OrdinalIgnoreCase));
+        if (found is null)
+            return;
+
+        found.IsExpanded = !found.IsExpanded;
+        if (found.IsExpanded)
+            _collapsedNodeIds.Remove(found.Id);
+        else
+            _collapsedNodeIds.Add(found.Id);
+
+        RebuildSceneTreeEntries();
+    }
+
+    public void ClearAllTreeDropIndicators()
+    {
+        IsBodyDropInside = false;
+        foreach (var entry in SceneTreeEntries)
+            entry.ClearDropIndicators();
+    }
+
+    /// <summary>
+    /// Reorders a dragged node relative to a target tree entry (Body, Mouth, or another AvatarNode),
+    /// automatically updating its ParentNodeId and recalculating its ZIndex to match the new position.
+    /// </summary>
+    public bool ReorderNodeRelativeTo(string draggedNodeId, string targetNodeId, TreeDropPosition position)
+    {
+        ClearAllTreeDropIndicators();
+
+        if (string.IsNullOrWhiteSpace(draggedNodeId) || string.IsNullOrWhiteSpace(targetNodeId))
+            return false;
+
+        if (string.Equals(draggedNodeId, targetNodeId, StringComparison.OrdinalIgnoreCase))
+            return false;
+
+        var dragged = _avatarProfile.Nodes.FirstOrDefault(n =>
+            string.Equals(n.Id, draggedNodeId, StringComparison.OrdinalIgnoreCase));
+        if (dragged is null)
+            return false;
+
+        // Dropping onto Body (Root): attach as direct child of Body
+        if (string.Equals(targetNodeId, "__body__", StringComparison.OrdinalIgnoreCase))
+        {
+            dragged.ParentNodeId = null;
+            IsBodyExpanded = true;
+            SaveAvatarProfile();
+            RebuildAvatarNodes();
+            SelectNode(dragged.Id);
+            return true;
+        }
+
+        bool targetIsMouth = string.Equals(targetNodeId, "__mouth__", StringComparison.OrdinalIgnoreCase);
+        AvatarNode? targetNode = targetIsMouth
+            ? null
+            : _avatarProfile.Nodes.FirstOrDefault(n => string.Equals(n.Id, targetNodeId, StringComparison.OrdinalIgnoreCase));
+
+        if (!targetIsMouth && targetNode is null)
+            return false;
+
+        // Dropping INSIDE a target node makes dragged a child of targetNode (any node can be a branch!)
+        if (position == TreeDropPosition.Inside && !targetIsMouth && targetNode is not null)
+        {
+            if (AvatarProfileMigrator.WouldCreateCycle(_avatarProfile.Nodes, dragged.Id, targetNode.Id))
+                return false;
+
+            dragged.ParentNodeId = targetNode.Id;
+            _collapsedNodeIds.Remove(targetNode.Id);
+
+            var existingChildren = _avatarProfile.Nodes
+                .Where(n => !string.Equals(n.Id, dragged.Id, StringComparison.OrdinalIgnoreCase)
+                            && string.Equals(n.ParentNodeId, targetNode.Id, StringComparison.OrdinalIgnoreCase))
+                .ToList();
+
+            dragged.ZIndex = existingChildren.Count > 0
+                ? Math.Clamp(existingChildren.Max(c => c.ZIndex) + 5, -100, 100)
+                : targetNode.ZIndex;
+
+            SaveAvatarProfile();
+            RebuildAvatarNodes();
+            SelectNode(dragged.Id);
+            return true;
+        }
+
+        // Dropping ABOVE or BELOW target: place dragged among target's siblings and auto-update ZIndex
+        string? newParentId = targetIsMouth ? null : targetNode!.ParentNodeId;
+        if (!string.IsNullOrWhiteSpace(newParentId) &&
+            AvatarProfileMigrator.WouldCreateCycle(_avatarProfile.Nodes, dragged.Id, newParentId))
+        {
+            return false;
+        }
+
+        dragged.ParentNodeId = newParentId;
+        if (!string.IsNullOrWhiteSpace(newParentId))
+            _collapsedNodeIds.Remove(newParentId);
+        else
+            IsBodyExpanded = true;
+
+        // Build current sibling list (excluding dragged), sorted Z descending (front-most at index 0)
+        var siblings = new List<(int Z, bool IsMouth, AvatarNode? Node)>();
+        if (string.IsNullOrWhiteSpace(newParentId))
+            siblings.Add((10, true, null));
+
+        foreach (var n in _avatarProfile.Nodes)
+        {
+            if (string.Equals(n.Id, dragged.Id, StringComparison.OrdinalIgnoreCase))
+                continue;
+
+            bool sameParent = string.IsNullOrWhiteSpace(newParentId)
+                ? string.IsNullOrWhiteSpace(n.ParentNodeId)
+                : string.Equals(n.ParentNodeId, newParentId, StringComparison.OrdinalIgnoreCase);
+
+            if (sameParent)
+                siblings.Add((n.ZIndex, false, n));
+        }
+
+        var ordered = siblings
+            .OrderByDescending(x => x.Z)
+            .ThenBy(x => x.IsMouth ? 0 : 1)
+            .ToList();
+
+        int targetIdx = ordered.FindIndex(x =>
+            targetIsMouth
+                ? x.IsMouth
+                : x.Node is not null && string.Equals(x.Node.Id, targetNode!.Id, StringComparison.OrdinalIgnoreCase));
+
+        if (targetIdx < 0)
+            return false;
+
+        int insertIdx = position == TreeDropPosition.Above ? targetIdx : targetIdx + 1;
+        ordered.Insert(insertIdx, (dragged.ZIndex, false, dragged));
+
+        // Compute new ZIndex for dragged strictly between upper (insertIdx - 1) and lower (insertIdx + 1)
+        int? upperZ = insertIdx > 0 ? ordered[insertIdx - 1].Z : null;
+        int? lowerZ = insertIdx < ordered.Count - 1 ? ordered[insertIdx + 1].Z : null;
+
+        if (upperZ.HasValue && lowerZ.HasValue)
+        {
+            if (upperZ.Value - lowerZ.Value >= 2)
+            {
+                dragged.ZIndex = Math.Clamp((upperZ.Value + lowerZ.Value) / 2, -100, 100);
+            }
+            else
+            {
+                // Re-space siblings cleanly around Mouth (Z=10) or descending with step 5
+                RespaceOrderedSiblings(ordered, hasMouthAnchor: string.IsNullOrWhiteSpace(newParentId));
+            }
+        }
+        else if (upperZ.HasValue)
+        {
+            // Placed at bottom (behind upperZ)
+            dragged.ZIndex = Math.Clamp(upperZ.Value - 5, -100, 100);
+        }
+        else if (lowerZ.HasValue)
+        {
+            // Placed at top (in front of lowerZ)
+            dragged.ZIndex = Math.Clamp(lowerZ.Value + 5, -100, 100);
+        }
+
+        SaveAvatarProfile();
+        RebuildAvatarNodes();
+        SelectNode(dragged.Id);
+        return true;
+    }
+
+    private static void RespaceOrderedSiblings(List<(int Z, bool IsMouth, AvatarNode? Node)> ordered, bool hasMouthAnchor)
+    {
+        if (hasMouthAnchor)
+        {
+            int mouthIdx = ordered.FindIndex(x => x.IsMouth);
+            if (mouthIdx >= 0)
+            {
+                // Above mouth: 15, 20, 25... going upward from mouthIdx - 1 to 0
+                int z = 15;
+                for (int i = mouthIdx - 1; i >= 0; i--)
+                {
+                    if (ordered[i].Node is not null)
+                    {
+                        ordered[i].Node!.ZIndex = Math.Clamp(z, -100, 100);
+                        z += 5;
+                    }
+                }
+
+                // Below mouth: 5, 0, -5, -10... going downward from mouthIdx + 1 to end
+                z = 5;
+                for (int i = mouthIdx + 1; i < ordered.Count; i++)
+                {
+                    if (ordered[i].Node is not null)
+                    {
+                        ordered[i].Node!.ZIndex = Math.Clamp(z, -100, 100);
+                        z -= 5;
+                    }
+                }
+
+                return;
+            }
+        }
+
+        int startZ = ordered.Max(x => x.Z);
+        for (int i = 0; i < ordered.Count; i++)
+        {
+            if (ordered[i].Node is not null)
+                ordered[i].Node!.ZIndex = Math.Clamp(startZ - i * 5, -100, 100);
+        }
     }
 
     [RelayCommand]

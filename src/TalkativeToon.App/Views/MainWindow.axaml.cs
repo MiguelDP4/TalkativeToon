@@ -6,6 +6,7 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using TalkativeToon.App.ViewModels;
 
 namespace TalkativeToon.App.Views;
@@ -21,12 +22,23 @@ public sealed partial class MainWindow : Window
     private bool _isDraggingEditor;
     private Point _lastDragPoint;
     private Point _lastEditorDragPoint;
+    private string? _pendingDragNodeId;
+    private Point _pendingDragStartPoint;
+    private bool _isTreeDragActive;
+    private const string TreeNodeDragFormat = "TalkativeToon.NodeId";
 
     public MainWindow()
     {
         InitializeComponent();
         DataContextChanged += OnDataContextChanged;
         Closing += OnMainWindowClosing;
+
+        AddHandler(PointerPressedEvent, OnTreeEntryPointerPressed, RoutingStrategies.Tunnel);
+        AddHandler(PointerMovedEvent, OnTreeEntryPointerMoved, RoutingStrategies.Tunnel);
+        AddHandler(PointerReleasedEvent, OnTreeEntryPointerReleased, RoutingStrategies.Tunnel);
+        AddHandler(DragDrop.DragOverEvent, OnTreeDragOver);
+        AddHandler(DragDrop.DragLeaveEvent, OnTreeDragLeave);
+        AddHandler(DragDrop.DropEvent, OnTreeDrop);
 
         _animationTimer = new DispatcherTimer
         {
@@ -366,6 +378,161 @@ public sealed partial class MainWindow : Window
         });
 
         return files.FirstOrDefault()?.TryGetLocalPath();
+    }
+
+    [ExcludeFromCodeCoverage]
+    private void OnTreeEntryPointerPressed(object? sender, PointerPressedEventArgs e)
+    {
+        var (_, _, entry) = ResolveTreeDropTarget(e.Source);
+        if (entry is not null &&
+            entry.CanDrag &&
+            e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
+        {
+            _pendingDragNodeId = entry.NodeId;
+            _pendingDragStartPoint = e.GetPosition(this);
+        }
+    }
+
+    [ExcludeFromCodeCoverage]
+    private async void OnTreeEntryPointerMoved(object? sender, PointerEventArgs e)
+    {
+        if (_isTreeDragActive || string.IsNullOrWhiteSpace(_pendingDragNodeId))
+            return;
+
+        if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
+        {
+            _pendingDragNodeId = null;
+            return;
+        }
+
+        var pos = e.GetPosition(this);
+        if (Math.Abs(pos.X - _pendingDragStartPoint.X) < 6 && Math.Abs(pos.Y - _pendingDragStartPoint.Y) < 6)
+            return;
+
+        var draggedId = _pendingDragNodeId;
+        _pendingDragNodeId = null;
+        _isTreeDragActive = true;
+
+        try
+        {
+            var data = new DataObject();
+            data.Set(TreeNodeDragFormat, draggedId);
+            await DragDrop.DoDragDrop(e, data, DragDropEffects.Move);
+        }
+        finally
+        {
+            _isTreeDragActive = false;
+            _viewModel?.ClearAllTreeDropIndicators();
+        }
+    }
+
+    [ExcludeFromCodeCoverage]
+    private void OnTreeEntryPointerReleased(object? sender, PointerReleasedEventArgs e)
+    {
+        _pendingDragNodeId = null;
+    }
+
+    [ExcludeFromCodeCoverage]
+    private static (Control? RowControl, string? TargetId, SceneTreeEntryViewModel? Entry) ResolveTreeDropTarget(object? source)
+    {
+        if (source is not Visual visual)
+            return (null, null, null);
+
+        foreach (var ancestor in visual.GetSelfAndVisualAncestors())
+        {
+            if (ancestor is Border border)
+            {
+                if (border.Tag is string tag && string.Equals(tag, "__body__", StringComparison.OrdinalIgnoreCase))
+                    return (border, "__body__", null);
+
+                if (border.DataContext is SceneTreeEntryViewModel entry && DragDrop.GetAllowDrop(border))
+                    return (border, entry.NodeId, entry);
+            }
+        }
+
+        return (null, null, null);
+    }
+
+    [ExcludeFromCodeCoverage]
+    private static TreeDropPosition ComputeDropPosition(Control rowControl, DragEventArgs e, bool targetIsMouth)
+    {
+        double h = Math.Max(1.0, rowControl.Bounds.Height);
+        double y = e.GetPosition(rowControl).Y;
+        double ratio = y / h;
+
+        if (targetIsMouth)
+            return ratio < 0.5 ? TreeDropPosition.Above : TreeDropPosition.Below;
+
+        if (ratio < 0.30)
+            return TreeDropPosition.Above;
+        if (ratio > 0.70)
+            return TreeDropPosition.Below;
+        return TreeDropPosition.Inside;
+    }
+
+    [ExcludeFromCodeCoverage]
+    private void OnTreeDragOver(object? sender, DragEventArgs e)
+    {
+        if (_viewModel is null || !e.Data.Contains(TreeNodeDragFormat))
+        {
+            e.DragEffects = DragDropEffects.None;
+            return;
+        }
+
+        var draggedId = e.Data.Get(TreeNodeDragFormat) as string;
+        var (rowControl, targetId, entry) = ResolveTreeDropTarget(e.Source);
+        _viewModel.ClearAllTreeDropIndicators();
+
+        if (rowControl is null || string.IsNullOrWhiteSpace(targetId) || string.IsNullOrWhiteSpace(draggedId) ||
+            string.Equals(draggedId, targetId, StringComparison.OrdinalIgnoreCase))
+        {
+            e.DragEffects = DragDropEffects.None;
+            return;
+        }
+
+        e.DragEffects = DragDropEffects.Move;
+        e.Handled = true;
+
+        if (string.Equals(targetId, "__body__", StringComparison.OrdinalIgnoreCase))
+        {
+            _viewModel.IsBodyDropInside = true;
+            return;
+        }
+
+        if (entry is not null)
+        {
+            var dropPos = ComputeDropPosition(rowControl, e, entry.IsMouth);
+            entry.IsDropAbove = dropPos == TreeDropPosition.Above;
+            entry.IsDropInside = dropPos == TreeDropPosition.Inside;
+            entry.IsDropBelow = dropPos == TreeDropPosition.Below;
+        }
+    }
+
+    [ExcludeFromCodeCoverage]
+    private void OnTreeDragLeave(object? sender, DragEventArgs e)
+    {
+        _viewModel?.ClearAllTreeDropIndicators();
+    }
+
+    [ExcludeFromCodeCoverage]
+    private void OnTreeDrop(object? sender, DragEventArgs e)
+    {
+        if (_viewModel is null || !e.Data.Contains(TreeNodeDragFormat))
+            return;
+
+        var draggedId = e.Data.Get(TreeNodeDragFormat) as string;
+        var (rowControl, targetId, entry) = ResolveTreeDropTarget(e.Source);
+        _viewModel.ClearAllTreeDropIndicators();
+
+        if (rowControl is null || string.IsNullOrWhiteSpace(targetId) || string.IsNullOrWhiteSpace(draggedId))
+            return;
+
+        var pos = string.Equals(targetId, "__body__", StringComparison.OrdinalIgnoreCase)
+            ? TreeDropPosition.Inside
+            : ComputeDropPosition(rowControl, e, entry?.IsMouth ?? false);
+
+        _viewModel.ReorderNodeRelativeTo(draggedId, targetId, pos);
+        e.Handled = true;
     }
 
     private void OnMainWindowClosing(object? sender, WindowClosingEventArgs e)

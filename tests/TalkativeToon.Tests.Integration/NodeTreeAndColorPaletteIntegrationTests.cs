@@ -407,6 +407,84 @@ public sealed class NodeTreeAndColorPaletteIntegrationTests : IDisposable
         vm.IsMouthSelected.Should().BeTrue();
     }
 
+    [AvaloniaFact]
+    public void TreeDragDrop_ShouldAutoUpdateZIndexSupportAnyNodeAsBranchAndExpandCollapse()
+    {
+        var aPng = SavePng("node_a.png", 40, 40, SKColors.CornflowerBlue);
+        var bPng = SavePng("node_b.png", 40, 40, SKColors.Gold);
+        var cPng = SavePng("node_c.png", 40, 40, SKColors.MediumSeaGreen);
+
+        using var vm = new MainWindowViewModel(
+            new JsonSettingsService(Path.Combine(_tempDir, "dnd_settings.json")),
+            new LocalizationService(LanguagePreference.Spanish),
+            new ThemeService(),
+            uiDispatcher: action => action(),
+            avatarProfileService: new JsonAvatarProfileService(Path.Combine(_tempDir, "dnd_avatars")),
+            mediaDecoder: new CompositeMediaDecoder(),
+            avatarPackageService: new ZipAvatarPackageService());
+
+        vm.AddImageNodeFile(aPng).Should().BeTrue();
+        var aId = vm.SelectedNode!.Id;
+        vm.SetNodeQuickZIndexCommand.Execute("-10");
+
+        vm.AddImageNodeFile(bPng).Should().BeTrue();
+        var bId = vm.SelectedNode!.Id;
+        vm.SetNodeQuickZIndexCommand.Execute("5");
+
+        vm.AddImageNodeFile(cPng).Should().BeTrue();
+        var cId = vm.SelectedNode!.Id;
+        vm.SetNodeQuickZIndexCommand.Execute("6");
+
+        // 1. Drag A (Z=-10) ABOVE Mouth (Z=10) -> Z automatically becomes > 10 and A moves to index 0!
+        vm.ReorderNodeRelativeTo(aId, "__mouth__", TreeDropPosition.Above).Should().BeTrue();
+        var aAfterAboveMouth = vm.AvatarNodes.First(n => n.Id == aId);
+        aAfterAboveMouth.ZIndex.Should().BeGreaterThan(10);
+        vm.SceneTreeEntries[0].NodeId.Should().Be(aId);
+        vm.RenderOrderedNodes[^1].Id.Should().Be(aId);
+
+        // 2. Drag A between C (6) and B (5) (adjacent Zs -> triggers clean respace!)
+        vm.ReorderNodeRelativeTo(aId, cId, TreeDropPosition.Below).Should().BeTrue();
+        var cZ = vm.AvatarNodes.First(n => n.Id == cId).ZIndex;
+        var aZ = vm.AvatarNodes.First(n => n.Id == aId).ZIndex;
+        var bZ = vm.AvatarNodes.First(n => n.Id == bId).ZIndex;
+        cZ.Should().BeGreaterThan(aZ);
+        aZ.Should().BeGreaterThan(bZ);
+
+        // 3. Any image node can be a branch! Drag B INSIDE C -> B becomes child of C
+        vm.ReorderNodeRelativeTo(bId, cId, TreeDropPosition.Inside).Should().BeTrue();
+        vm.AvatarNodes.First(n => n.Id == bId).ParentNodeId.Should().Be(cId);
+        var cEntry = vm.SceneTreeEntries.First(e => e.NodeId == cId);
+        cEntry.HasChildren.Should().BeTrue();
+        cEntry.IsExpanded.Should().BeTrue();
+
+        // Cycle attempt (drag C inside its own child B) is rejected
+        vm.ReorderNodeRelativeTo(cId, bId, TreeDropPosition.Inside).Should().BeFalse();
+
+        // 4. Collapse branch C -> B hidden in tree UI, still rendered on Stage!
+        vm.ToggleNodeExpandedCommand.Execute(cId);
+        vm.SceneTreeEntries.Any(e => e.NodeId == bId).Should().BeFalse();
+        vm.RenderOrderedNodes.Any(n => n.Id == bId).Should().BeTrue();
+
+        // Expand branch C again
+        vm.ToggleNodeExpandedCommand.Execute(cId);
+        vm.SceneTreeEntries.Any(e => e.NodeId == bId).Should().BeTrue();
+
+        // 5. Drag B onto Body ("__body__") -> promoted back to direct child of Body
+        vm.ReorderNodeRelativeTo(bId, "__body__", TreeDropPosition.Inside).Should().BeTrue();
+        vm.AvatarNodes.First(n => n.Id == bId).ParentNodeId.Should().BeNull();
+
+        // 6. Collapse Body root -> tree UI collapses, Stage still renders all nodes!
+        vm.ToggleBodyExpandedCommand.Execute(null);
+        vm.IsBodyExpanded.Should().BeFalse();
+        vm.BodyExpandIcon.Should().Be("▸");
+        vm.SceneTreeEntries.Should().BeEmpty();
+        vm.RenderOrderedNodes.Should().HaveCount(3);
+
+        vm.ToggleBodyExpandedCommand.Execute(null);
+        vm.IsBodyExpanded.Should().BeTrue();
+        vm.SceneTreeEntries.Should().HaveCount(4);
+    }
+
     public void Dispose()
     {
         if (Directory.Exists(_tempDir))

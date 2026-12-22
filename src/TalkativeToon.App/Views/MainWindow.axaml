@@ -745,93 +745,160 @@
                             Command="{Binding TestShakeNodesCommand}" />
                   </WrapPanel>
 
-                  <!-- Built-in Root: Body (Z: 0) — everything below is a child of Body -->
-                  <Button Classes="kroma-secondary"
-                          HorizontalAlignment="Stretch"
-                          HorizontalContentAlignment="Stretch"
-                          Padding="8,6"
-                          Command="{Binding SelectBodyInspectorCommand}">
-                    <Grid ColumnDefinitions="Auto,6,Auto,6,*,6,Auto">
-                      <Border Grid.Column="0" Width="4" Height="16" CornerRadius="2" Background="#1C7293" />
-                      <TextBlock Grid.Column="2" Text="🧍" VerticalAlignment="Center" />
-                      <TextBlock Grid.Column="4"
-                                 Text="{Binding Loc[Nodes.BodyRootLabel]}"
-                                 Foreground="{DynamicResource TextPrimaryBrush}"
-                                 FontWeight="Bold"
-                                 FontSize="12"
-                                 TextTrimming="CharacterEllipsis"
-                                 VerticalAlignment="Center" />
-                      <Border Grid.Column="6"
-                              Background="{DynamicResource BgSurfaceElevatedBrush}"
-                              CornerRadius="4"
-                              Padding="5,1"
-                              VerticalAlignment="Center">
-                        <TextBlock Text="Z: 0"
-                                   Foreground="{DynamicResource TextSecondaryBrush}"
-                                   FontSize="10"
-                                   FontWeight="SemiBold" />
-                      </Border>
+                  <!-- Built-in Root: Body (Z: 0) — expandable root branch; drop here to attach to Body -->
+                  <Border x:Name="BodyTreeRow"
+                          Tag="__body__"
+                          DragDrop.AllowDrop="True"
+                          Background="Transparent"
+                          CornerRadius="6"
+                          Padding="0">
+                    <Grid>
+                      <Border CornerRadius="6"
+                              BorderThickness="2"
+                              BorderBrush="{DynamicResource KromaSuccessBrush}"
+                              IsVisible="{Binding IsBodyDropInside}"
+                              IsHitTestVisible="False" />
+                      <Grid ColumnDefinitions="Auto,4,*">
+                        <Button Grid.Column="0"
+                                Classes="kroma-secondary"
+                                Width="22"
+                                Height="26"
+                                Padding="0"
+                                FontSize="11"
+                                Content="{Binding BodyExpandIcon}"
+                                Command="{Binding ToggleBodyExpandedCommand}" />
+                        <Button Grid.Column="2"
+                                Classes="kroma-secondary"
+                                HorizontalAlignment="Stretch"
+                                HorizontalContentAlignment="Stretch"
+                                Padding="8,5"
+                                Command="{Binding SelectBodyInspectorCommand}">
+                          <Grid ColumnDefinitions="Auto,6,Auto,6,*,6,Auto">
+                            <Border Grid.Column="0" Width="4" Height="16" CornerRadius="2" Background="#1C7293" />
+                            <TextBlock Grid.Column="2" Text="🧍" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="4"
+                                       Text="{Binding Loc[Nodes.BodyRootLabel]}"
+                                       Foreground="{DynamicResource TextPrimaryBrush}"
+                                       FontWeight="Bold"
+                                       FontSize="12"
+                                       TextTrimming="CharacterEllipsis"
+                                       VerticalAlignment="Center" />
+                            <Border Grid.Column="6"
+                                    Background="{DynamicResource BgSurfaceElevatedBrush}"
+                                    CornerRadius="4"
+                                    Padding="5,1"
+                                    VerticalAlignment="Center">
+                              <TextBlock Text="Z: 0"
+                                         Foreground="{DynamicResource TextSecondaryBrush}"
+                                         FontSize="10"
+                                         FontWeight="SemiBold" />
+                            </Border>
+                          </Grid>
+                        </Button>
+                      </Grid>
                     </Grid>
-                  </Button>
+                  </Border>
 
-                  <!-- All Children of Body (Mouth Z:10 + User Nodes & Groups), indented and sorted by Z-Index desc (front-most at top) -->
+                  <!-- All Children of Body (Mouth Z:10 + User Nodes & Groups), expandable branches, drag-and-drop Z-Index reorder -->
                   <ItemsControl ItemsSource="{Binding SceneTreeEntries}">
                     <ItemsControl.ItemTemplate>
                       <DataTemplate x:DataType="vm:SceneTreeEntryViewModel">
-                        <Grid ColumnDefinitions="*,4,Auto" Margin="{Binding TreeIndent}" Opacity="{Binding RowOpacity}">
-                          <Button Grid.Column="0"
-                                  Classes="kroma-secondary"
-                                  HorizontalAlignment="Stretch"
-                                  HorizontalContentAlignment="Stretch"
-                                  Padding="6,5"
-                                  Margin="0,0,0,4"
-                                  Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).SelectSceneTreeEntryCommand}"
-                                  CommandParameter="{Binding NodeId}">
-                            <Grid ColumnDefinitions="Auto,4,Auto,6,Auto,6,*,6,Auto">
-                              <TextBlock Grid.Column="0"
-                                         Text="└"
-                                         Foreground="{DynamicResource TextMutedBrush}"
-                                         FontSize="11"
-                                         VerticalAlignment="Center" />
-                              <Border Grid.Column="2"
-                                      Width="4"
-                                      Height="16"
-                                      CornerRadius="2"
-                                      Background="{Binding ColorTagBrush}" />
-                              <TextBlock Grid.Column="4"
-                                         Text="{Binding TypeIcon}"
-                                         FontSize="12"
-                                         VerticalAlignment="Center" />
-                              <TextBlock Grid.Column="6"
-                                         Text="{Binding Name}"
-                                         Foreground="{DynamicResource TextPrimaryBrush}"
-                                         FontWeight="SemiBold"
-                                         FontSize="12"
-                                         TextTrimming="CharacterEllipsis"
-                                         VerticalAlignment="Center" />
-                              <Border Grid.Column="8"
-                                      Background="{DynamicResource BgSurfaceElevatedBrush}"
-                                      CornerRadius="4"
-                                      Padding="5,1"
-                                      VerticalAlignment="Center">
-                                <TextBlock Text="{Binding ZIndexLabel}"
-                                           Foreground="{DynamicResource TextSecondaryBrush}"
-                                           FontSize="10"
-                                           FontWeight="SemiBold" />
-                              </Border>
-                            </Grid>
-                          </Button>
+                        <Border DragDrop.AllowDrop="True"
+                                Background="Transparent"
+                                Margin="{Binding TreeIndent}"
+                                Opacity="{Binding RowOpacity}">
+                          <Grid RowDefinitions="Auto,Auto,Auto">
+                            <!-- Drop Above Indicator -->
+                            <Border Grid.Row="0"
+                                    Height="3"
+                                    CornerRadius="2"
+                                    Margin="0,0,0,2"
+                                    Background="#1C7293"
+                                    IsVisible="{Binding IsDropAbove}" />
 
-                          <Button Grid.Column="2"
-                                  Classes="kroma-secondary"
-                                  Padding="7,5"
-                                  Margin="0,0,0,4"
-                                  FontSize="12"
-                                  IsVisible="{Binding ShowEyeButton}"
-                                  Content="{Binding EyeLabel}"
-                                  Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).ToggleNodeVisibilityCommand}"
-                                  CommandParameter="{Binding NodeId}" />
-                        </Grid>
+                            <Border Grid.Row="1"
+                                    CornerRadius="6"
+                                    BorderThickness="2"
+                                    BorderBrush="{DynamicResource KromaSuccessBrush}"
+                                    IsVisible="{Binding IsDropInside}"
+                                    IsHitTestVisible="False" />
+
+                            <Grid Grid.Row="1" ColumnDefinitions="Auto,*,4,Auto">
+                              <Button Grid.Column="0"
+                                      Classes="kroma-secondary"
+                                      Width="20"
+                                      Height="24"
+                                      Padding="0"
+                                      Margin="0,0,4,4"
+                                      FontSize="10"
+                                      IsVisible="{Binding HasChildren}"
+                                      Content="{Binding ExpandToggleIcon}"
+                                      Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).ToggleNodeExpandedCommand}"
+                                      CommandParameter="{Binding NodeId}" />
+
+                              <Button Grid.Column="1"
+                                      Classes="kroma-secondary"
+                                      HorizontalAlignment="Stretch"
+                                      HorizontalContentAlignment="Stretch"
+                                      Padding="6,5"
+                                      Margin="0,0,0,4"
+                                      Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).SelectSceneTreeEntryCommand}"
+                                      CommandParameter="{Binding NodeId}">
+                                <Grid ColumnDefinitions="Auto,4,Auto,6,Auto,6,*,6,Auto">
+                                  <TextBlock Grid.Column="0"
+                                             Text="└"
+                                             Foreground="{DynamicResource TextMutedBrush}"
+                                             FontSize="11"
+                                             VerticalAlignment="Center" />
+                                  <Border Grid.Column="2"
+                                          Width="4"
+                                          Height="16"
+                                          CornerRadius="2"
+                                          Background="{Binding ColorTagBrush}" />
+                                  <TextBlock Grid.Column="4"
+                                             Text="{Binding TypeIcon}"
+                                             FontSize="12"
+                                             VerticalAlignment="Center" />
+                                  <TextBlock Grid.Column="6"
+                                             Text="{Binding Name}"
+                                             Foreground="{DynamicResource TextPrimaryBrush}"
+                                             FontWeight="SemiBold"
+                                             FontSize="12"
+                                             TextTrimming="CharacterEllipsis"
+                                             VerticalAlignment="Center" />
+                                  <Border Grid.Column="8"
+                                          Background="{DynamicResource BgSurfaceElevatedBrush}"
+                                          CornerRadius="4"
+                                          Padding="5,1"
+                                          VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding ZIndexLabel}"
+                                               Foreground="{DynamicResource TextSecondaryBrush}"
+                                               FontSize="10"
+                                               FontWeight="SemiBold" />
+                                  </Border>
+                                </Grid>
+                              </Button>
+
+                              <Button Grid.Column="3"
+                                      Classes="kroma-secondary"
+                                      Padding="7,5"
+                                      Margin="0,0,0,4"
+                                      FontSize="12"
+                                      IsVisible="{Binding ShowEyeButton}"
+                                      Content="{Binding EyeLabel}"
+                                      Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).ToggleNodeVisibilityCommand}"
+                                      CommandParameter="{Binding NodeId}" />
+                            </Grid>
+
+                            <!-- Drop Below Indicator -->
+                            <Border Grid.Row="2"
+                                    Height="3"
+                                    CornerRadius="2"
+                                    Margin="0,0,0,2"
+                                    Background="#1C7293"
+                                    IsVisible="{Binding IsDropBelow}" />
+                          </Grid>
+                        </Border>
                       </DataTemplate>
                     </ItemsControl.ItemTemplate>
                   </ItemsControl>
