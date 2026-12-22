@@ -1,0 +1,29 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="TalkativeToon.App.Controls.NumericSlider">
+  <StackPanel Spacing="3">
+    <Grid ColumnDefinitions="*,8,Auto">
+      <TextBlock x:Name="LabelText"
+                 Grid.Column="0"
+                 Foreground="{DynamicResource TextSecondaryBrush}"
+                 FontSize="12"
+                 FontWeight="SemiBold"
+                 VerticalAlignment="Center"
+                 TextTrimming="CharacterEllipsis" />
+      <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+        <TextBox x:Name="ValueBox"
+                 Width="78"
+                 MinHeight="28"
+                 Padding="6,3"
+                 FontSize="12"
+                 TextAlignment="Right"
+                 VerticalContentAlignment="Center" />
+        <TextBlock x:Name="UnitText"
+                   Foreground="{DynamicResource TextMutedBrush}"
+                   FontSize="11"
+                   VerticalAlignment="Center" />
+      </StackPanel>
+    </Grid>
+    <Slider x:Name="ValueSlider" />
+  </StackPanel>
+</UserControl>

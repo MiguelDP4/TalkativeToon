@@ -959,13 +959,13 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 
     public void AdjustStageAvatarScale(double delta)
     {
-        StageAvatarScale = Math.Clamp(Math.Round(StageAvatarScale + delta, 2), 0.25, 4.0);
+        StageAvatarScale = Math.Clamp(Math.Round(StageAvatarScale + delta, 2), 0.01, 20.0);
     }
 
     public void NudgeStageAvatarPosition(double deltaX, double deltaY)
     {
-        StageAvatarOffsetX = Math.Clamp(Math.Round(StageAvatarOffsetX + deltaX, 1), -800, 800);
-        StageAvatarOffsetY = Math.Clamp(Math.Round(StageAvatarOffsetY + deltaY, 1), -800, 800);
+        StageAvatarOffsetX = Math.Clamp(Math.Round(StageAvatarOffsetX + deltaX, 1), -5000, 5000);
+        StageAvatarOffsetY = Math.Clamp(Math.Round(StageAvatarOffsetY + deltaY, 1), -5000, 5000);
     }
 
     [RelayCommand]
@@ -1090,8 +1090,8 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 
     public void NudgeMouthPosition(double deltaX, double deltaY)
     {
-        MouthOffsetX = Math.Clamp(Math.Round(MouthOffsetX + deltaX, 1), -300, 300);
-        MouthOffsetY = Math.Clamp(Math.Round(MouthOffsetY + deltaY, 1), -300, 300);
+        MouthOffsetX = Math.Clamp(Math.Round(MouthOffsetX + deltaX, 1), -5000, 5000);
+        MouthOffsetY = Math.Clamp(Math.Round(MouthOffsetY + deltaY, 1), -5000, 5000);
     }
 
     [RelayCommand]

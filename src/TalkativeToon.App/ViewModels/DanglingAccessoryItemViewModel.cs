@@ -210,14 +210,14 @@ public sealed partial class DanglingAccessoryItemViewModel : ObservableObject, I
     partial void OnEnabledChanged(bool value) => Model.Enabled = value;
     partial void OnAnchorXChanged(double value) => Model.AnchorX = value;
     partial void OnAnchorYChanged(double value) => Model.AnchorY = value;
-    partial void OnScaleChanged(double value) => Model.Scale = Math.Clamp(value, 0.2, 3.0);
-    partial void OnGravityChanged(double value) => Model.Gravity = value;
-    partial void OnStiffnessChanged(double value) => Model.Stiffness = value;
-    partial void OnDampingChanged(double value) => Model.Damping = value;
-    partial void OnBreezeStrengthChanged(double value) => Model.BreezeStrength = value;
+    partial void OnScaleChanged(double value) => Model.Scale = Math.Clamp(value, 0.01, 20.0);
+    partial void OnGravityChanged(double value) => Model.Gravity = Math.Clamp(value, 50.0, 5000.0);
+    partial void OnStiffnessChanged(double value) => Model.Stiffness = Math.Clamp(value, 1.0, 200.0);
+    partial void OnDampingChanged(double value) => Model.Damping = Math.Clamp(value, 0.50, 0.99);
+    partial void OnBreezeStrengthChanged(double value) => Model.BreezeStrength = Math.Clamp(value, 0.0, 5.0);
     partial void OnSegmentCountChanged(int value)
     {
-        Model.SegmentCount = Math.Clamp(value, 3, 10);
+        Model.SegmentCount = Math.Clamp(value, 3, 12);
         Solver.InitializeChain(Solver.ChainLength, Model.SegmentCount);
     }
 

@@ -170,30 +170,35 @@
                             Command="{Binding ResetStageAvatarTransformCommand}" />
                   </Grid>
 
-                  <StackPanel Spacing="2">
-                    <Grid ColumnDefinitions="*,Auto">
-                      <TextBlock Text="{Binding Loc[Stage.AvatarScale]}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
-                      <TextBlock Grid.Column="1" Text="{Binding StageAvatarScale, StringFormat='{}{0:F2}x'}" FontSize="12" Foreground="{DynamicResource TextPrimaryBrush}" />
-                    </Grid>
-                    <Slider Minimum="0.25" Maximum="4.0" Value="{Binding StageAvatarScale}" />
-                  </StackPanel>
+                  <controls:NumericSlider Label="{Binding Loc[Stage.AvatarScale]}"
+                                          Value="{Binding StageAvatarScale}"
+                                          Minimum="0.01"
+                                          Maximum="20"
+                                          SliderMinimum="0.05"
+                                          SliderMaximum="5"
+                                          DecimalPlaces="2"
+                                          UnitSuffix="x" />
 
                   <Grid ColumnDefinitions="*,12,*">
-                    <StackPanel Grid.Column="0" Spacing="2">
-                      <Grid ColumnDefinitions="*,Auto">
-                        <TextBlock Text="{Binding Loc[Stage.AvatarOffsetX]}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
-                        <TextBlock Grid.Column="1" Text="{Binding StageAvatarOffsetX, StringFormat='{}{0:F0} px'}" FontSize="12" Foreground="{DynamicResource TextPrimaryBrush}" />
-                      </Grid>
-                      <Slider Minimum="-600" Maximum="600" Value="{Binding StageAvatarOffsetX}" />
-                    </StackPanel>
+                    <controls:NumericSlider Grid.Column="0"
+                                            Label="{Binding Loc[Stage.AvatarOffsetX]}"
+                                            Value="{Binding StageAvatarOffsetX}"
+                                            Minimum="-5000"
+                                            Maximum="5000"
+                                            SliderMinimum="-600"
+                                            SliderMaximum="600"
+                                            DecimalPlaces="0"
+                                            UnitSuffix="px" />
 
-                    <StackPanel Grid.Column="2" Spacing="2">
-                      <Grid ColumnDefinitions="*,Auto">
-                        <TextBlock Text="{Binding Loc[Stage.AvatarOffsetY]}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
-                        <TextBlock Grid.Column="1" Text="{Binding StageAvatarOffsetY, StringFormat='{}{0:F0} px'}" FontSize="12" Foreground="{DynamicResource TextPrimaryBrush}" />
-                      </Grid>
-                      <Slider Minimum="-600" Maximum="600" Value="{Binding StageAvatarOffsetY}" />
-                    </StackPanel>
+                    <controls:NumericSlider Grid.Column="2"
+                                            Label="{Binding Loc[Stage.AvatarOffsetY]}"
+                                            Value="{Binding StageAvatarOffsetY}"
+                                            Minimum="-5000"
+                                            Maximum="5000"
+                                            SliderMinimum="-600"
+                                            SliderMaximum="600"
+                                            DecimalPlaces="0"
+                                            UnitSuffix="px" />
                   </Grid>
 
                   <TextBlock Text="{Binding Loc[Stage.StageInteractHint]}"
@@ -460,18 +465,12 @@
                                  Height="12"
                                  Foreground="{Binding VolumeBarBrush}" />
 
-                    <Grid ColumnDefinitions="*,Auto">
-                      <TextBlock Text="{Binding Loc[Audio.NoiseGate]}"
-                                 Foreground="{DynamicResource TextPrimaryBrush}"
-                                 FontWeight="SemiBold"
-                                 FontSize="12" />
-                      <TextBlock Grid.Column="1"
-                                 Text="{Binding NoiseGateThresholdDb, StringFormat='{}{0:F1} dB'}"
-                                 Foreground="{DynamicResource KromaWarningBrush}"
-                                 FontWeight="Bold"
-                                 FontSize="12" />
-                    </Grid>
-                    <Slider Minimum="-90" Maximum="0" Value="{Binding NoiseGateThresholdDb}" />
+                    <controls:NumericSlider Label="{Binding Loc[Audio.NoiseGate]}"
+                                            Value="{Binding NoiseGateThresholdDb}"
+                                            Minimum="-90"
+                                            Maximum="0"
+                                            DecimalPlaces="1"
+                                            UnitSuffix="dB" />
 
                     <TextBlock Text="{Binding Loc[Audio.NoiseGateHelp]}"
                                Foreground="{DynamicResource TextMutedBrush}"
@@ -514,17 +513,12 @@
                         CornerRadius="10"
                         Padding="12">
                   <StackPanel Spacing="6">
-                    <Grid ColumnDefinitions="*,Auto">
-                      <TextBlock Text="{Binding Loc[Audio.HoldTime]}"
-                                 Foreground="{DynamicResource TextPrimaryBrush}"
-                                 FontWeight="SemiBold"
-                                 FontSize="13" />
-                      <TextBlock Grid.Column="1"
-                                 Text="{Binding PhonemeHoldTimeMs, StringFormat='{}{0} ms'}"
-                                 Foreground="{DynamicResource TextSecondaryBrush}"
-                                 FontWeight="SemiBold" />
-                    </Grid>
-                    <Slider Minimum="10" Maximum="500" Value="{Binding PhonemeHoldTimeMs}" />
+                    <controls:NumericSlider Label="{Binding Loc[Audio.HoldTime]}"
+                                            Value="{Binding PhonemeHoldTimeMs}"
+                                            Minimum="10"
+                                            Maximum="500"
+                                            DecimalPlaces="0"
+                                            UnitSuffix="ms" />
                     <TextBlock Text="{Binding Loc[Audio.HoldTimeHelp]}"
                                Foreground="{DynamicResource TextMutedBrush}"
                                FontSize="11"
@@ -552,17 +546,12 @@
                         CornerRadius="10"
                         Padding="12">
                   <StackPanel Spacing="6">
-                    <Grid ColumnDefinitions="*,Auto">
-                      <TextBlock Text="{Binding Loc[Audio.ReleaseTime]}"
-                                 Foreground="{DynamicResource TextPrimaryBrush}"
-                                 FontWeight="SemiBold"
-                                 FontSize="13" />
-                      <TextBlock Grid.Column="1"
-                                 Text="{Binding SilenceReleaseTimeMs, StringFormat='{}{0} ms'}"
-                                 Foreground="{DynamicResource TextSecondaryBrush}"
-                                 FontWeight="SemiBold" />
-                    </Grid>
-                    <Slider Minimum="10" Maximum="1000" Value="{Binding SilenceReleaseTimeMs}" />
+                    <controls:NumericSlider Label="{Binding Loc[Audio.ReleaseTime]}"
+                                            Value="{Binding SilenceReleaseTimeMs}"
+                                            Minimum="10"
+                                            Maximum="1000"
+                                            DecimalPlaces="0"
+                                            UnitSuffix="ms" />
                     <TextBlock Text="{Binding Loc[Audio.ReleaseTimeHelp]}"
                                Foreground="{DynamicResource TextMutedBrush}"
                                FontSize="11"
@@ -590,17 +579,12 @@
                         CornerRadius="10"
                         Padding="12">
                   <StackPanel Spacing="6">
-                    <Grid ColumnDefinitions="*,Auto">
-                      <TextBlock Text="{Binding Loc[Audio.Hysteresis]}"
-                                 Foreground="{DynamicResource TextPrimaryBrush}"
-                                 FontWeight="SemiBold"
-                                 FontSize="13" />
-                      <TextBlock Grid.Column="1"
-                                 Text="{Binding HysteresisMargin, StringFormat='{}{0:F2}'}"
-                                 Foreground="{DynamicResource TextSecondaryBrush}"
-                                 FontWeight="SemiBold" />
-                    </Grid>
-                    <Slider Minimum="0" Maximum="0.5" TickFrequency="0.01" Value="{Binding HysteresisMargin}" />
+                    <controls:NumericSlider Label="{Binding Loc[Audio.Hysteresis]}"
+                                            Value="{Binding HysteresisMargin}"
+                                            Minimum="0"
+                                            Maximum="0.5"
+                                            TickFrequency="0.01"
+                                            DecimalPlaces="2" />
                     <TextBlock Text="{Binding Loc[Audio.HysteresisHelp]}"
                                Foreground="{DynamicResource TextMutedBrush}"
                                FontSize="11"
@@ -828,19 +812,15 @@
                             Content="{Binding Loc[Poses.VideoChromaKey]}"
                             Foreground="{DynamicResource TextPrimaryBrush}" />
 
-                  <StackPanel Spacing="4" IsVisible="{Binding IsPngSequencePose}">
-                    <Grid ColumnDefinitions="*,Auto">
-                      <TextBlock Text="{Binding Loc[Poses.FpsLabel]}"
-                                 Foreground="{DynamicResource TextPrimaryBrush}"
-                                 FontWeight="SemiBold"
-                                 FontSize="12" />
-                      <TextBlock Grid.Column="1"
-                                 Text="{Binding ActivePoseFps, StringFormat='{}{0:F0} FPS'}"
-                                 Foreground="{DynamicResource TextSecondaryBrush}"
-                                 FontSize="12" />
-                    </Grid>
-                    <Slider Minimum="1" Maximum="60" Value="{Binding ActivePoseFps}" />
-                  </StackPanel>
+                  <controls:NumericSlider IsVisible="{Binding IsPngSequencePose}"
+                                          Label="{Binding Loc[Poses.FpsLabel]}"
+                                          Value="{Binding ActivePoseFps}"
+                                          Minimum="1"
+                                          Maximum="120"
+                                          SliderMinimum="1"
+                                          SliderMaximum="60"
+                                          DecimalPlaces="0"
+                                          UnitSuffix="FPS" />
                 </StackPanel>
               </Border>
 
@@ -883,13 +863,15 @@
                             Content="{Binding Loc[Poses.BounceEnabled]}"
                             Foreground="{DynamicResource TextPrimaryBrush}" />
 
-                  <StackPanel Spacing="2" IsVisible="{Binding ActivePoseBounceEnabled}">
-                    <Grid ColumnDefinitions="*,Auto">
-                      <TextBlock Text="{Binding Loc[Poses.BounceIntensity]}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
-                      <TextBlock Grid.Column="1" Text="{Binding ActivePoseBounceIntensity, StringFormat='{}{0:F2}x'}" FontSize="12" Foreground="{DynamicResource TextPrimaryBrush}" />
-                    </Grid>
-                    <Slider Minimum="0.2" Maximum="2.0" Value="{Binding ActivePoseBounceIntensity}" />
-                  </StackPanel>
+                  <controls:NumericSlider IsVisible="{Binding ActivePoseBounceEnabled}"
+                                          Label="{Binding Loc[Poses.BounceIntensity]}"
+                                          Value="{Binding ActivePoseBounceIntensity}"
+                                          Minimum="0.05"
+                                          Maximum="5"
+                                          SliderMinimum="0.2"
+                                          SliderMaximum="2"
+                                          DecimalPlaces="2"
+                                          UnitSuffix="x" />
 
                   <CheckBox IsChecked="{Binding ActivePoseBlinkEnabled}"
                             Content="{Binding Loc[Poses.BlinkEnabled]}"
@@ -957,45 +939,55 @@
                   </Grid>
 
                   <Grid ColumnDefinitions="*,16,*" RowDefinitions="Auto,Auto,Auto">
-                    <StackPanel Grid.Row="0" Grid.Column="0" Spacing="2">
-                      <Grid ColumnDefinitions="*,Auto">
-                        <TextBlock Text="{Binding Loc[Poses.OffsetX]}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
-                        <TextBlock Grid.Column="1" Text="{Binding MouthOffsetX, StringFormat='{}{0:F0} px'}" FontSize="12" Foreground="{DynamicResource TextPrimaryBrush}" />
-                      </Grid>
-                      <Slider Minimum="-200" Maximum="200" Value="{Binding MouthOffsetX}" />
-                    </StackPanel>
+                    <controls:NumericSlider Grid.Row="0" Grid.Column="0"
+                                            Label="{Binding Loc[Poses.OffsetX]}"
+                                            Value="{Binding MouthOffsetX}"
+                                            Minimum="-5000"
+                                            Maximum="5000"
+                                            SliderMinimum="-200"
+                                            SliderMaximum="200"
+                                            DecimalPlaces="0"
+                                            UnitSuffix="px" />
 
-                    <StackPanel Grid.Row="0" Grid.Column="2" Spacing="2">
-                      <Grid ColumnDefinitions="*,Auto">
-                        <TextBlock Text="{Binding Loc[Poses.OffsetY]}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
-                        <TextBlock Grid.Column="1" Text="{Binding MouthOffsetY, StringFormat='{}{0:F0} px'}" FontSize="12" Foreground="{DynamicResource TextPrimaryBrush}" />
-                      </Grid>
-                      <Slider Minimum="-200" Maximum="200" Value="{Binding MouthOffsetY}" />
-                    </StackPanel>
+                    <controls:NumericSlider Grid.Row="0" Grid.Column="2"
+                                            Label="{Binding Loc[Poses.OffsetY]}"
+                                            Value="{Binding MouthOffsetY}"
+                                            Minimum="-5000"
+                                            Maximum="5000"
+                                            SliderMinimum="-200"
+                                            SliderMaximum="200"
+                                            DecimalPlaces="0"
+                                            UnitSuffix="px" />
 
-                    <StackPanel Grid.Row="1" Grid.Column="0" Spacing="2">
-                      <Grid ColumnDefinitions="*,Auto">
-                        <TextBlock Text="{Binding Loc[Poses.ScaleX]}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
-                        <TextBlock Grid.Column="1" Text="{Binding MouthScaleX, StringFormat='{}{0:F2}x'}" FontSize="12" Foreground="{DynamicResource TextPrimaryBrush}" />
-                      </Grid>
-                      <Slider Minimum="0.2" Maximum="3.0" Value="{Binding MouthScaleX}" />
-                    </StackPanel>
+                    <controls:NumericSlider Grid.Row="1" Grid.Column="0"
+                                            Label="{Binding Loc[Poses.ScaleX]}"
+                                            Value="{Binding MouthScaleX}"
+                                            Minimum="0.01"
+                                            Maximum="20"
+                                            SliderMinimum="0.05"
+                                            SliderMaximum="5"
+                                            DecimalPlaces="2"
+                                            UnitSuffix="x" />
 
-                    <StackPanel Grid.Row="1" Grid.Column="2" Spacing="2">
-                      <Grid ColumnDefinitions="*,Auto">
-                        <TextBlock Text="{Binding Loc[Poses.ScaleY]}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
-                        <TextBlock Grid.Column="1" Text="{Binding MouthScaleY, StringFormat='{}{0:F2}x'}" FontSize="12" Foreground="{DynamicResource TextPrimaryBrush}" />
-                      </Grid>
-                      <Slider Minimum="0.2" Maximum="3.0" Value="{Binding MouthScaleY}" />
-                    </StackPanel>
+                    <controls:NumericSlider Grid.Row="1" Grid.Column="2"
+                                            Label="{Binding Loc[Poses.ScaleY]}"
+                                            Value="{Binding MouthScaleY}"
+                                            Minimum="0.01"
+                                            Maximum="20"
+                                            SliderMinimum="0.05"
+                                            SliderMaximum="5"
+                                            DecimalPlaces="2"
+                                            UnitSuffix="x" />
 
-                    <StackPanel Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="3" Spacing="2">
-                      <Grid ColumnDefinitions="*,Auto">
-                        <TextBlock Text="{Binding Loc[Poses.Rotation]}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
-                        <TextBlock Grid.Column="1" Text="{Binding MouthRotationDegrees, StringFormat='{}{0:F0}°'}" FontSize="12" Foreground="{DynamicResource TextPrimaryBrush}" />
-                      </Grid>
-                      <Slider Minimum="-45" Maximum="45" Value="{Binding MouthRotationDegrees}" />
-                    </StackPanel>
+                    <controls:NumericSlider Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="3"
+                                            Label="{Binding Loc[Poses.Rotation]}"
+                                            Value="{Binding MouthRotationDegrees}"
+                                            Minimum="-360"
+                                            Maximum="360"
+                                            SliderMinimum="-180"
+                                            SliderMaximum="180"
+                                            DecimalPlaces="0"
+                                            UnitSuffix="°" />
                   </Grid>
                 </StackPanel>
               </Border>
@@ -1237,29 +1229,34 @@
                              FontSize="11" />
 
                   <Grid ColumnDefinitions="*,12,*">
-                    <StackPanel Grid.Column="0" Spacing="2">
-                      <Grid ColumnDefinitions="*,Auto">
-                        <TextBlock Text="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Loc[Dangling.AnchorX]}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
-                        <TextBlock Grid.Column="1" Text="{Binding AnchorX, StringFormat='{}{0:F0} px'}" FontSize="12" Foreground="{DynamicResource TextPrimaryBrush}" />
-                      </Grid>
-                      <Slider Minimum="-220" Maximum="220" Value="{Binding AnchorX}" />
-                    </StackPanel>
-                    <StackPanel Grid.Column="2" Spacing="2">
-                      <Grid ColumnDefinitions="*,Auto">
-                        <TextBlock Text="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Loc[Dangling.AnchorY]}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
-                        <TextBlock Grid.Column="1" Text="{Binding AnchorY, StringFormat='{}{0:F0} px'}" FontSize="12" Foreground="{DynamicResource TextPrimaryBrush}" />
-                      </Grid>
-                      <Slider Minimum="-220" Maximum="220" Value="{Binding AnchorY}" />
-                    </StackPanel>
+                    <controls:NumericSlider Grid.Column="0"
+                                            Label="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Loc[Dangling.AnchorX]}"
+                                            Value="{Binding AnchorX}"
+                                            Minimum="-5000"
+                                            Maximum="5000"
+                                            SliderMinimum="-220"
+                                            SliderMaximum="220"
+                                            DecimalPlaces="0"
+                                            UnitSuffix="px" />
+                    <controls:NumericSlider Grid.Column="2"
+                                            Label="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Loc[Dangling.AnchorY]}"
+                                            Value="{Binding AnchorY}"
+                                            Minimum="-5000"
+                                            Maximum="5000"
+                                            SliderMinimum="-220"
+                                            SliderMaximum="220"
+                                            DecimalPlaces="0"
+                                            UnitSuffix="px" />
                   </Grid>
 
-                  <StackPanel Spacing="2">
-                    <Grid ColumnDefinitions="*,Auto">
-                      <TextBlock Text="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Loc[Dangling.Scale]}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
-                      <TextBlock Grid.Column="1" Text="{Binding Scale, StringFormat='{}{0:F2}x'}" FontSize="12" Foreground="{DynamicResource TextPrimaryBrush}" />
-                    </Grid>
-                    <Slider Minimum="0.2" Maximum="3.0" Value="{Binding Scale}" />
-                  </StackPanel>
+                  <controls:NumericSlider Label="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Loc[Dangling.Scale]}"
+                                          Value="{Binding Scale}"
+                                          Minimum="0.01"
+                                          Maximum="20"
+                                          SliderMinimum="0.05"
+                                          SliderMaximum="5"
+                                          DecimalPlaces="2"
+                                          UnitSuffix="x" />
                 </StackPanel>
 
                 <!-- Optional Collapsible Advanced Physics -->
@@ -1267,45 +1264,44 @@
                           IsExpanded="False"
                           HorizontalAlignment="Stretch">
                   <StackPanel Spacing="8" Margin="0,8,0,0">
-                    <StackPanel Spacing="2">
-                      <Grid ColumnDefinitions="*,Auto">
-                        <TextBlock Text="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Loc[Dangling.Gravity]}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
-                        <TextBlock Grid.Column="1" Text="{Binding Gravity, StringFormat='{}{0:F0}'}" FontSize="12" Foreground="{DynamicResource TextPrimaryBrush}" />
-                      </Grid>
-                      <Slider Minimum="200" Maximum="2200" Value="{Binding Gravity}" />
-                    </StackPanel>
+                    <controls:NumericSlider Label="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Loc[Dangling.Gravity]}"
+                                            Value="{Binding Gravity}"
+                                            Minimum="50"
+                                            Maximum="5000"
+                                            SliderMinimum="200"
+                                            SliderMaximum="2200"
+                                            DecimalPlaces="0" />
 
-                    <StackPanel Spacing="2">
-                      <Grid ColumnDefinitions="*,Auto">
-                        <TextBlock Text="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Loc[Dangling.Stiffness]}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
-                        <TextBlock Grid.Column="1" Text="{Binding Stiffness, StringFormat='{}{0:F0}'}" FontSize="12" Foreground="{DynamicResource TextPrimaryBrush}" />
-                      </Grid>
-                      <Slider Minimum="4" Maximum="60" Value="{Binding Stiffness}" />
-                    </StackPanel>
+                    <controls:NumericSlider Label="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Loc[Dangling.Stiffness]}"
+                                            Value="{Binding Stiffness}"
+                                            Minimum="1"
+                                            Maximum="200"
+                                            SliderMinimum="4"
+                                            SliderMaximum="60"
+                                            DecimalPlaces="0" />
 
-                    <StackPanel Spacing="2">
-                      <Grid ColumnDefinitions="*,Auto">
-                        <TextBlock Text="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Loc[Dangling.Damping]}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
-                        <TextBlock Grid.Column="1" Text="{Binding Damping, StringFormat='{}{0:F2}'}" FontSize="12" Foreground="{DynamicResource TextPrimaryBrush}" />
-                      </Grid>
-                      <Slider Minimum="0.70" Maximum="0.99" Value="{Binding Damping}" />
-                    </StackPanel>
+                    <controls:NumericSlider Label="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Loc[Dangling.Damping]}"
+                                            Value="{Binding Damping}"
+                                            Minimum="0.50"
+                                            Maximum="0.99"
+                                            SliderMinimum="0.70"
+                                            SliderMaximum="0.99"
+                                            DecimalPlaces="2" />
 
-                    <StackPanel Spacing="2">
-                      <Grid ColumnDefinitions="*,Auto">
-                        <TextBlock Text="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Loc[Dangling.Breeze]}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
-                        <TextBlock Grid.Column="1" Text="{Binding BreezeStrength, StringFormat='{}{0:F2}'}" FontSize="12" Foreground="{DynamicResource TextPrimaryBrush}" />
-                      </Grid>
-                      <Slider Minimum="0.0" Maximum="1.0" Value="{Binding BreezeStrength}" />
-                    </StackPanel>
+                    <controls:NumericSlider Label="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Loc[Dangling.Breeze]}"
+                                            Value="{Binding BreezeStrength}"
+                                            Minimum="0"
+                                            Maximum="5"
+                                            SliderMinimum="0"
+                                            SliderMaximum="1"
+                                            DecimalPlaces="2" />
 
-                    <StackPanel Spacing="2" IsVisible="{Binding IsClothMode}">
-                      <Grid ColumnDefinitions="*,Auto">
-                        <TextBlock Text="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Loc[Dangling.Segments]}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
-                        <TextBlock Grid.Column="1" Text="{Binding SegmentCount}" FontSize="12" Foreground="{DynamicResource TextPrimaryBrush}" />
-                      </Grid>
-                      <Slider Minimum="3" Maximum="10" Value="{Binding SegmentCount}" />
-                    </StackPanel>
+                    <controls:NumericSlider IsVisible="{Binding IsClothMode}"
+                                            Label="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Loc[Dangling.Segments]}"
+                                            Value="{Binding SegmentCount}"
+                                            Minimum="3"
+                                            Maximum="12"
+                                            DecimalPlaces="0" />
                   </StackPanel>
                 </Expander>
               </StackPanel>

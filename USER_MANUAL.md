@@ -36,7 +36,8 @@ En la pestaña **Escenario (Stage)** y en el botón superior derecho **Abrir Ven
   - *Ocultar bordes de ventana* (modo sin barra de título).
   - *Voltear personaje horizontalmente* (efecto espejo).
 - **Escala y encuadre del avatar completo (Cuerpo + Boca juntos):**
-  - Ajusta **Escala del Avatar** (`0.25x` hasta `4.0x`, ideal para pantalla completa) y **Posición X / Y en Stage** desde la pestaña *Escenario (Stage)*, o usa directamente la **rueda del ratón para hacer zoom** y **arrastra con el ratón** dentro de la ventana Stage.
+  - Ajusta **Escala del Avatar** (`0.01x` hasta `20.0x`, ideal para pantalla completa) y **Posición X / Y en Stage** desde la pestaña *Escenario (Stage)*, o usa directamente la **rueda del ratón para hacer zoom** y **arrastra con el ratón** dentro de la ventana Stage.
+  - Todos los sliders de la aplicación (Stage, Audio, Poses/Bocas y Colgantes) incluyen una **casilla numérica** al lado para escribir el valor exacto directamente (solo acepta números).
   - La boca es hija del cuerpo: al agrandar o mover el avatar completo, la boca se escala y se mueve exactamente junto con él.
 - **Simular fonema en Stage:** Haz clic en los botones de los 9 visemas integrados (`BMP`, `AE`, `CDGKNSTXYZ`, `R`, `TH`, `O`, `QW`, `L`, `FV`) para probar en tiempo real cómo cambia la boca ilustrada del avatar por defecto tanto en la vista previa como en la ventana Stage.
 
@@ -140,7 +141,8 @@ In the **Stage Window** tab or via the top-right **Open Stage Window** button:
   - *Hide window borders* (borderless mode).
   - *Flip character horizontally* (mirror mode).
 - **Full Avatar Scale & Framing (Body + Mouth together):**
-  - Adjust **Avatar Scale** (`0.25x` up to `4.0x` for full-screen framing) and **Stage Offset X / Y** in the *Stage Window* tab, or use the **mouse wheel to zoom** and **click-and-drag** directly inside the Stage window.
+  - Adjust **Avatar Scale** (`0.01x` up to `20.0x` for full-screen framing) and **Stage Offset X / Y** in the *Stage Window* tab, or use the **mouse wheel to zoom** and **click-and-drag** directly inside the Stage window.
+  - Every slider across the entire app (Stage, Audio, Poses/Mouths, and Dangling) includes a paired **numeric input box** so you can type exact values directly (numbers only).
   - The mouth is a child of the body container: scaling or moving the full avatar moves and scales the mouth proportionally with it.
 - **Simulate phoneme on Stage:** Click any of the 9 built-in viseme buttons (`BMP`, `AE`, `CDGKNSTXYZ`, `R`, `TH`, `O`, `QW`, `L`, `FV`) to preview the illustrated mouths on both the mini preview and the Stage window.
 

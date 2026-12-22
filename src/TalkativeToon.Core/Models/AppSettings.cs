@@ -50,9 +50,9 @@ public sealed partial class AppSettings
         MainWindowHeight = Math.Clamp(MainWindowHeight, 520, 2160);
         StageWindowWidth = Math.Clamp(StageWindowWidth, 240, 3840);
         StageWindowHeight = Math.Clamp(StageWindowHeight, 240, 2160);
-        StageAvatarScale = Math.Clamp(StageAvatarScale, 0.25, 4.0);
-        StageAvatarOffsetX = Math.Clamp(StageAvatarOffsetX, -800.0, 800.0);
-        StageAvatarOffsetY = Math.Clamp(StageAvatarOffsetY, -800.0, 800.0);
+        StageAvatarScale = Math.Clamp(StageAvatarScale, 0.01, 20.0);
+        StageAvatarOffsetX = Math.Clamp(StageAvatarOffsetX, -5000.0, 5000.0);
+        StageAvatarOffsetY = Math.Clamp(StageAvatarOffsetY, -5000.0, 5000.0);
 
         if (string.IsNullOrWhiteSpace(StageCustomBackgroundHex) || !HexColorRegex().IsMatch(StageCustomBackgroundHex))
         {

@@ -27,6 +27,11 @@ La solución `TalkativeToon.sln` se compone de los siguientes proyectos:
 
 ### 4. Registro de Cambios (Changelog Técnico)
 
+#### [1.0.1-dev] - 2026-12-21 — Inputs Numéricos Estrictos en Todos los Sliders y Escalas Desbloqueadas
+- **Control reutilizable `NumericSlider` + `NumericInputSanitizer`:** Todos los sliders de la aplicación (Stage, Audio/Voz, Poses/Bocas y Colgantes) ahora cuentan con un campo numérico estricto a la par que bloquea letras y caracteres inválidos al escribir o pegar, normaliza comas decimales (`, → .`), y permite ingresar valores por encima o por debajo del rango cómodo del slider sin que el slider los recorte.
+- **Límites de escala y posición ampliados:** Escalas de boca, avatar en Stage y colgantes desbloqueadas de `0.01x` hasta `20.0x` (antes `0.2x–3.0x`), y desplazamientos `Offset / Anchor` hasta `±5000 px`.
+- **Pruebas de casos borde:** Agregadas pruebas unitarias (`NumericInputSanitizerTests`) y de integración *headless* (`NumericSliderIntegrationTests`) cubriendo letras, pegado mixto, comas decimales, negativos inválidos, vacíos, `NaN`/`Infinity`, valores fuera de rango y no-coerción del slider.
+
 #### [1.0.0-release] - 2026-12-21 — Lanzamiento Oficial `v1.0.0` en `main`, GitHub Release y GitHub Pages
 - **Merge a producción (`development` → `main`):** Se integró todo el proyecto validado (79/79 pruebas en verde, 90.2% cobertura, fix oficial Win32 `RegisterHotKey`) en `main` con etiqueta `v1.0.0`.
 - **GitHub Release `v1.0.0`:** Paquetes autocontenidos `TalkativeToon-v1.0.0-win-x64.zip`, `TalkativeToon-v1.0.0-linux-x64.zip` y `SHA256SUMS.txt`.
@@ -127,6 +132,11 @@ The `TalkativeToon.sln` solution consists of:
   - Linux x64: `dotnet publish src/TalkativeToon.App -c Release -r linux-x64 --self-contained false -o out/linux-x64`
 
 ### 4. Technical Changelog
+
+#### [1.0.1-dev] - 2026-12-21 — Strictly-Numeric Inputs on All Sliders & Unlocked Scale Limits
+- **Reusable `NumericSlider` + `NumericInputSanitizer`:** Every slider across the entire app (Stage, Audio/Voice, Poses/Mouths, and Dangling Physics) now includes a paired numeric input box that blocks letters/invalid characters on typing and paste, normalizes `,` to `.`, and supports typing values beyond the comfortable slider range without slider coercion.
+- **Unlocked scale & offset ranges:** Mouth, Stage avatar, and dangling accessory scales unlocked from `0.01x` to `20.0x` (previously `0.2x–3.0x`), and `Offset / Anchor` ranges expanded to `±5000 px`.
+- **Edge-case test suite:** Added `NumericInputSanitizerTests` and Avalonia Headless `NumericSliderIntegrationTests` verifying letters, mixed paste, decimal commas, invalid negatives, empty inputs, `NaN`/`Infinity`, clamping, and non-coercing slider behavior.
 
 #### [1.0.0-release] - 2026-12-21 — Official `v1.0.0` Release on `main`, GitHub Release & GitHub Pages
 - **Merged to production (`development` → `main`):** Integrated the full validated codebase (79/79 tests passing, 90.2% coverage, official Win32 `RegisterHotKey` fix) into `main` tagged `v1.0.0`.
