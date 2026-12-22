@@ -202,6 +202,7 @@ public sealed partial class MainWindowViewModel
         RefreshNodeSelectionFlags();
         RebuildParentOptions();
         RebuildSceneTreeEntries();
+        SyncAllMouthNodeBitmaps(_activePhonemeId, ActivePreviewPhoneme);
         EvaluateAvatarNodes(0, 0, 0);
     }
 
@@ -233,8 +234,13 @@ public sealed partial class MainWindowViewModel
         }
 
         // Render order: ascending ZIndex (back-most drawn first, front-most drawn on top)
-        foreach (var node in AvatarNodes.OrderBy(n => n.ZIndex))
+        // Tie-breaker: BaseBody first, then regular nodes, then Mouth nodes on top
+        foreach (var node in AvatarNodes
+                     .OrderBy(n => n.ZIndex)
+                     .ThenBy(n => n.IsBaseBody ? 0 : n.IsMouthNode ? 2 : 1))
+        {
             RenderOrderedNodes.Add(node);
+        }
 
         if (!IsBodyExpanded)
             return;
@@ -551,9 +557,14 @@ public sealed partial class MainWindowViewModel
                             && string.Equals(n.ParentNodeId, targetNode.Id, StringComparison.OrdinalIgnoreCase))
                 .ToList();
 
-            dragged.ZIndex = existingChildren.Count > 0
-                ? Math.Clamp(existingChildren.Max(c => c.ZIndex) + 5, -100, 100)
-                : targetNode.ZIndex;
+            // Preserve dragged node's ZIndex if it is already in front of target; otherwise place it in front of target
+            if (dragged.ZIndex <= targetNode.ZIndex)
+            {
+                int minFrontZ = existingChildren.Count > 0
+                    ? Math.Max(targetNode.ZIndex + 5, existingChildren.Max(c => c.ZIndex) + 5)
+                    : targetNode.ZIndex + 5;
+                dragged.ZIndex = Math.Clamp(minFrontZ, -100, 100);
+            }
 
             SaveAvatarProfile();
             RebuildAvatarNodes();

@@ -513,7 +513,11 @@ public sealed class NodeTreeAndColorPaletteIntegrationTests : IDisposable
         vm.ReorderNodeRelativeTo(mouthId, "__body__", TreeDropPosition.Inside).Should().BeTrue();
         vm.AvatarNodes.First(n => n.Id == mouthId).ParentNodeId.Should().BeNull();
         vm.ReorderNodeRelativeTo(mouthId, baseBodyId, TreeDropPosition.Inside).Should().BeTrue();
-        vm.AvatarNodes.First(n => n.Id == mouthId).ParentNodeId.Should().Be(baseBodyId);
+        var mouthUnderBody = vm.AvatarNodes.First(n => n.Id == mouthId);
+        var bodyFinal = vm.AvatarNodes.First(n => n.Id == baseBodyId);
+        mouthUnderBody.ParentNodeId.Should().Be(baseBodyId);
+        mouthUnderBody.ZIndex.Should().BeGreaterThan(bodyFinal.ZIndex);
+        vm.RenderOrderedNodes.IndexOf(mouthUnderBody).Should().BeGreaterThan(vm.RenderOrderedNodes.IndexOf(bodyFinal));
     }
 
     [AvaloniaFact]
