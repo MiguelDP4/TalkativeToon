@@ -233,8 +233,16 @@ public sealed partial class MainWindowViewModel
 
         if (SelectedNode is not null && states.TryGetValue(SelectedNode.Id, out var selState))
         {
+            // Node images are vertically centered in the canvas with RenderTransformOrigin="50%,0%",
+            // so the true visual pivot (top-center) sits at WorldY - renderedHeight / 2.
+            double renderedHeight = SelectedNode.IsClothMode && SelectedNode.ClothBitmap is not null
+                ? SelectedNode.ClothBitmap.Size.Height
+                : SelectedNode.IsImageNode
+                    ? SelectedNode.DisplayHeight
+                    : 0.0;
+
             SelectedAnchorWorldX = selState.WorldX;
-            SelectedAnchorWorldY = selState.WorldY;
+            SelectedAnchorWorldY = selState.WorldY - (renderedHeight / 2.0);
         }
 
         OnPropertyChanged(nameof(ShowSelectedAnchorMarker));

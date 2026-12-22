@@ -81,6 +81,12 @@ public sealed class NodeTreeAndColorPaletteIntegrationTests : IDisposable
         childVm.WorldScale.Should().BeApproximately(2.0, 0.01);
         grandChildVm.WorldScale.Should().BeApproximately(2.0, 0.01);
 
+        // Verify visual anchor marker sits at the exact top-center pivot (WorldY - DisplayHeight / 2) for image nodes
+        vm.SelectNodeCommand.Execute(childId);
+        vm.SelectedAnchorWorldX.Should().BeApproximately(childVm.WorldX, 0.01);
+        vm.SelectedAnchorWorldY.Should().BeApproximately(childVm.WorldY - childVm.DisplayHeight / 2.0, 0.01);
+        vm.SelectNodeCommand.Execute(groupId);
+
         // 3. Eye visibility toggle on Group hides Group AND all descendants!
         vm.ToggleNodeVisibilityCommand.Execute(groupId);
         vm.SelectedNode.IsVisible.Should().BeFalse();
