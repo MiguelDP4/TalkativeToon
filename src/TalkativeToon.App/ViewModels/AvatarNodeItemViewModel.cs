@@ -261,6 +261,8 @@ public sealed partial class AvatarNodeItemViewModel : ObservableObject, IDisposa
 
     public double DisplayWidth => _sourceSkBitmap is not null ? Math.Min(180, _sourceSkBitmap.Width) : 80;
     public double DisplayHeight => _sourceSkBitmap is not null ? Math.Min(220, _sourceSkBitmap.Height) : 120;
+    public double ImageCanvasLeft => -DisplayWidth / 2.0;
+    public double ClothCanvasLeft => ClothBitmap is not null ? -ClothBitmap.Size.Width / 2.0 : 0.0;
     public string ImageFileSummary => string.IsNullOrWhiteSpace(Model.ImagePath) ? "—" : Path.GetFileName(Model.ImagePath);
 
     public AvatarNodeItemViewModel(AvatarNode model, int depth = 0)
@@ -329,6 +331,7 @@ public sealed partial class AvatarNodeItemViewModel : ObservableObject, IDisposa
 
         OnPropertyChanged(nameof(DisplayWidth));
         OnPropertyChanged(nameof(DisplayHeight));
+        OnPropertyChanged(nameof(ImageCanvasLeft));
         OnPropertyChanged(nameof(ImageFileSummary));
     }
 
@@ -448,6 +451,7 @@ public sealed partial class AvatarNodeItemViewModel : ObservableObject, IDisposa
         OnPropertyChanged(nameof(HasCustomNodeMouth));
     }
 
+    partial void OnClothBitmapChanged(WriteableBitmap? value) => OnPropertyChanged(nameof(ClothCanvasLeft));
     partial void OnCurrentMouthBitmapChanged(Bitmap? value) => OnPropertyChanged(nameof(HasCustomNodeMouth));
 
     partial void OnNodeTypeChanged(AvatarNodeType value)

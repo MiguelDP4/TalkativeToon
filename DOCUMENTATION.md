@@ -43,7 +43,7 @@ La solución `TalkativeToon.sln` se compone de los siguientes proyectos:
   - **Auto-creación y alerta de fonemas faltantes al importar:** Si un `.ttoon` trae bocas asignadas a fonemas personalizados que no existen aún en el Perfil de Voz local, se crean automáticamente, se muestra un banner de alerta ámbar con acceso directo a *Audio y Voz*, y todos los fonemas sin calibrar se resaltan en color ámbar llamativo (`#F59E0B`) tanto en *Audio y Voz* como en la lista de bocas de *Avatar*.
 - **Pila de Historial Deshacer / Rehacer (`AvatarHistoryStack`, `Ctrl+Z` / `Ctrl+Y` / `Ctrl+Shift+Z`):**
   - Historial de hasta 50 pasos con *coalescing* temporal (450 ms) para movimientos continuos de sliders y arrastres, cubriendo poses, bocas, transformaciones, nodos, reordenamiento de `Z-Index`, colores y visibilidad, con botones `↶` / `↷` en la barra superior.
-- **Calidad y pruebas:** **132/132 pruebas en verde** (111 unitarias + 21 de integración incluyendo Avalonia Headless), **0 advertencias**, cobertura combinada del **90.63%** (`5659 / 6244` líneas).
+- **Calidad y pruebas:** **133/133 pruebas en verde** (111 unitarias + 22 de integración incluyendo Avalonia Headless, con pruebas de invarianza de zoom y pivote `0×0` exacto al re-parentar), **0 advertencias**, cobertura combinada del **90.55%** (`5701 / 6296` líneas).
 
 #### [1.0.1-dev] - 2026-12-21 — Inputs Numéricos Estrictos en Todos los Sliders y Escalas Desbloqueadas
 - **Control reutilizable `NumericSlider` + `NumericInputSanitizer`:** Todos los sliders de la aplicación (Stage, Audio/Voz, Poses/Bocas y Colgantes) ahora cuentan con un campo numérico estricto a la par que bloquea letras y caracteres inválidos al escribir o pegar, normaliza comas decimales (`, → .`), y permite ingresar valores por encima o por debajo del rango cómodo del slider sin que el slider los recorte.
@@ -167,7 +167,7 @@ The `TalkativeToon.sln` solution consists of:
   - **Auto-create & alert missing phonemes on import:** If an imported `.ttoon` references custom phonemes not yet present in the local Voice Profile, they are created automatically, an amber warning banner with a shortcut to *Audio & Voice* is shown, and all uncalibrated phonemes are highlighted in vivid amber (`#F59E0B`) in both *Audio & Voice* and *Avatar* mouth slots.
 - **Undo / Redo Action History Stack (`AvatarHistoryStack`, `Ctrl+Z` / `Ctrl+Y` / `Ctrl+Shift+Z`):**
   - 50-step snapshot history with time-based coalescing (450 ms) for continuous drags and slider adjustments, covering poses, mouths, transforms, nodes, `Z-Index` drag-drop, colors, and visibility, plus `↶` / `↷` buttons in the top bar.
-- **Quality & Testing:** **132/132 tests passing** (111 unit + 21 integration including Avalonia Headless), **0 warnings**, **90.63%** combined line coverage (`5659 / 6244` lines).
+- **Quality & Testing:** **133/133 tests passing** (111 unit + 22 integration including Avalonia Headless, covering zoom invariance and exact `0×0` pivot world-to-local reparenting), **0 warnings**, **90.55%** combined line coverage (`5701 / 6296` lines).
 
 #### [1.0.1-dev] - 2026-12-21 — Strictly-Numeric Inputs on All Sliders & Unlocked Scale Limits
 - **Reusable `NumericSlider` + `NumericInputSanitizer`:** Every slider across the entire app (Stage, Audio/Voice, Poses/Mouths, and Dangling Physics) now includes a paired numeric input box that blocks letters/invalid characters on typing and paste, normalizes `,` to `.`, and supports typing values beyond the comfortable slider range without slider coercion.

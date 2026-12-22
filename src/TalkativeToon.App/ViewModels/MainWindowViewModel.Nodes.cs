@@ -338,16 +338,9 @@ public sealed partial class MainWindowViewModel
 
         if (SelectedNode is not null && states.TryGetValue(SelectedNode.Id, out var selState))
         {
-            // Node images are vertically centered in the canvas with RenderTransformOrigin="50%,0%",
-            // so the true visual pivot (top-center) sits at WorldY - renderedHeight / 2.
-            double renderedHeight = SelectedNode.IsClothMode && SelectedNode.ClothBitmap is not null
-                ? SelectedNode.ClothBitmap.Size.Height
-                : SelectedNode.IsImageNode
-                    ? SelectedNode.DisplayHeight
-                    : 0.0;
-
+            // Every node uses a true 0x0 pivot Canvas, so (WorldX, WorldY) is ALWAYS the exact visual anchor point.
             SelectedAnchorWorldX = selState.WorldX;
-            SelectedAnchorWorldY = selState.WorldY - (renderedHeight / 2.0);
+            SelectedAnchorWorldY = selState.WorldY;
         }
 
         OnPropertyChanged(nameof(ShowSelectedAnchorMarker));
@@ -364,6 +357,8 @@ public sealed partial class MainWindowViewModel
             or nameof(AvatarNodeItemViewModel.WorldScale)
             or nameof(AvatarNodeItemViewModel.WorldRotationDegrees)
             or nameof(AvatarNodeItemViewModel.ClothBitmap)
+            or nameof(AvatarNodeItemViewModel.ClothCanvasLeft)
+            or nameof(AvatarNodeItemViewModel.ImageCanvasLeft)
             or nameof(AvatarNodeItemViewModel.Bitmap)
             or nameof(AvatarNodeItemViewModel.CurrentMouthBitmap)
             or nameof(AvatarNodeItemViewModel.ActiveMouthPhoneme)
@@ -761,15 +756,22 @@ public sealed partial class MainWindowViewModel
 
         var node = new AvatarNode
         {
-            ParentNodeId = parentId,
+            ParentNodeId = null,
             Name = Path.GetFileNameWithoutExtension(filePath),
             ImagePath = filePath,
             ColorHex = color,
-            AnchorY = parentId is not null ? 60.0 : -40.0
+            AnchorX = parentId is not null && SelectedNode is not null ? SelectedNode.WorldX : 0.0,
+            AnchorY = parentId is not null && SelectedNode is not null ? SelectedNode.WorldY + 40.0 : -40.0
         };
         node.ApplyPreset(NodePreset.EarringJewelry);
 
         _avatarProfile.Nodes.Add(node);
+        if (!string.IsNullOrWhiteSpace(parentId))
+        {
+            ConvertTransformForNewParent(node, parentId);
+            node.ParentNodeId = parentId;
+        }
+
         SaveAvatarProfile();
         RebuildAvatarNodes();
         SelectNode(node.Id);
@@ -862,16 +864,27 @@ public sealed partial class MainWindowViewModel
 
             case EditorSelectionKind.Node when SelectedNode is not null:
                 double invScale = 1.0 / Math.Max(0.05, StageAvatarScale);
+                double localDx = deltaX * invScale;
+                double localDy = deltaY * invScale;
                 if (!string.IsNullOrWhiteSpace(SelectedNode.ParentNodeId))
                 {
                     var parent = AvatarNodes.FirstOrDefault(n =>
                         string.Equals(n.Id, SelectedNode.ParentNodeId, StringComparison.OrdinalIgnoreCase));
                     if (parent is not null)
-                        invScale /= Math.Max(0.05, parent.WorldScale);
+                    {
+                        double pInvScale = 1.0 / Math.Max(0.05, parent.WorldScale);
+                        double pRad = -parent.WorldRotationDegrees * (Math.PI / 180.0);
+                        double cos = Math.Cos(pRad);
+                        double sin = Math.Sin(pRad);
+                        double rx = (localDx * cos - localDy * sin) * pInvScale;
+                        double ry = (localDx * sin + localDy * cos) * pInvScale;
+                        localDx = rx;
+                        localDy = ry;
+                    }
                 }
 
-                SelectedNode.AnchorX = Math.Clamp(Math.Round(SelectedNode.AnchorX + deltaX * invScale, 1), -5000, 5000);
-                SelectedNode.AnchorY = Math.Clamp(Math.Round(SelectedNode.AnchorY + deltaY * invScale, 1), -5000, 5000);
+                SelectedNode.AnchorX = Math.Clamp(Math.Round(SelectedNode.AnchorX + localDx, 1), -5000, 5000);
+                SelectedNode.AnchorY = Math.Clamp(Math.Round(SelectedNode.AnchorY + localDy, 1), -5000, 5000);
                 break;
 
             default:

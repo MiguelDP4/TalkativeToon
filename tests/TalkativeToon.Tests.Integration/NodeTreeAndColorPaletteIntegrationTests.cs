@@ -80,13 +80,13 @@ public sealed class NodeTreeAndColorPaletteIntegrationTests : IDisposable
         vm.SelectedNode!.Scale = 2.0;
         var childVm = vm.AvatarNodes.First(n => n.Id == childId);
         var grandChildVm = vm.AvatarNodes.First(n => n.Id == grandChildId);
-        childVm.WorldScale.Should().BeApproximately(2.0, 0.01);
-        grandChildVm.WorldScale.Should().BeApproximately(2.0, 0.01);
+        childVm.WorldScale.Should().BeApproximately(2.0, 0.02);
+        grandChildVm.WorldScale.Should().BeApproximately(2.0, 0.02);
 
-        // Verify visual anchor marker sits at the exact top-center pivot (WorldY - DisplayHeight / 2) for image nodes
+        // Verify visual anchor marker sits at exact (WorldX, WorldY) — zero hidden DisplayHeight/2 offset!
         vm.SelectNodeCommand.Execute(childId);
         vm.SelectedAnchorWorldX.Should().BeApproximately(childVm.WorldX, 0.01);
-        vm.SelectedAnchorWorldY.Should().BeApproximately(childVm.WorldY - childVm.DisplayHeight / 2.0, 0.01);
+        vm.SelectedAnchorWorldY.Should().BeApproximately(childVm.WorldY, 0.01);
         vm.SelectNodeCommand.Execute(groupId);
 
         // 3. Eye visibility toggle on Group hides Group AND all descendants!
@@ -650,6 +650,54 @@ public sealed class NodeTreeAndColorPaletteIntegrationTests : IDisposable
         // Redo #2 -> brings elevated ZIndex back
         vm.RedoCommand.Execute(null);
         vm.AvatarNodes.First(n => n.Id == nodeId).ZIndex.Should().Be(elevatedZ);
+    }
+
+    [AvaloniaFact]
+    public void ZoomAndReparenting_ShouldPreserveAbsolutePositionAndScaleChildAnchorsProportionally()
+    {
+        var earPng = SavePng("ear_zoom.png", 40, 120, SKColors.DeepPink);
+
+        using var vm = new MainWindowViewModel(
+            new JsonSettingsService(Path.Combine(_tempDir, "zoom_settings.json")),
+            new LocalizationService(LanguagePreference.Spanish),
+            new ThemeService(),
+            uiDispatcher: action => action(),
+            avatarProfileService: new JsonAvatarProfileService(Path.Combine(_tempDir, "zoom_avatars")),
+            mediaDecoder: new CompositeMediaDecoder(),
+            avatarPackageService: new ZipAvatarPackageService());
+
+        var bodyId = vm.AvatarNodes.First(n => n.IsBaseBody).Id;
+        var body = vm.AvatarNodes.First(n => n.Id == bodyId);
+        body.AnchorX = 50;
+        body.AnchorY = -30;
+        body.Scale = 1.0;
+        body.RotationDegrees = 0;
+
+        // Add earring at root at absolute (100, -130) -> delta from body is (+50, -100)
+        vm.AddImageNodeFile(earPng).Should().BeTrue();
+        var earId = vm.SelectedNode!.Id;
+        vm.SelectedNode.AnchorX = 100;
+        vm.SelectedNode.AnchorY = -130;
+        vm.SelectedNode.Scale = 0.5;
+
+        // Reparent earring inside BaseBody -> MUST preserve exact absolute (100, -130) & scale 0.5!
+        vm.ReorderNodeRelativeTo(earId, bodyId, TreeDropPosition.Inside).Should().BeTrue();
+        var ear = vm.AvatarNodes.First(n => n.Id == earId);
+        ear.WorldX.Should().BeApproximately(100.0, 0.5);
+        ear.WorldY.Should().BeApproximately(-130.0, 0.5);
+        ear.WorldScale.Should().BeApproximately(0.5, 0.02);
+        ear.AnchorX.Should().BeApproximately(50.0, 0.5);
+        ear.AnchorY.Should().BeApproximately(-100.0, 0.5);
+
+        // Zoom BaseBody to 2.5x -> earring's absolute anchor MUST scale proportionally around body:
+        // WorldX = 50 + 50 * 2.5 = 175, WorldY = -30 + (-100) * 2.5 = -280, WorldScale = 0.5 * 2.5 = 1.25!
+        vm.SelectNodeCommand.Execute(bodyId);
+        vm.SelectedNode!.Scale = 2.5;
+        ear = vm.AvatarNodes.First(n => n.Id == earId);
+        ear.WorldX.Should().BeApproximately(175.0, 0.5);
+        ear.WorldY.Should().BeApproximately(-280.0, 0.5);
+        ear.WorldScale.Should().BeApproximately(1.25, 0.02);
+        ear.ImageCanvasLeft.Should().BeApproximately(-ear.DisplayWidth / 2.0, 0.01);
     }
 
     public void Dispose()

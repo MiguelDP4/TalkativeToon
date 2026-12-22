@@ -17,36 +17,49 @@
       </TransformGroup>
     </Grid.RenderTransform>
 
-    <!-- UNIFIED SCENE GRAPH: Every node (BaseBody, Mouth(s), Image/Physics/Cloth) drawn in exact ascending Z-Index order -->
+    <!-- UNIFIED SCENE GRAPH: Every node uses a true 0x0 pivot Canvas so (WorldX, WorldY) is ALWAYS the exact anchor point -->
     <ItemsControl ItemsSource="{Binding RenderOrderedNodes}">
       <ItemsControl.ItemsPanel>
         <ItemsPanelTemplate><Grid /></ItemsPanelTemplate>
       </ItemsControl.ItemsPanel>
       <ItemsControl.ItemTemplate>
         <DataTemplate x:DataType="vm:AvatarNodeItemViewModel">
-          <Grid IsVisible="{Binding RenderInCanvas}" HorizontalAlignment="Center" VerticalAlignment="Center">
-            <!-- Regular Image / Cloth Node (top-center pivot 50%,0%) -->
-            <Grid IsVisible="{Binding IsImageNode}" HorizontalAlignment="Center" VerticalAlignment="Center" RenderTransformOrigin="50%,0%">
-              <Grid.RenderTransform>
-                <TransformGroup>
-                  <ScaleTransform ScaleX="{Binding WorldScale}" ScaleY="{Binding WorldScale}" />
-                  <RotateTransform Angle="{Binding WorldRotationDegrees}" />
-                  <TranslateTransform X="{Binding WorldX}" Y="{Binding WorldY}" />
-                </TransformGroup>
-              </Grid.RenderTransform>
-              <Image Source="{Binding Bitmap}" Width="{Binding DisplayWidth}" Height="{Binding DisplayHeight}" Stretch="Uniform" IsVisible="{Binding IsNonClothImage}" />
-              <Image Source="{Binding ClothBitmap}" Stretch="None" IsVisible="{Binding IsClothMode}" />
-            </Grid>
+          <Canvas Width="0"
+                  Height="0"
+                  HorizontalAlignment="Center"
+                  VerticalAlignment="Center"
+                  IsVisible="{Binding RenderInCanvas}"
+                  RenderTransformOrigin="0%,0%">
+            <Canvas.RenderTransform>
+              <TransformGroup>
+                <ScaleTransform ScaleX="{Binding WorldScale}" ScaleY="{Binding WorldScale}" />
+                <RotateTransform Angle="{Binding WorldRotationDegrees}" />
+                <TranslateTransform X="{Binding WorldX}" Y="{Binding WorldY}" />
+              </TransformGroup>
+            </Canvas.RenderTransform>
 
-            <!-- BaseBody Node (center pivot 50%,50%, renders active pose body or default avatar) -->
-            <Grid IsVisible="{Binding IsBaseBody}" Width="360" Height="380" HorizontalAlignment="Center" VerticalAlignment="Center" RenderTransformOrigin="50%,50%">
-              <Grid.RenderTransform>
-                <TransformGroup>
-                  <ScaleTransform ScaleX="{Binding WorldScale}" ScaleY="{Binding WorldScale}" />
-                  <RotateTransform Angle="{Binding WorldRotationDegrees}" />
-                  <TranslateTransform X="{Binding WorldX}" Y="{Binding WorldY}" />
-                </TransformGroup>
-              </Grid.RenderTransform>
+            <!-- Regular Image Node: top-center sits exactly at (0, 0) -->
+            <Image Canvas.Left="{Binding ImageCanvasLeft}"
+                   Canvas.Top="0"
+                   Source="{Binding Bitmap}"
+                   Width="{Binding DisplayWidth}"
+                   Height="{Binding DisplayHeight}"
+                   Stretch="Uniform"
+                   IsVisible="{Binding IsNonClothImage}" />
+
+            <!-- Cloth Node: top-center anchor sits exactly at (0, 0) -->
+            <Image Canvas.Left="{Binding ClothCanvasLeft}"
+                   Canvas.Top="0"
+                   Source="{Binding ClothBitmap}"
+                   Stretch="None"
+                   IsVisible="{Binding IsClothMode}" />
+
+            <!-- BaseBody Node: center sits exactly at (0, 0) -->
+            <Grid Canvas.Left="-180"
+                  Canvas.Top="-190"
+                  Width="360"
+                  Height="380"
+                  IsVisible="{Binding IsBaseBody}">
               <Image Source="{Binding $parent[controls:AvatarStageCanvas].((vm:MainWindowViewModel)DataContext).CurrentBodyBitmap}"
                      Stretch="Uniform"
                      IsVisible="{Binding $parent[controls:AvatarStageCanvas].((vm:MainWindowViewModel)DataContext).HasCustomBody}"
@@ -81,15 +94,12 @@
               </Border>
             </Grid>
 
-            <!-- Mouth Node (center pivot 50%,50%, supports multiple independent mouths with their own phonemes!) -->
-            <Grid IsVisible="{Binding IsMouthNode}" HorizontalAlignment="Center" VerticalAlignment="Center" RenderTransformOrigin="50%,50%">
-              <Grid.RenderTransform>
-                <TransformGroup>
-                  <ScaleTransform ScaleX="{Binding WorldScale}" ScaleY="{Binding WorldScale}" />
-                  <RotateTransform Angle="{Binding WorldRotationDegrees}" />
-                  <TranslateTransform X="{Binding WorldX}" Y="{Binding WorldY}" />
-                </TransformGroup>
-              </Grid.RenderTransform>
+            <!-- Mouth Node: center sits exactly at (0, 0), supports multiple independent mouths -->
+            <Grid Canvas.Left="-60"
+                  Canvas.Top="-39"
+                  Width="120"
+                  Height="78"
+                  IsVisible="{Binding IsMouthNode}">
               <Image Source="{Binding CurrentMouthBitmap}"
                      Stretch="Uniform"
                      Width="120"
@@ -98,12 +108,12 @@
               <controls:DefaultMouthView Phoneme="{Binding ActiveMouthPhoneme}"
                                          IsVisible="{Binding !HasCustomNodeMouth}" />
             </Grid>
-          </Grid>
+          </Canvas>
         </DataTemplate>
       </ItemsControl.ItemTemplate>
     </ItemsControl>
 
-    <!-- Optional Editor-only Anchor Crosshair (hidden in OBS StageWindow) -->
+    <!-- Optional Editor-only Anchor Crosshair: sits at exact (SelectedAnchorWorldX, SelectedAnchorWorldY) -->
     <Grid x:Name="AnchorMarkerRoot"
           IsVisible="False"
           HorizontalAlignment="Center"
