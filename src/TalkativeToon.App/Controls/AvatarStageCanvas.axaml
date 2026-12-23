@@ -9,6 +9,9 @@
         VerticalAlignment="Center"
         Width="360"
         Height="380"
+        UseLayoutRounding="False"
+        RenderOptions.BitmapInterpolationMode="HighQuality"
+        RenderOptions.EdgeMode="Antialias"
         RenderTransformOrigin="50%,50%">
     <Grid.RenderTransform>
       <TransformGroup>
@@ -45,6 +48,9 @@
                    Width="{Binding DisplayWidth}"
                    Height="{Binding DisplayHeight}"
                    Stretch="Uniform"
+                   UseLayoutRounding="False"
+                   RenderOptions.BitmapInterpolationMode="HighQuality"
+                   RenderOptions.EdgeMode="Antialias"
                    IsVisible="{Binding IsNonClothImage}" />
 
             <!-- Cloth Node: custom pivot sits exactly at (0, 0) -->
@@ -52,6 +58,9 @@
                    Canvas.Top="{Binding ClothCanvasTop}"
                    Source="{Binding ClothBitmap}"
                    Stretch="None"
+                   UseLayoutRounding="False"
+                   RenderOptions.BitmapInterpolationMode="HighQuality"
+                   RenderOptions.EdgeMode="Antialias"
                    IsVisible="{Binding IsClothMode}" />
 
             <!-- BaseBody Node: custom pivot sits exactly at (0, 0) -->
@@ -59,9 +68,13 @@
                   Canvas.Top="{Binding BaseBodyCanvasTop}"
                   Width="360"
                   Height="380"
+                  UseLayoutRounding="False"
                   IsVisible="{Binding IsBaseBody}">
               <Image Source="{Binding $parent[controls:AvatarStageCanvas].((vm:MainWindowViewModel)DataContext).CurrentBodyBitmap}"
                      Stretch="Uniform"
+                     UseLayoutRounding="False"
+                     RenderOptions.BitmapInterpolationMode="HighQuality"
+                     RenderOptions.EdgeMode="Antialias"
                      IsVisible="{Binding $parent[controls:AvatarStageCanvas].((vm:MainWindowViewModel)DataContext).HasCustomBody}"
                      HorizontalAlignment="Center"
                      VerticalAlignment="Center" />
@@ -104,6 +117,9 @@
                      Stretch="Uniform"
                      Width="120"
                      Height="78"
+                     UseLayoutRounding="False"
+                     RenderOptions.BitmapInterpolationMode="HighQuality"
+                     RenderOptions.EdgeMode="Antialias"
                      IsVisible="{Binding HasCustomNodeMouth}" />
               <controls:DefaultMouthView Phoneme="{Binding ActiveMouthPhoneme}"
                                          IsVisible="{Binding !HasCustomNodeMouth}" />

@@ -144,6 +144,13 @@ public sealed class DanglingPhysicsSolver
         _angularVelocity *= Math.Pow(effectiveDamping, dt * 60.0);
         _angleRad += _angularVelocity * dt;
 
+        // Prevent microscopic sub-pixel shimmer when effectively at rest
+        if (Math.Abs(_angleRad) < 0.0008 && Math.Abs(_angularVelocity) < 0.003 && Math.Abs(lateralForce) < 1.0)
+        {
+            _angleRad = 0.0;
+            _angularVelocity = 0.0;
+        }
+
         double maxAngle = Math.Clamp(config.MaxSwingDegrees, 0.0, 90.0) * (Math.PI / 180.0);
         if (_angleRad > maxAngle)
         {
