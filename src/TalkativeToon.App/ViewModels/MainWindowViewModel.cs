@@ -62,6 +62,10 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 
     private double _previousBounceOffsetY;
     private bool _previousSpeakingForDangling;
+    private double _smoothedSpeechLevel;
+    private double _speechImpulseCooldownMs;
+    private double _speechSwayPhase;
+    private double _smoothedAccelY;
 
     public IReadOnlyList<string> SamplePhonemes { get; } = new[]
     {
@@ -722,22 +726,42 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             }
         }
 
-        // 4. Dangling Accessories & Hierarchical Avatar Nodes 2D Physics
+        // 4. Dangling Accessories & Hierarchical Avatar Nodes 2D Physics (low-pass smoothed to prevent jitter)
         if (DanglingAccessories.Count > 0 || AvatarNodes.Count > 0)
         {
+            double dtSec = Math.Clamp(deltaMs / 1000.0, 0.0, 0.05);
             double bounceDelta = BounceOffsetY - _previousBounceOffsetY;
             _previousBounceOffsetY = BounceOffsetY;
 
+            if (_speechImpulseCooldownMs > 0.0)
+                _speechImpulseCooldownMs = Math.Max(0.0, _speechImpulseCooldownMs - deltaMs);
+
+            // Low-pass filter voice energy so rapid syllable/consonant spikes never cause high-frequency vibration
+            double targetSpeechLevel = IsAboveNoiseGate
+                ? Math.Clamp((CurrentVolumePercent - 10.0) / 80.0, 0.15, 1.0)
+                : 0.0;
+            double levelAlpha = 1.0 - Math.Exp(-dtSec / 0.14);
+            _smoothedSpeechLevel += (targetSpeechLevel - _smoothedSpeechLevel) * levelAlpha;
+
             double speechImpulseX = 0.0;
-            if (IsAboveNoiseGate && !_previousSpeakingForDangling)
+            if (IsAboveNoiseGate && !_previousSpeakingForDangling && _speechImpulseCooldownMs <= 0.0)
             {
-                speechImpulseX = 110.0;
+                speechImpulseX = 55.0;
+                _speechImpulseCooldownMs = 350.0;
             }
 
             _previousSpeakingForDangling = IsAboveNoiseGate;
 
-            double accelX = speechImpulseX + (IsAboveNoiseGate ? Math.Clamp((CurrentVolumePercent - 15.0) * 1.8, -60.0, 90.0) : 0.0);
-            double accelY = bounceDelta * 18.0;
+            // Gentle organic sway proportional to smoothed speech envelope (zero frame-to-frame volume jitter)
+            _speechSwayPhase += dtSec * 3.0;
+            double smoothSpeechSwayX = Math.Sin(_speechSwayPhase) * _smoothedSpeechLevel * 24.0;
+
+            double rawAccelY = Math.Clamp(bounceDelta * 10.0, -90.0, 90.0);
+            double accelYAlpha = 1.0 - Math.Exp(-dtSec / 0.08);
+            _smoothedAccelY += (rawAccelY - _smoothedAccelY) * accelYAlpha;
+
+            double accelX = speechImpulseX + smoothSpeechSwayX;
+            double accelY = _smoothedAccelY;
 
             foreach (var item in DanglingAccessories)
             {

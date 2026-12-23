@@ -26,6 +26,8 @@ public sealed class NodeTreePhysicsEngine
         public DanglingPhysicsSolver Solver { get; } = new(120.0, 6);
         public double PrevWorldX { get; set; }
         public double PrevWorldY { get; set; }
+        public double SmoothedCoupledAccelX { get; set; }
+        public double SmoothedCoupledAccelY { get; set; }
         public bool HasPrevious { get; set; }
         public double FloatPhaseSeconds { get; set; }
     }
@@ -150,7 +152,7 @@ public sealed class NodeTreePhysicsEngine
         double worldX = parent.WorldX + (scaledX * cos - scaledY * sin);
         double worldY = parent.WorldY + (scaledX * sin + scaledY * cos);
 
-        // Compute coupled anchor inertia from parent motion (drives articulated chains!)
+        // Compute low-pass smoothed anchor inertia from parent motion (fluid articulated chains without jitter)
         double coupledAccelX = bodyAccelX;
         double coupledAccelY = bodyAccelY;
         if (rt.HasPrevious && deltaMs > 0.0)
@@ -158,8 +160,13 @@ public sealed class NodeTreePhysicsEngine
             double dtSec = Math.Max(deltaMs / 1000.0, 0.008);
             double velX = (worldX - rt.PrevWorldX) / dtSec;
             double velY = (worldY - rt.PrevWorldY) / dtSec;
-            coupledAccelX += Math.Clamp(-velX * 1.4, -450.0, 450.0);
-            coupledAccelY += Math.Clamp(-velY * 1.0, -350.0, 350.0);
+            double rawCoupledX = Math.Clamp(-velX * 0.85, -280.0, 280.0);
+            double rawCoupledY = Math.Clamp(-velY * 0.60, -220.0, 220.0);
+            double alpha = 1.0 - Math.Exp(-dtSec / 0.06);
+            rt.SmoothedCoupledAccelX += (rawCoupledX - rt.SmoothedCoupledAccelX) * alpha;
+            rt.SmoothedCoupledAccelY += (rawCoupledY - rt.SmoothedCoupledAccelY) * alpha;
+            coupledAccelX += rt.SmoothedCoupledAccelX;
+            coupledAccelY += rt.SmoothedCoupledAccelY;
         }
 
         rt.PrevWorldX = worldX;
