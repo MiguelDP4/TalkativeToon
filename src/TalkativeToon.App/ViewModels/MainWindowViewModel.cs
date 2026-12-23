@@ -883,9 +883,14 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             HoldLockPercent = result.HoldRemainingRatio * 100.0;
             SilenceReleasePercent = result.SilenceReleaseProgress * 100.0;
             HysteresisLeadPercent = Math.Min(100.0, result.HysteresisLead * 200.0);
+            bool phonemeChanged = !string.Equals(_activePhonemeId, result.DetectedPhonemeId, StringComparison.OrdinalIgnoreCase) ||
+                                  !string.Equals(ActivePreviewPhoneme, result.DetectedPhonemeName, StringComparison.Ordinal);
             _activePhonemeId = result.DetectedPhonemeId;
             ActivePreviewPhoneme = result.DetectedPhonemeName;
-            ResolveActiveMouthBitmap();
+            if (phonemeChanged)
+            {
+                ResolveActiveMouthBitmap();
+            }
 
             foreach (var score in result.Scores)
             {

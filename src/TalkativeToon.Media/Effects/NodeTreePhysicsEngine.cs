@@ -178,22 +178,25 @@ public sealed class NodeTreePhysicsEngine
         double localPhysicsAngle = 0.0;
         double dt = Math.Min(Math.Max(deltaMs, 0.0) / 1000.0, 0.033);
 
-        if (effectiveVisible && deltaMs > 0.0)
+        if (effectiveVisible)
         {
             switch (node.NodeType)
             {
                 case AvatarNodeType.Floating:
-                    rt.FloatPhaseSeconds += dt * Math.Clamp(node.FloatSpeed, 0.1, 15.0);
+                    if (deltaMs > 0.0)
+                        rt.FloatPhaseSeconds += dt * Math.Clamp(node.FloatSpeed, 0.1, 15.0);
                     worldY += Math.Sin(rt.FloatPhaseSeconds) * Math.Clamp(node.FloatAmplitude, 0.0, 120.0) * worldScale;
                     break;
 
                 case AvatarNodeType.SolidPendulum:
-                    rt.Solver.Step(deltaMs, coupledAccelX, coupledAccelY, ToTempConfig(node, DanglingPhysicsMode.Solid));
+                    if (deltaMs > 0.0)
+                        rt.Solver.Step(deltaMs, coupledAccelX, coupledAccelY, ToTempConfig(node, DanglingPhysicsMode.Solid));
                     localPhysicsAngle = -rt.Solver.CurrentAngleDegrees;
                     break;
 
                 case AvatarNodeType.Cloth:
-                    rt.Solver.Step(deltaMs, coupledAccelX, coupledAccelY, ToTempConfig(node, DanglingPhysicsMode.Cloth));
+                    if (deltaMs > 0.0)
+                        rt.Solver.Step(deltaMs, coupledAccelX, coupledAccelY, ToTempConfig(node, DanglingPhysicsMode.Cloth));
                     // Cloth mesh already bends the pixels via Verlet; do NOT double-rotate the whole bitmap!
                     localPhysicsAngle = 0.0;
                     break;

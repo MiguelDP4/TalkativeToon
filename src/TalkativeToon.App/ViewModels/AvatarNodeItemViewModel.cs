@@ -498,7 +498,6 @@ public sealed partial class AvatarNodeItemViewModel : ObservableObject, IDisposa
         if (string.IsNullOrWhiteSpace(resolvedPath) || !File.Exists(resolvedPath))
         {
             CurrentMouthBitmap = null;
-            OnPropertyChanged(nameof(HasCustomNodeMouth));
             return;
         }
 
@@ -513,7 +512,6 @@ public sealed partial class AvatarNodeItemViewModel : ObservableObject, IDisposa
         }
 
         CurrentMouthBitmap = bmp;
-        OnPropertyChanged(nameof(HasCustomNodeMouth));
     }
 
     partial void OnClothBitmapChanged(WriteableBitmap? value)

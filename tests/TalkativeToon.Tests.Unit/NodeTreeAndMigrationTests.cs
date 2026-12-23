@@ -308,4 +308,50 @@ public sealed class NodeTreeAndMigrationTests
         stack.CanRedo.Should().BeFalse();
         stack.UndoCount.Should().Be(3); // capacity 4 => max 3 undo steps
     }
+
+    [Fact]
+    public void NodeTreePhysicsEngine_ZeroDeltaStep_ShouldPreservePendulumAngleAndFloatingOffset()
+    {
+        var engine = new NodeTreePhysicsEngine();
+        var pendulum = new AvatarNode
+        {
+            Id = "earring",
+            Name = "Earring",
+            NodeType = AvatarNodeType.SolidPendulum,
+            BreezeStrength = 1.0,
+            SpeechReaction = 0.0,
+            ParentInertia = 0.0,
+            Gravity = 980.0,
+            Stiffness = 22.0,
+            Damping = 0.92,
+            MaxSwingDegrees = 60.0
+        };
+        var floater = new AvatarNode
+        {
+            Id = "halo",
+            Name = "Halo",
+            NodeType = AvatarNodeType.Floating,
+            AnchorY = -100.0,
+            FloatAmplitude = 12.0,
+            FloatSpeed = 3.0
+        };
+        var nodes = new List<AvatarNode> { pendulum, floater };
+
+        Dictionary<string, NodeWorldState> activeStates = new();
+        for (int i = 0; i < 30; i++)
+        {
+            activeStates = engine.Step(nodes, "normal", 16.0, 0.0, 0.0);
+        }
+
+        double angleBeforeZeroStep = activeStates["earring"].WorldRotationDegrees;
+        double floatYBeforeZeroStep = activeStates["halo"].WorldY;
+        Math.Abs(angleBeforeZeroStep).Should().BeGreaterThan(0.1);
+        Math.Abs(floatYBeforeZeroStep - (-100.0)).Should().BeGreaterThan(0.1);
+
+        // Zero-delta re-evaluation (e.g. UI selection or property refresh) MUST NOT snap pendulum to 0° or floater to rest Y
+        var zeroStates = engine.Step(nodes, "normal", 0.0, 0.0, 0.0);
+        zeroStates["earring"].WorldRotationDegrees.Should().BeApproximately(angleBeforeZeroStep, 1e-6);
+        zeroStates["earring"].LocalPhysicsAngleDegrees.Should().BeApproximately(activeStates["earring"].LocalPhysicsAngleDegrees, 1e-6);
+        zeroStates["halo"].WorldY.Should().BeApproximately(floatYBeforeZeroStep, 1e-6);
+    }
 }
