@@ -356,6 +356,8 @@ public sealed partial class MainWindowViewModel
             or nameof(AvatarNodeItemViewModel.WorldY)
             or nameof(AvatarNodeItemViewModel.WorldScale)
             or nameof(AvatarNodeItemViewModel.WorldRotationDegrees)
+            or nameof(AvatarNodeItemViewModel.LivePhysicsAngleDegrees)
+            or nameof(AvatarNodeItemViewModel.LivePhysicsAngleText)
             or nameof(AvatarNodeItemViewModel.ClothBitmap)
             or nameof(AvatarNodeItemViewModel.ClothCanvasLeft)
             or nameof(AvatarNodeItemViewModel.ClothCanvasTop)
@@ -413,6 +415,9 @@ public sealed partial class MainWindowViewModel
             or nameof(AvatarNodeItemViewModel.Stiffness)
             or nameof(AvatarNodeItemViewModel.Damping)
             or nameof(AvatarNodeItemViewModel.BreezeStrength)
+            or nameof(AvatarNodeItemViewModel.SpeechReaction)
+            or nameof(AvatarNodeItemViewModel.ParentInertia)
+            or nameof(AvatarNodeItemViewModel.MaxSwingDegrees)
             or nameof(AvatarNodeItemViewModel.FloatAmplitude)
             or nameof(AvatarNodeItemViewModel.FloatSpeed)
             ? $"node:{nodeVm.Id}:{e.PropertyName}"

@@ -144,7 +144,7 @@ public sealed class DanglingPhysicsSolver
         _angularVelocity *= Math.Pow(effectiveDamping, dt * 60.0);
         _angleRad += _angularVelocity * dt;
 
-        const double maxAngle = 1.15; // ~66 degrees
+        double maxAngle = Math.Clamp(config.MaxSwingDegrees, 0.0, 90.0) * (Math.PI / 180.0);
         if (_angleRad > maxAngle)
         {
             _angleRad = maxAngle;

@@ -152,16 +152,18 @@ public sealed class NodeTreePhysicsEngine
         double worldX = parent.WorldX + (scaledX * cos - scaledY * sin);
         double worldY = parent.WorldY + (scaledX * sin + scaledY * cos);
 
-        // Compute low-pass smoothed anchor inertia from parent motion (fluid articulated chains without jitter)
-        double coupledAccelX = bodyAccelX;
-        double coupledAccelY = bodyAccelY;
-        if (rt.HasPrevious && deltaMs > 0.0)
+        // Compute low-pass smoothed anchor inertia from parent motion (scaled by node.ParentInertia)
+        double speechScale = Math.Clamp(node.SpeechReaction, 0.0, 3.0);
+        double inertiaScale = Math.Clamp(node.ParentInertia, 0.0, 3.0);
+        double coupledAccelX = bodyAccelX * speechScale;
+        double coupledAccelY = bodyAccelY * speechScale;
+        if (rt.HasPrevious && deltaMs > 0.0 && inertiaScale > 0.001)
         {
             double dtSec = Math.Max(deltaMs / 1000.0, 0.008);
             double velX = (worldX - rt.PrevWorldX) / dtSec;
             double velY = (worldY - rt.PrevWorldY) / dtSec;
-            double rawCoupledX = Math.Clamp(-velX * 0.85, -280.0, 280.0);
-            double rawCoupledY = Math.Clamp(-velY * 0.60, -220.0, 220.0);
+            double rawCoupledX = Math.Clamp(-velX * 0.85 * inertiaScale, -280.0, 280.0);
+            double rawCoupledY = Math.Clamp(-velY * 0.60 * inertiaScale, -220.0, 220.0);
             double alpha = 1.0 - Math.Exp(-dtSec / 0.06);
             rt.SmoothedCoupledAccelX += (rawCoupledX - rt.SmoothedCoupledAccelX) * alpha;
             rt.SmoothedCoupledAccelY += (rawCoupledY - rt.SmoothedCoupledAccelY) * alpha;
@@ -192,7 +194,8 @@ public sealed class NodeTreePhysicsEngine
 
                 case AvatarNodeType.Cloth:
                     rt.Solver.Step(deltaMs, coupledAccelX, coupledAccelY, ToTempConfig(node, DanglingPhysicsMode.Cloth));
-                    localPhysicsAngle = -rt.Solver.CurrentAngleDegrees;
+                    // Cloth mesh already bends the pixels via Verlet; do NOT double-rotate the whole bitmap!
+                    localPhysicsAngle = 0.0;
                     break;
             }
         }
@@ -227,6 +230,7 @@ public sealed class NodeTreePhysicsEngine
         Stiffness = node.Stiffness,
         Damping = node.Damping,
         BreezeStrength = node.BreezeStrength,
+        MaxSwingDegrees = node.MaxSwingDegrees,
         SegmentCount = node.SegmentCount
     };
 }

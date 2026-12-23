@@ -179,6 +179,20 @@ public sealed partial class AvatarNodeItemViewModel : ObservableObject, IDisposa
     private double _breezeStrength;
 
     [ObservableProperty]
+    private double _speechReaction = 0.6;
+
+    [ObservableProperty]
+    private double _parentInertia = 0.8;
+
+    [ObservableProperty]
+    private double _maxSwingDegrees = 45.0;
+
+    [ObservableProperty]
+    private double _livePhysicsAngleDegrees;
+
+    public string LivePhysicsAngleText => $"{LivePhysicsAngleDegrees:+0.0;-0.0;0.0}°";
+
+    [ObservableProperty]
     private int _segmentCount;
 
     [ObservableProperty]
@@ -298,6 +312,9 @@ public sealed partial class AvatarNodeItemViewModel : ObservableObject, IDisposa
         _stiffness = model.Stiffness;
         _damping = model.Damping;
         _breezeStrength = model.BreezeStrength;
+        _speechReaction = model.SpeechReaction;
+        _parentInertia = model.ParentInertia;
+        _maxSwingDegrees = model.MaxSwingDegrees;
         _segmentCount = model.SegmentCount;
         _floatAmplitude = model.FloatAmplitude;
         _floatSpeed = model.FloatSpeed;
@@ -361,6 +378,7 @@ public sealed partial class AvatarNodeItemViewModel : ObservableObject, IDisposa
         WorldY = state.WorldY;
         WorldScale = state.WorldScale;
         WorldRotationDegrees = state.WorldRotationDegrees;
+        LivePhysicsAngleDegrees = state.Solver is not null ? state.Solver.CurrentAngleDegrees : state.LocalPhysicsAngleDegrees;
 
         if (IsClothMode && EffectiveVisible && _sourceSkBitmap is not null && state.Solver is not null)
         {
@@ -422,6 +440,10 @@ public sealed partial class AvatarNodeItemViewModel : ObservableObject, IDisposa
     partial void OnStiffnessChanged(double value) => Model.Stiffness = Math.Clamp(value, 1, 200);
     partial void OnDampingChanged(double value) => Model.Damping = Math.Clamp(value, 0.5, 0.99);
     partial void OnBreezeStrengthChanged(double value) => Model.BreezeStrength = Math.Clamp(value, 0, 5);
+    partial void OnSpeechReactionChanged(double value) => Model.SpeechReaction = Math.Clamp(value, 0, 3);
+    partial void OnParentInertiaChanged(double value) => Model.ParentInertia = Math.Clamp(value, 0, 3);
+    partial void OnMaxSwingDegreesChanged(double value) => Model.MaxSwingDegrees = Math.Clamp(value, 0, 90);
+    partial void OnLivePhysicsAngleDegreesChanged(double value) => OnPropertyChanged(nameof(LivePhysicsAngleText));
     partial void OnSegmentCountChanged(int value) => Model.SegmentCount = Math.Clamp(value, 3, 12);
     partial void OnFloatAmplitudeChanged(double value) => Model.FloatAmplitude = Math.Clamp(value, 0, 120);
     partial void OnFloatSpeedChanged(double value) => Model.FloatSpeed = Math.Clamp(value, 0.1, 15);

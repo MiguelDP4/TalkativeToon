@@ -21,6 +21,7 @@ public sealed class DanglingAccessory
     public double Stiffness { get; set; } = 22.0;
     public double Damping { get; set; } = 0.92;
     public double BreezeStrength { get; set; } = 0.25;
+    public double MaxSwingDegrees { get; set; } = 66.0;
     public int SegmentCount { get; set; } = 6;
     public bool Enabled { get; set; } = true;
 

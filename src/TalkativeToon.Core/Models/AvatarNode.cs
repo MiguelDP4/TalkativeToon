@@ -77,6 +77,9 @@ public sealed class AvatarNode
     public double Stiffness { get; set; } = 22.0;
     public double Damping { get; set; } = 0.92;
     public double BreezeStrength { get; set; } = 0.25;
+    public double SpeechReaction { get; set; } = 0.6;
+    public double ParentInertia { get; set; } = 0.8;
+    public double MaxSwingDegrees { get; set; } = 45.0;
     public int SegmentCount { get; set; } = 6;
     public double FloatAmplitude { get; set; } = 8.0;
     public double FloatSpeed { get; set; } = 2.0;
@@ -168,6 +171,9 @@ public sealed class AvatarNode
         Stiffness = Stiffness,
         Damping = Damping,
         BreezeStrength = BreezeStrength,
+        SpeechReaction = SpeechReaction,
+        ParentInertia = ParentInertia,
+        MaxSwingDegrees = MaxSwingDegrees,
         SegmentCount = SegmentCount,
         FloatAmplitude = FloatAmplitude,
         FloatSpeed = FloatSpeed,

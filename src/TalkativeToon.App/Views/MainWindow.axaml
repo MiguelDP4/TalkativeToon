@@ -1509,6 +1509,49 @@
                                               DecimalPlaces="0" />
 
                       <StackPanel Spacing="8" IsVisible="{Binding SelectedNode.IsPhysicsNode}">
+                        <Border Background="{DynamicResource BgSurfaceElevatedBrush}"
+                                CornerRadius="6"
+                                Padding="8,5">
+                          <Grid ColumnDefinitions="*,Auto">
+                            <TextBlock Grid.Column="0"
+                                       Text="{Binding Loc[Nodes.LiveAngleLabel]}"
+                                       Foreground="{DynamicResource TextSecondaryBrush}"
+                                       FontSize="11"
+                                       VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="1"
+                                       Text="{Binding SelectedNode.LivePhysicsAngleText}"
+                                       Foreground="{DynamicResource KromaCeruleanBrush}"
+                                       FontWeight="Bold"
+                                       FontSize="12"
+                                       VerticalAlignment="Center" />
+                          </Grid>
+                        </Border>
+
+                        <controls:NumericSlider Label="{Binding Loc[Nodes.SpeechReaction]}"
+                                                Value="{Binding SelectedNode.SpeechReaction}"
+                                                Minimum="0"
+                                                Maximum="3"
+                                                SliderMinimum="0"
+                                                SliderMaximum="2"
+                                                DecimalPlaces="2"
+                                                UnitSuffix="x" />
+
+                        <controls:NumericSlider Label="{Binding Loc[Nodes.ParentInertia]}"
+                                                Value="{Binding SelectedNode.ParentInertia}"
+                                                Minimum="0"
+                                                Maximum="3"
+                                                SliderMinimum="0"
+                                                SliderMaximum="2"
+                                                DecimalPlaces="2"
+                                                UnitSuffix="x" />
+
+                        <controls:NumericSlider Label="{Binding Loc[Nodes.MaxSwingDegrees]}"
+                                                Value="{Binding SelectedNode.MaxSwingDegrees}"
+                                                Minimum="0"
+                                                Maximum="90"
+                                                DecimalPlaces="0"
+                                                UnitSuffix="°" />
+
                         <controls:NumericSlider Label="{Binding Loc[Dangling.Gravity]}"
                                                 Value="{Binding SelectedNode.Gravity}"
                                                 Minimum="50"
