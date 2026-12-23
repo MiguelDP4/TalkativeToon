@@ -746,15 +746,15 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             double speechImpulseX = 0.0;
             if (IsAboveNoiseGate && !_previousSpeakingForDangling && _speechImpulseCooldownMs <= 0.0)
             {
-                speechImpulseX = 55.0;
-                _speechImpulseCooldownMs = 350.0;
+                speechImpulseX = 28.0;
+                _speechImpulseCooldownMs = 600.0;
             }
 
             _previousSpeakingForDangling = IsAboveNoiseGate;
 
             // Gentle organic sway proportional to smoothed speech envelope (zero frame-to-frame volume jitter)
-            _speechSwayPhase += dtSec * 3.0;
-            double smoothSpeechSwayX = Math.Sin(_speechSwayPhase) * _smoothedSpeechLevel * 24.0;
+            _speechSwayPhase += dtSec * 1.8;
+            double smoothSpeechSwayX = Math.Sin(_speechSwayPhase) * _smoothedSpeechLevel * 12.0;
 
             double rawAccelY = Math.Clamp(bounceDelta * 10.0, -90.0, 90.0);
             double accelYAlpha = 1.0 - Math.Exp(-dtSec / 0.08);

@@ -17,12 +17,14 @@ public struct VerletNode
 /// </summary>
 public sealed class DanglingPhysicsSolver
 {
-    private const int ConstraintIterations = 5;
+    private const int ConstraintIterations = 8;
+    private const double FixedDt = 1.0 / 60.0;
 
     private VerletNode[] _nodes = Array.Empty<VerletNode>();
     private double _angleRad;
     private double _angularVelocity;
     private double _timeSeconds;
+    private double _accumulatorSec;
     private double _chainLength;
     private int _segmentCount;
 
@@ -51,6 +53,7 @@ public sealed class DanglingPhysicsSolver
 
         _angleRad = 0.0;
         _angularVelocity = 0.0;
+        _accumulatorSec = 0.0;
     }
 
     public void Reset()
@@ -81,11 +84,33 @@ public sealed class DanglingPhysicsSolver
         if (deltaMs <= 0.0)
             return;
 
-        double dt = Math.Min(deltaMs / 1000.0, 0.033);
+        // Fixed-timestep sub-stepping eliminates Verlet/pendulum jitter caused by variable UI timer intervals
+        double frameDt = Math.Min(deltaMs / 1000.0, 0.05);
+        _accumulatorSec += frameDt;
+
+        int maxSubSteps = 4;
+        int stepsRun = 0;
+        while (_accumulatorSec >= FixedDt * 0.5 && stepsRun < maxSubSteps)
+        {
+            double stepDt = Math.Min(_accumulatorSec, FixedDt);
+            _accumulatorSec = Math.Max(0.0, _accumulatorSec - FixedDt);
+            StepFixed(stepDt, bodyAccelX, bodyAccelY, config);
+            stepsRun++;
+        }
+
+        if (stepsRun == 0)
+        {
+            StepFixed(frameDt, bodyAccelX, bodyAccelY, config);
+            _accumulatorSec = 0.0;
+        }
+    }
+
+    private void StepFixed(double dt, double bodyAccelX, double bodyAccelY, DanglingAccessory config)
+    {
         _timeSeconds += dt;
 
-        double breeze = config.BreezeStrength * 120.0 *
-                        (Math.Sin(_timeSeconds * 2.1) + 0.45 * Math.Sin(_timeSeconds * 4.7));
+        // Slow, organic ambient breeze (no high-frequency flutter)
+        double breeze = config.BreezeStrength * 55.0 * Math.Sin(_timeSeconds * 1.4);
 
         if (config.PhysicsMode == DanglingPhysicsMode.Solid)
         {
@@ -108,25 +133,27 @@ public sealed class DanglingPhysicsSolver
         double damping = Math.Clamp(config.Damping, 0.70, 0.99);
         double gravityTerm = Math.Clamp(config.Gravity, 200.0, 2500.0) / 100.0;
 
-        // Restoring torque from gravity + spring stiffness + external lateral acceleration
-        double angularAccel = -(stiffness + gravityTerm) * Math.Sin(_angleRad)
-                              + (lateralForce * 0.025)
-                              + (verticalForce * 0.008 * Math.Sin(_angleRad + 0.15));
+        // Scaled restoring torque gives a natural, weighty pendulum swing instead of a high-frequency spring vibration
+        double restoringRate = (stiffness + gravityTerm) * 0.42;
+        double angularAccel = -restoringRate * Math.Sin(_angleRad)
+                              + (lateralForce * 0.018)
+                              + (verticalForce * 0.005 * Math.Sin(_angleRad + 0.15));
 
         _angularVelocity += angularAccel * dt;
-        _angularVelocity *= Math.Pow(damping, dt * 60.0);
+        double effectiveDamping = Math.Clamp(damping - 0.03, 0.65, 0.97);
+        _angularVelocity *= Math.Pow(effectiveDamping, dt * 60.0);
         _angleRad += _angularVelocity * dt;
 
         const double maxAngle = 1.15; // ~66 degrees
         if (_angleRad > maxAngle)
         {
             _angleRad = maxAngle;
-            _angularVelocity *= -0.35;
+            _angularVelocity *= -0.25;
         }
         else if (_angleRad < -maxAngle)
         {
             _angleRad = -maxAngle;
-            _angularVelocity *= -0.35;
+            _angularVelocity *= -0.25;
         }
 
         // Sync spine nodes for unified inspection
@@ -145,7 +172,7 @@ public sealed class DanglingPhysicsSolver
     {
         double damping = Math.Clamp(config.Damping, 0.70, 0.99);
         double gravity = Math.Clamp(config.Gravity, 200.0, 2500.0);
-        double stiffnessPull = Math.Clamp(config.Stiffness, 4.0, 60.0) * 1.2;
+        double stiffnessPull = Math.Clamp(config.Stiffness, 4.0, 60.0) * 0.65;
         double dtSq = dt * dt;
 
         // Node 0 is pinned to the anchor (0, 0)

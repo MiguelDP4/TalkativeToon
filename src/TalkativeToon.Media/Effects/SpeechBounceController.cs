@@ -9,6 +9,7 @@ public sealed class SpeechBounceController
     private bool _wasSpeaking;
     private double _phase; // 0..1 active hop impulse
     private double _sustainedLift;
+    private double _silenceElapsedSec = 1.0;
 
     public double OffsetY { get; private set; }
     public double ScaleX { get; private set; } = 1.0;
@@ -19,6 +20,7 @@ public sealed class SpeechBounceController
         _wasSpeaking = false;
         _phase = 0.0;
         _sustainedLift = 0.0;
+        _silenceElapsedSec = 1.0;
         OffsetY = 0.0;
         ScaleX = 1.0;
         ScaleY = 1.0;
@@ -33,20 +35,31 @@ public sealed class SpeechBounceController
         }
 
         double clampedIntensity = Math.Clamp(intensity, 0.2, 2.5);
+        double dtSec = Math.Min(deltaMs / 1000.0, 0.1);
 
-        // Trigger a fresh hop impulse when speech transitions from silent -> speaking
-        if (isSpeaking && !_wasSpeaking)
+        if (!isSpeaking)
+        {
+            _silenceElapsedSec += dtSec;
+        }
+
+        // Trigger a fresh hop only after a real pause (>= 180ms) and once the previous hop finishes,
+        // preventing mid-phrase syllable chatter/vibration.
+        if (isSpeaking && !_wasSpeaking && _silenceElapsedSec >= 0.18 && _phase <= 0.05)
         {
             _phase = 1.0;
         }
 
+        if (isSpeaking)
+        {
+            _silenceElapsedSec = 0.0;
+        }
+
         _wasSpeaking = isSpeaking;
 
-        double dtSec = Math.Min(deltaMs / 1000.0, 0.1);
-        _phase = Math.Max(0.0, _phase - dtSec * 4.5);
+        _phase = Math.Max(0.0, _phase - dtSec * 3.8);
 
         double targetLift = isSpeaking ? 1.0 : 0.0;
-        _sustainedLift += (targetLift - _sustainedLift) * Math.Min(1.0, dtSec * 12.0);
+        _sustainedLift += (targetLift - _sustainedLift) * Math.Min(1.0, dtSec * 8.0);
 
         double hopCurve = Math.Sin(_phase * Math.PI); // smooth arch 0 -> 1 -> 0
         OffsetY = -((hopCurve * 14.0) + (_sustainedLift * 4.0)) * clampedIntensity;

@@ -79,7 +79,7 @@ public sealed class AudioPipelineIntegrationTests : IDisposable
             engine,
             voiceProfileService,
             uiDispatcher: action => action(),
-            calibrationDurationMs: 40);
+            calibrationDurationMs: 120);
 
         // 1. Devices discovered & microphone toggled
         vm.AvailableMicrophones.Should().HaveCount(2);
@@ -102,7 +102,6 @@ public sealed class AudioPipelineIntegrationTests : IDisposable
 
         // 3. Calibrate "AE" while streaming synthetic AE tone
         var calTaskA = vm.CalibratePhonemeCommand.ExecuteAsync("ae");
-        await Task.Delay(10);
         capture.PushSamples(GenerateSignal(730, 1180, 2048));
         await calTaskA;
 
@@ -110,7 +109,6 @@ public sealed class AudioPipelineIntegrationTests : IDisposable
 
         // 4. Calibrate "FV" while streaming synthetic high-freq tone
         var calTaskFv = vm.CalibratePhonemeCommand.ExecuteAsync("fv");
-        await Task.Delay(10);
         capture.PushSamples(GenerateSignal(4600, 6100, 2048));
         await calTaskFv;
 
