@@ -704,8 +704,12 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             }
         }
 
-        // 2. Speech Bounce / Squash
-        _bounceController.Update(deltaMs, IsAboveNoiseGate, ActivePoseBounceEnabled, ActivePoseBounceIntensity);
+        // 2. Speech Bounce / Squash (use release-smoothed speech state so syllable gaps never cause chatter/vibration)
+        bool isSpeakingSteady = IsAboveNoiseGate ||
+                                (!string.Equals(_activePhonemeId, "bmp", StringComparison.OrdinalIgnoreCase) &&
+                                 !string.Equals(_activePhonemeId, "closed", StringComparison.OrdinalIgnoreCase));
+
+        _bounceController.Update(deltaMs, isSpeakingSteady, ActivePoseBounceEnabled, ActivePoseBounceIntensity);
         if (Math.Abs(BounceOffsetY - _bounceController.OffsetY) > 0.05 ||
             Math.Abs(BounceScaleX - _bounceController.ScaleX) > 0.001 ||
             Math.Abs(BounceScaleY - _bounceController.ScaleY) > 0.001)
@@ -726,7 +730,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             }
         }
 
-        // 4. Dangling Accessories & Hierarchical Avatar Nodes 2D Physics (low-pass smoothed to prevent jitter)
+        // 4. Dangling Accessories & Hierarchical Avatar Nodes 2D Physics (expressive, smooth sway — zero jitter)
         if (DanglingAccessories.Count > 0 || AvatarNodes.Count > 0)
         {
             double dtSec = Math.Clamp(deltaMs / 1000.0, 0.0, 0.05);
@@ -737,26 +741,26 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
                 _speechImpulseCooldownMs = Math.Max(0.0, _speechImpulseCooldownMs - deltaMs);
 
             // Low-pass filter voice energy so rapid syllable/consonant spikes never cause high-frequency vibration
-            double targetSpeechLevel = IsAboveNoiseGate
-                ? Math.Clamp((CurrentVolumePercent - 10.0) / 80.0, 0.15, 1.0)
+            double targetSpeechLevel = isSpeakingSteady
+                ? Math.Clamp((CurrentVolumePercent - 8.0) / 70.0, 0.35, 1.0)
                 : 0.0;
-            double levelAlpha = 1.0 - Math.Exp(-dtSec / 0.14);
+            double levelAlpha = 1.0 - Math.Exp(-dtSec / 0.16);
             _smoothedSpeechLevel += (targetSpeechLevel - _smoothedSpeechLevel) * levelAlpha;
 
             double speechImpulseX = 0.0;
-            if (IsAboveNoiseGate && !_previousSpeakingForDangling && _speechImpulseCooldownMs <= 0.0)
+            if (isSpeakingSteady && !_previousSpeakingForDangling && _speechImpulseCooldownMs <= 0.0)
             {
-                speechImpulseX = 28.0;
-                _speechImpulseCooldownMs = 600.0;
+                speechImpulseX = 220.0;
+                _speechImpulseCooldownMs = 450.0;
             }
 
-            _previousSpeakingForDangling = IsAboveNoiseGate;
+            _previousSpeakingForDangling = isSpeakingSteady;
 
-            // Gentle organic sway proportional to smoothed speech envelope (zero frame-to-frame volume jitter)
-            _speechSwayPhase += dtSec * 1.8;
-            double smoothSpeechSwayX = Math.Sin(_speechSwayPhase) * _smoothedSpeechLevel * 12.0;
+            // Smooth, visible sinusoidal sway proportional to smoothed speech envelope (zero frame-to-frame volume jitter)
+            _speechSwayPhase += dtSec * 2.1;
+            double smoothSpeechSwayX = Math.Sin(_speechSwayPhase) * _smoothedSpeechLevel * 150.0;
 
-            double rawAccelY = Math.Clamp(bounceDelta * 10.0, -90.0, 90.0);
+            double rawAccelY = Math.Clamp(bounceDelta * 12.0, -100.0, 100.0);
             double accelYAlpha = 1.0 - Math.Exp(-dtSec / 0.08);
             _smoothedAccelY += (rawAccelY - _smoothedAccelY) * accelYAlpha;
 
